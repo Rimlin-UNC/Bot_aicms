@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Html;
+namespace Bot_aicms\Modules\Importer\Html;
 
-use AgeCMS\Modules\Importer\Url;
+use Bot_aicms\Modules\Importer\Url;
 use DOMElement;
 use DOMNode;
 use DOMText;
@@ -41,8 +41,8 @@ final class Sanitizer
         if (trim($html) === '') {
             return '';
         }
-        $doc = Dom::load('<div id="ag-import-root">' . $html . '</div>');
-        $root = $doc->getElementById('ag-import-root');
+        $doc = Dom::load('<div id="ba-import-root">' . $html . '</div>');
+        $root = $doc->getElementById('ba-import-root');
         if ($root === null) {
             return '';
         }

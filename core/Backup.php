@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use ZipArchive;
 
@@ -13,7 +13,7 @@ final class Backup
 {
     public static function dir(): string
     {
-        return AGECMS_DATA . '/backups';
+        return BOT_AICMS_DATA . '/backups';
     }
 
     /**
@@ -23,19 +23,19 @@ final class Backup
     {
         $dir = self::dir();
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new AgeCMSException("Cannot create {$dir}");
+            throw new Bot_aicmsException("Cannot create {$dir}");
         }
         $stamp = ($kind === 'auto' ? 'auto-' : '') . gmdate('Ymd-His');
-        $snapshot = "{$dir}/agecms-{$stamp}.sqlite";
+        $snapshot = "{$dir}/bot_aicms-{$stamp}.sqlite";
         // backup.method = copy: always the file copy, as on SQLite older than 3.27 (also for hosts where VACUUM INTO misbehaves).
         self::snapshot($snapshot, Config::get('backup.method', 'auto') === 'copy');
 
         if (class_exists(ZipArchive::class)) {
-            $target = "{$dir}/agecms-{$stamp}.zip";
+            $target = "{$dir}/bot_aicms-{$stamp}.zip";
             $zip = new ZipArchive();
             if ($zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
                 @unlink($snapshot);
-                throw new AgeCMSException('Cannot create zip archive');
+                throw new Bot_aicmsException('Cannot create zip archive');
             }
             $zip->addFile($snapshot, 'data.sqlite');
             // Files of copied pages (importer, mode "exact copy") are part of the site: they go in as site-copy/<key>/...
@@ -54,7 +54,7 @@ final class Backup
             }
             $zip->close();
         } else {
-            $target = "{$dir}/agecms-{$stamp}.sqlite.gz";
+            $target = "{$dir}/bot_aicms-{$stamp}.sqlite.gz";
             file_put_contents($target, gzencode((string)file_get_contents($snapshot), 9));
         }
         @unlink($snapshot);
@@ -101,7 +101,7 @@ final class Backup
         }
         if (!$copied) {
             @unlink($path);
-            throw new AgeCMSException('Не удалось сделать копию базы: SQLite ' . Database::value('SELECT sqlite_version()') . ' без VACUUM INTO, а файл базы занят');
+            throw new Bot_aicmsException('Не удалось сделать копию базы: SQLite ' . Database::value('SELECT sqlite_version()') . ' без VACUUM INTO, а файл базы занят');
         }
         Logger::log('warning', 'backup.file_copy', ['sqlite' => (string)Database::value('SELECT sqlite_version()')]);
         return 'copy';
@@ -110,9 +110,9 @@ final class Backup
     /** @return list<array{file:string,size:int,created:string,auto:bool}> newest first */
     public static function list(?string $kind = null): array
     {
-        $files = array_merge(glob(self::dir() . '/agecms-*.zip') ?: [], glob(self::dir() . '/agecms-*.sqlite.gz') ?: []);
+        $files = array_merge(glob(self::dir() . '/bot_aicms-*.zip') ?: [], glob(self::dir() . '/bot_aicms-*.sqlite.gz') ?: []);
         usort($files, static fn(string $a, string $b): int => filemtime($b) <=> filemtime($a) ?: strcmp($b, $a));
-        $rows = array_map(static fn(string $f): array => ['file' => basename($f), 'size' => (int)filesize($f), 'created' => gmdate('Y-m-d H:i:s', (int)filemtime($f)), 'auto' => str_starts_with(basename($f), 'agecms-auto-')], $files);
+        $rows = array_map(static fn(string $f): array => ['file' => basename($f), 'size' => (int)filesize($f), 'created' => gmdate('Y-m-d H:i:s', (int)filemtime($f)), 'auto' => str_starts_with(basename($f), 'bot_aicms-auto-')], $files);
         return $kind === null ? $rows : array_values(array_filter($rows, static fn(array $r): bool => $r['auto'] === ($kind === 'auto')));
     }
 
@@ -158,7 +158,7 @@ final class Backup
         }
         $result = Http::postForm("https://api.telegram.org/bot{$token}/sendDocument", [
             'chat_id' => $chat,
-            'caption' => 'Бэкап AgeCMS ' . gmdate('Y-m-d H:i') . ' UTC',
+            'caption' => 'Бэкап Bot_aicms ' . gmdate('Y-m-d H:i') . ' UTC',
             'document' => new \CURLFile($path),
         ], 60);
         return $result !== null && $result['status'] === 200;

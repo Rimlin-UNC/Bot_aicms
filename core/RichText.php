@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use DOMDocument;
 use DOMElement;

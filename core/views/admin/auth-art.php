@@ -1,8 +1,8 @@
 <?php
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 ?>
     <aside class="auth-art">
-        <a class="brand" href="/"><span class="mark">A</span><span>AgeCMS</span></a>
+        <a class="brand" href="/"><span class="mark">A</span><span>Bot_aicms</span></a>
         <div>
             <h2>Сайт, который одинаково удобно вести человеку и ИИ-агенту</h2>
             <ul>

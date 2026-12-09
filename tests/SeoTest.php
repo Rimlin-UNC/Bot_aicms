@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{AntiSpam, Config, Database, Pages, Queue, Security, Seo};
+use Bot_aicms\{AntiSpam, Config, Database, Pages, Queue, Security, Seo};
 
 final class SeoTest extends TestCase
 {
@@ -40,8 +40,8 @@ final class SeoTest extends TestCase
     {
         $this->freshSite();
         $this->createPage('about');
-        $admin = \AgeCMS\Actor::human('admin');
-        $this->assertThrows(\AgeCMS\ValidationException::class, static fn() => Queue::submit($admin, 'set_settings', ['values' => ['og_image' => 'javascript:alert(1)']]), 'og_image');
+        $admin = \Bot_aicms\Actor::human('admin');
+        $this->assertThrows(\Bot_aicms\ValidationException::class, static fn() => Queue::submit($admin, 'set_settings', ['values' => ['og_image' => 'javascript:alert(1)']]), 'og_image');
         Queue::submit($admin, 'set_settings', ['values' => ['og_image' => '/themes/kolerovka/assets/og-default.png']]);
         $doc = Pages::doc('about');
         $doc['og_image'] = '';

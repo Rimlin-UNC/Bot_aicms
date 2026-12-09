@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Config, ForbiddenException, ModuleSigner, NotFoundException, SkillRegistry};
+use Bot_aicms\{Actor, Config, ForbiddenException, ModuleSigner, NotFoundException, SkillRegistry};
 
 final class SkillRegistryTest extends TestCase
 {
     private function dir(): string
     {
-        return AGECMS_MODULES . '/telegram_leads';
+        return BOT_AICMS_MODULES . '/telegram_leads';
     }
 
     private function status(): array
@@ -88,7 +88,7 @@ final class SkillRegistryTest extends TestCase
         $manifest['files']['../../../etc/passwd'] = hash('sha256', 'x');
         file_put_contents($this->dir() . '/manifest.json', json_encode($manifest));
         // Re-sign by hand with the site key, as an attacker with the key would.
-        file_put_contents($this->dir() . '/manifest.json.sig', json_encode(['alg' => 'hmac-sha256', 'key_id' => 'local', 'sig' => \AgeCMS\Security::sign('module', file_get_contents($this->dir() . '/manifest.json'))]));
+        file_put_contents($this->dir() . '/manifest.json.sig', json_encode(['alg' => 'hmac-sha256', 'key_id' => 'local', 'sig' => \Bot_aicms\Security::sign('module', file_get_contents($this->dir() . '/manifest.json'))]));
         $this->assertContains('Unsafe file path', $this->status()['reason']);
     }
 
@@ -114,7 +114,7 @@ final class SkillRegistryTest extends TestCase
         $this->freshSite();
         $this->assertSame(['configured' => false], SkillRegistry::call('telegram_leads', 'status', [], Actor::agent('v', 'viewer')));
         $this->assertThrows(ForbiddenException::class, fn() => SkillRegistry::call('telegram_leads', 'send_test_message', [], Actor::agent('e', 'editor')));
-        $this->assertThrows(\AgeCMS\AgeCMSException::class, fn() => SkillRegistry::call('telegram_leads', 'send_test_message', [], $this->admin()), 'not configured');
+        $this->assertThrows(\Bot_aicms\Bot_aicmsException::class, fn() => SkillRegistry::call('telegram_leads', 'send_test_message', [], $this->admin()), 'not configured');
         $this->assertThrows(NotFoundException::class, fn() => SkillRegistry::call('telegram_leads', 'nope', [], $this->admin()));
 
         file_put_contents($this->dir() . '/Module.php', '<?php // changed');
@@ -127,7 +127,7 @@ final class SkillRegistryTest extends TestCase
         $this->freshSite();
         SkillRegistry::boot();
         // Without Telegram configured the listener must be silent and must not break the event.
-        \AgeCMS\EventBus::trigger('lead.created', ['name' => 'A', 'phone' => '1']);
+        \Bot_aicms\EventBus::trigger('lead.created', ['name' => 'A', 'phone' => '1']);
         $this->assertTrue(true);
     }
 }

@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Actor;
-use AgeCMS\CircuitBreaker;
-use AgeCMS\Content;
-use AgeCMS\Media;
-use AgeCMS\Modules\Importer\Html\Sanitizer;
-use AgeCMS\SchemaValidator;
-use AgeCMS\ValidationException;
+use Bot_aicms\Actor;
+use Bot_aicms\CircuitBreaker;
+use Bot_aicms\Content;
+use Bot_aicms\Media;
+use Bot_aicms\Modules\Importer\Html\Sanitizer;
+use Bot_aicms\SchemaValidator;
+use Bot_aicms\ValidationException;
 
 /**
  * The parts of the core the importer uses that may be missing on an older core: rich text, published_at, redirects from
@@ -22,7 +22,7 @@ final class Compat
 
     public static function richTextClass(): bool
     {
-        return class_exists('AgeCMS\\RichText') && method_exists('AgeCMS\\RichText', 'sanitize');
+        return class_exists('Bot_aicms\\RichText') && method_exists('Bot_aicms\\RichText', 'sanitize');
     }
 
     /** HTML for a richtext field: the importer's own white list, then the core's sanitizer when it is there. */
@@ -30,7 +30,7 @@ final class Compat
     {
         $html = Sanitizer::rich($html);
         if (self::richTextClass()) {
-            return (string)\AgeCMS\RichText::sanitize($html);
+            return (string)\Bot_aicms\RichText::sanitize($html);
         }
         return $html;
     }
@@ -59,10 +59,10 @@ final class Compat
     /** Checks one redirect the way the core will; null when the core has no checker. @return array{0:string,1:string}|string|null */
     public static function checkRedirect(string $from, string $to): array|string|null
     {
-        if (!class_exists('AgeCMS\\Redirects') || !method_exists('AgeCMS\\Redirects', 'check')) {
+        if (!class_exists('Bot_aicms\\Redirects') || !method_exists('Bot_aicms\\Redirects', 'check')) {
             return null;
         }
-        return \AgeCMS\Redirects::check($from, $to);
+        return \Bot_aicms\Redirects::check($from, $to);
     }
 
     /** The reason a redirect was refused, in Russian: the core states it in English. */

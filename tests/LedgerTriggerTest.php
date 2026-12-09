@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Database, Pages, Queue, Revisions};
+use Bot_aicms\{Actor, Database, Pages, Queue, Revisions};
 
 final class LedgerTriggerTest extends TestCase
 {

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * A page that is an exact copy of a page of another site (made by the importer, mode "exact copy").
@@ -15,12 +15,12 @@ namespace AgeCMS;
  * (csp()): own files and inline code are allowed, but no script, style, font or frame from another host, no
  * form sent elsewhere, no plugins. Every other page of the site keeps the strict policy of security-headers.php. A page of this
  * kind is never put into the shadow cache (assets/cache): the web server would send it with the strict policy of the site. It is
- * answered by PHP with the header X-AgeCMS-Policy: copy, which .htaccess and nginx.vhost.example turn into the policy of copies.
+ * answered by PHP with the header X-Bot-Aicms-Policy: copy, which .htaccess and nginx.vhost.example turn into the policy of copies.
  */
 final class CopyPage
 {
     public const BLOCK_ID = 'copy';
-    public const POLICY_HEADER = 'X-AgeCMS-Policy';
+    public const POLICY_HEADER = 'X-Bot-Aicms-Policy';
     /** The part of the address where files of copies live (inside the uploads folder, so updates and backups know it). */
     public const FILES = 'copy';
 
@@ -210,25 +210,25 @@ final class CopyPage
         $viewport = preg_match('/<meta[^>]+name=["\']?viewport/i', $head) === 1 ? '' : "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n";
         // A page with its own phone layout sends narrow screens to it before anything is drawn.
         $switch = !$mobile && (string)($d['copy_m_body'] ?? '') !== ''
-            ? "<script>if(Math.min(window.innerWidth,(window.screen&&screen.width)||9999)<768&&location.search.indexOf('ag_view=')<0){location.replace(location.pathname+(location.search?location.search+'&':'?')+'ag_view=m'+location.hash)}</script>\n"
+            ? "<script>if(Math.min(window.innerWidth,(window.screen&&screen.width)||9999)<768&&location.search.indexOf('ba_view=')<0){location.replace(location.pathname+(location.search?location.search+'&':'?')+'ba_view=m'+location.hash)}</script>\n"
             : '';
         $canEdit = ($editCsrf !== '' || $signedIn) && (Auth::actor()?->can('content.write') ?? false);
         $editHead = '';
         $editTail = '';
         if ($canEdit) {
-            $asset = static fn(string $f): string => '/assets/' . $f . '?v=' . (is_file(AGECMS_ROOT . '/assets/' . $f) ? filemtime(AGECMS_ROOT . '/assets/' . $f) : 1);
-            $editHead = '<link rel="stylesheet" href="' . ag_e($asset('copy-edit.css')) . "\">\n";
-            $to = '/' . ($slug === 'index' ? '' : $slug) . ($mobile ? '?ag_view=m' : '');
+            $asset = static fn(string $f): string => '/assets/' . $f . '?v=' . (is_file(BOT_AICMS_ROOT . '/assets/' . $f) ? filemtime(BOT_AICMS_ROOT . '/assets/' . $f) : 1);
+            $editHead = '<link rel="stylesheet" href="' . ba_e($asset('copy-edit.css')) . "\">\n";
+            $to = '/' . ($slug === 'index' ? '' : $slug) . ($mobile ? '?ba_view=m' : '');
             if ($editCsrf !== '') {
                 $base = CopyEdit::base($body);
                 $body = CopyEdit::mark($body);
-                $editTail = '<script src="' . ag_e($asset('copy-edit.js')) . '" defer data-slug="' . ag_e($slug) . '" data-variant="' . ($mobile ? 'm' : '') . '" data-base="' . $base . '" data-csrf="' . ag_e($editCsrf)
-                    . '" data-exit="' . ag_e('/_/edit?on=0&to=' . rawurlencode($to)) . "\"></script>\n";
+                $editTail = '<script src="' . ba_e($asset('copy-edit.js')) . '" defer data-slug="' . ba_e($slug) . '" data-variant="' . ($mobile ? 'm' : '') . '" data-base="' . $base . '" data-csrf="' . ba_e($editCsrf)
+                    . '" data-exit="' . ba_e('/_/edit?on=0&to=' . rawurlencode($to)) . "\"></script>\n";
             } else {
-                $editTail = '<a class="ag-copy-edit-link" href="' . ag_e('/_/edit?on=1&to=' . rawurlencode($to)) . "\">Править текст</a>\n";
+                $editTail = '<a class="ba-copy-edit-link" href="' . ba_e('/_/edit?on=1&to=' . rawurlencode($to)) . "\">Править текст</a>\n";
             }
         }
-        $tail = $editTail . (str_contains($body, 'data-ag-form') ? '<script src="' . ag_e('/assets/copy-forms.js?v=' . (is_file(AGECMS_ROOT . '/assets/copy-forms.js') ? filemtime(AGECMS_ROOT . '/assets/copy-forms.js') : 1)) . "\" defer></script>\n" : '');
+        $tail = $editTail . (str_contains($body, 'data-ba-form') ? '<script src="' . ba_e('/assets/copy-forms.js?v=' . (is_file(BOT_AICMS_ROOT . '/assets/copy-forms.js') ? filemtime(BOT_AICMS_ROOT . '/assets/copy-forms.js') : 1)) . "\" defer></script>\n" : '');
         $html = "<!DOCTYPE html>\n<html" . self::attrs((string)($d[$p . 'html_attrs'] ?? '')) . ">\n<head>\n<meta charset=\"utf-8\">\n" . $viewport . $switch . $seo . "\n" . $head . "\n" . $editHead
             . "\n</head>\n<body" . self::attrs((string)($d[$p . 'body_attrs'] ?? '')) . ">\n" . $body . "\n" . $tail . "</body>\n</html>\n";
         $tags = ['page:' . $slug, 'settings'];

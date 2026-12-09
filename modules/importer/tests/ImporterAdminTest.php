@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, CircuitBreaker, Content, Database, Pages, SkillRegistry};
-use AgeCMS\Modules\Importer\{ImportException, Jobs, Runner};
+use Bot_aicms\{Actor, CircuitBreaker, Content, Database, Pages, SkillRegistry};
+use Bot_aicms\Modules\Importer\{ImportException, Jobs, Runner};
 
 require_once dirname(__DIR__, 3) . '/tests/support/HttpCase.php';
 require_once dirname(__DIR__) . '/src/autoload.php';
 
 /**
  * Importer in the admin on the core's tools: the export file uploaded through the form (kinds xml and zip of the core),
- * the progress through data-ag-step of admin.js (POST with the CSRF token, the bare fragment back), and the rollback of a
+ * the progress through data-ba-step of admin.js (POST with the CSRF token, the bare fragment back), and the rollback of a
  * big import a day later through the explicit undo of the job session (allowed to a person and to the agent token that
  * started it, never to another token).
  */
@@ -63,11 +63,11 @@ final class ImporterAdminTest extends HttpCase
     private function steps(int $id, string $csrf): string
     {
         for ($i = 0; $i < 50; $i++) {
-            $r = $this->http('POST', '/admin/m/importer/job?id=' . $id . '&action=step', http_build_query(['csrf' => $csrf]), self::FORM + ['X-AgeCMS-Poll' => '1'], true);
+            $r = $this->http('POST', '/admin/m/importer/job?id=' . $id . '&action=step', http_build_query(['csrf' => $csrf]), self::FORM + ['X-Bot-Aicms-Poll' => '1'], true);
             $this->assertSame(200, $r['status'], $r['body']);
-            $this->assertSame('1', $r['headers']['x-agecms-fragment'] ?? '');
+            $this->assertSame('1', $r['headers']['x-bot-aicms-fragment'] ?? '');
             $this->assertNotContains('class="side"', $r['body'], 'a bare fragment');
-            if (str_contains($r['body'], 'data-ag-done=')) {
+            if (str_contains($r['body'], 'data-ba-done=')) {
                 return $r['body'];
             }
         }
@@ -94,17 +94,17 @@ final class ImporterAdminTest extends HttpCase
         $this->assertSame(303, $start['status'], $start['body']);
         $this->assertTrue(preg_match('~^/admin/m/importer/job\?id=(\d+)$~', $start['headers']['location'] ?? '', $m) === 1, $start['headers']['location'] ?? '');
         $id = (int)$m[1];
-        $this->assertSame([], glob(AGECMS_DATA . '/module_files/importer/*') ?: [], 'the uploaded file is not kept twice');
+        $this->assertSame([], glob(BOT_AICMS_DATA . '/module_files/importer/*') ?: [], 'the uploaded file is not kept twice');
         $this->assertTrue(is_file(Runner::dir($id) . '/source.xml'), 'the job keeps its own copy under data/');
 
         $view = $this->http('GET', '/admin/m/importer/job?id=' . $id, null, [], true);
-        $this->assertContains('data-ag-step="/admin/m/importer/job?id=' . $id . '&amp;action=step"', $view['body']);
+        $this->assertContains('data-ba-step="/admin/m/importer/job?id=' . $id . '&amp;action=step"', $view['body']);
         $this->assertContains('<noscript><meta http-equiv="refresh"', $view['body'], 'without JavaScript the page refreshes itself');
         $done = $this->steps($id, $csrf);
-        $this->assertContains('data-ag-done="/admin/m/importer/job?id=' . $id . '"', $done, 'the report opens when the analysis is over');
+        $this->assertContains('data-ba-done="/admin/m/importer/job?id=' . $id . '"', $done, 'the report opens when the analysis is over');
         $ready = $this->http('GET', '/admin/m/importer/job?id=' . $id, null, [], true);
         $this->assertContains('Что будет перенесено', $ready['body']);
-        $this->assertNotContains('data-ag-step', $ready['body'], 'nothing to poll on the preview');
+        $this->assertNotContains('data-ba-step', $ready['body'], 'nothing to poll on the preview');
 
         preg_match_all('~name="pages\[\]" value="(\d+)"~', $ready['body'], $pm);
         $this->assertSame(3, count($pm[1]));

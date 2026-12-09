@@ -1,21 +1,21 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Database;
-use AgeCMS\ModuleRoutes;
-use AgeCMS\Pages;
-use AgeCMS\Theme;
-use AgeCMS\Modules\Importer\Detect\Detector;
-use AgeCMS\Modules\Importer\Copy\CopyBuilder;
-use AgeCMS\Modules\Importer\Extract\CapturePackage;
-use AgeCMS\Modules\Importer\Extract\Extractor;
-use AgeCMS\Modules\Importer\Extract\Generic;
-use AgeCMS\Modules\Importer\Extract\TildaZip;
-use AgeCMS\Modules\Importer\Extract\WordPress;
-use AgeCMS\Modules\Importer\Extract\Wxr;
-use AgeCMS\Modules\Importer\Net\Fetcher;
+use Bot_aicms\Database;
+use Bot_aicms\ModuleRoutes;
+use Bot_aicms\Pages;
+use Bot_aicms\Theme;
+use Bot_aicms\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\Copy\CopyBuilder;
+use Bot_aicms\Modules\Importer\Extract\CapturePackage;
+use Bot_aicms\Modules\Importer\Extract\Extractor;
+use Bot_aicms\Modules\Importer\Extract\Generic;
+use Bot_aicms\Modules\Importer\Extract\TildaZip;
+use Bot_aicms\Modules\Importer\Extract\WordPress;
+use Bot_aicms\Modules\Importer\Extract\Wxr;
+use Bot_aicms\Modules\Importer\Net\Fetcher;
 
 /**
  * The importer as a whole: what the source is, which extractor reads it, how the found pages become a plan of pages
@@ -182,8 +182,8 @@ final class Importer
         $o = $this->options;
         return match ($src['type']) {
             'wxr' => new Wxr(['file' => $src['source'], 'limit' => $o['limit']]),
-            'capture_zip', 'capture_dir' => new CapturePackage(['file' => $src['source'], 'dir' => $dir !== '' ? $dir : sys_get_temp_dir() . '/agecms-import-' . bin2hex(random_bytes(4)), 'limit' => $o['limit']]),
-            'tilda_zip' => new TildaZip(['file' => $src['source'], 'dir' => $dir !== '' ? $dir : sys_get_temp_dir() . '/agecms-import-' . bin2hex(random_bytes(4)), 'limit' => $o['limit']]),
+            'capture_zip', 'capture_dir' => new CapturePackage(['file' => $src['source'], 'dir' => $dir !== '' ? $dir : sys_get_temp_dir() . '/bot_aicms-import-' . bin2hex(random_bytes(4)), 'limit' => $o['limit']]),
+            'tilda_zip' => new TildaZip(['file' => $src['source'], 'dir' => $dir !== '' ? $dir : sys_get_temp_dir() . '/bot_aicms-import-' . bin2hex(random_bytes(4)), 'limit' => $o['limit']]),
             'html_file' => new class ($src['source']) implements Extractor {
                 public function __construct(private string $file)
                 {
@@ -445,7 +445,7 @@ final class Importer
         try {
             return Theme::blocks(Theme::active());
         } catch (\Throwable) {
-            $file = (defined('AGECMS_ROOT') ? AGECMS_ROOT : dirname(__DIR__, 3)) . '/themes/default/theme.json';
+            $file = (defined('BOT_AICMS_ROOT') ? BOT_AICMS_ROOT : dirname(__DIR__, 3)) . '/themes/default/theme.json';
             $json = json_decode((string)@file_get_contents($file), true);
             return is_array($json['blocks'] ?? null) ? $json['blocks'] : [];
         }
@@ -463,7 +463,7 @@ final class Importer
     /** Why an address of this site is not free, or null. Without a database only the form of the address is checked. */
     public static function takenChecker(): callable
     {
-        $installed = class_exists(Database::class) && defined('AGECMS_DATA') && Database::exists();
+        $installed = class_exists(Database::class) && defined('BOT_AICMS_DATA') && Database::exists();
         return static function (string $slug) use ($installed): ?string {
             if (!Planner::slugValid($slug)) {
                 return 'адрес не подходит';

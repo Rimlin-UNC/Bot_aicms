@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** One-time codes for the second sign-in step (RFC 6238: HMAC-SHA1, 30 seconds, 6 digits), compatible with the usual authenticator apps. */
 final class Totp
@@ -62,7 +62,7 @@ final class Totp
         $iv = random_bytes(12);
         $cipher = openssl_encrypt($secret, 'aes-256-gcm', Security::key('totp'), OPENSSL_RAW_DATA, $iv, $tag);
         if ($cipher === false) {
-            throw new AgeCMSException('Cannot encrypt the secret');
+            throw new Bot_aicmsException('Cannot encrypt the secret');
         }
         return base64_encode($iv . $tag . $cipher);
     }

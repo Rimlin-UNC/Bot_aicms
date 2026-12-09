@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** What a module sees of a request that matched one of its routes. Built by the router, read-only. */
 final class ModuleRequest
@@ -13,7 +13,7 @@ final class ModuleRequest
      * @param array<string,string> $cookies cookies of this module (names without the module prefix)
      * @param list<ModuleUpload> $files checked uploads of an admin page or a route that declared "upload"; empty everywhere else
      * @param array<string,string> $headers request headers the manifest asked for ("headers" of an API route), names in lower case
-     * @param bool $poll an admin page asked by data-ag-poll / data-ag-step of admin.js: the core sends an HTML answer as a bare
+     * @param bool $poll an admin page asked by data-ba-poll / data-ba-step of admin.js: the core sends an HTML answer as a bare
      *                   fragment (no admin menu around it), so the module may answer with just the part that changes
      */
     public function __construct(

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
 /** URL helpers: resolving relative links, comparing hosts, the "old path" of a page. */
 final class Url

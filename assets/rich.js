@@ -1,4 +1,4 @@
-// Visual editor of "richtext" fields of AgeCMS: a contenteditable box and a row of buttons (bold, italic, link, H2, H3,
+// Visual editor of "richtext" fields of Bot_aicms: a contenteditable box and a row of buttons (bold, italic, link, H2, H3,
 // list, numbered list, quote), without libraries: the page policy lets in scripts of the site only. Used by the page editor
 // (assets/editor.js loads it when a page needs it) and by the block editor of the admin.
 // clean() keeps pasted text tidy and the saved value small; the server cleans the HTML again (core/RichText.php).

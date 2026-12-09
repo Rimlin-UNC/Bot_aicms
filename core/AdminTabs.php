@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Tabs of a long admin page: a row of links, the current tab is in the address (?tab=), so it works without JavaScript,
@@ -23,7 +23,7 @@ final class AdminTabs
     public static function current(array $tabs, mixed $asked): string
     {
         if ($tabs === []) {
-            throw new AgeCMSException('AdminTabs: no tabs');
+            throw new Bot_aicmsException('AdminTabs: no tabs');
         }
         return is_string($asked) && isset($tabs[$asked]) ? $asked : (string)array_key_first($tabs);
     }
@@ -36,9 +36,9 @@ final class AdminTabs
     public static function nav(array $tabs, string $current, string $url, string $label = 'Разделы страницы'): string
     {
         $glue = str_contains($url, '?') ? '&' : '?';
-        $html = '<nav class="tabs" aria-label="' . ag_e($label) . '">';
+        $html = '<nav class="tabs" aria-label="' . ba_e($label) . '">';
         foreach ($tabs as $key => $title) {
-            $html .= '<a href="' . ag_e($url . $glue . 'tab=' . rawurlencode((string)$key)) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . ag_e($title) . '</a>';
+            $html .= '<a href="' . ba_e($url . $glue . 'tab=' . rawurlencode((string)$key)) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . ba_e($title) . '</a>';
         }
         return $html . '</nav>';
     }
@@ -46,6 +46,6 @@ final class AdminTabs
     /** Hidden field for a form inside a tab: after saving, the page opens on the same tab. */
     public static function field(string $current): string
     {
-        return '<input type="hidden" name="tab" value="' . ag_e($current) . '">';
+        return '<input type="hidden" name="tab" value="' . ba_e($current) . '">';
     }
 }

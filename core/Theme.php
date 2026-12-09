@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Theme manifests. The manifest declares the block types and the fields each may hold. */
 final class Theme
@@ -16,7 +16,7 @@ final class Theme
 
     public static function dir(string $name): string
     {
-        return AGECMS_ROOT . '/themes/' . $name;
+        return BOT_AICMS_ROOT . '/themes/' . $name;
     }
 
     public static function exists(string $name): bool
@@ -142,7 +142,7 @@ final class Theme
     public static function all(): array
     {
         $names = [];
-        foreach (glob(AGECMS_ROOT . '/themes/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        foreach (glob(BOT_AICMS_ROOT . '/themes/*', GLOB_ONLYDIR) ?: [] as $dir) {
             if (self::exists(basename($dir))) {
                 $names[] = basename($dir);
             }

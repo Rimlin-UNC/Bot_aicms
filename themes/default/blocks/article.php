@@ -1,9 +1,9 @@
 <?php /** @var array<string,mixed> $data */ /** @var string $id */ ?>
-        <section class="section" id="<?= ag_e($id) ?>">
+        <section class="section" id="<?= ba_e($id) ?>">
             <article class="container narrow">
 <?php if (($data['heading'] ?? '') !== '' || $editing): ?>
-                <h2<?= ag_edit('heading') ?>><?= ag_e($data['heading'] ?? '') ?></h2>
+                <h2<?= ba_edit('heading') ?>><?= ba_e($data['heading'] ?? '') ?></h2>
 <?php endif; ?>
-                <div class="rich"<?= ag_edit_rich('body') ?>><?= ag_rich($data['body'] ?? '') ?></div>
+                <div class="rich"<?= ba_edit_rich('body') ?>><?= ba_rich($data['body'] ?? '') ?></div>
             </article>
         </section>

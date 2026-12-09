@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 
@@ -52,7 +52,7 @@ final class Revisions
 
         $prev = $pdo->query('SELECT hash FROM revisions ORDER BY id DESC LIMIT 1')->fetchColumn();
         $prev = $prev === false ? self::GENESIS : (string)$prev;
-        $now = ag_now();
+        $now = ba_now();
         $hash = self::hash($prev, $slug, $now, $actor->type, $actor->name, $description, $patchJson);
 
         $pdo->prepare(

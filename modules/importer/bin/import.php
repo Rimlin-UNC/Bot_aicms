@@ -36,13 +36,13 @@ $root = dirname(__DIR__, 3);
 require $root . '/core/bootstrap.php';
 require dirname(__DIR__) . '/src/autoload.php';
 
-use AgeCMS\Actor;
-use AgeCMS\Database;
-use AgeCMS\SkillRegistry;
-use AgeCMS\Modules\Importer\Importer;
-use AgeCMS\Modules\Importer\Jobs;
-use AgeCMS\Modules\Importer\Report;
-use AgeCMS\Modules\Importer\Runner;
+use Bot_aicms\Actor;
+use Bot_aicms\Database;
+use Bot_aicms\SkillRegistry;
+use Bot_aicms\Modules\Importer\Importer;
+use Bot_aicms\Modules\Importer\Jobs;
+use Bot_aicms\Modules\Importer\Report;
+use Bot_aicms\Modules\Importer\Runner;
 
 $opts = [];
 $positional = [];
@@ -56,7 +56,7 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 $json = isset($opts['json']);
 if (isset($opts['allow-private'])) {
-    \AgeCMS\Modules\Importer\Net\HttpFetcher::allowPrivate(true);
+    \Bot_aicms\Modules\Importer\Net\HttpFetcher::allowPrivate(true);
 }
 $quiet = isset($opts['quiet']) || $json;
 $say = static function (string $line) use ($quiet): void {
@@ -124,11 +124,11 @@ try {
     // Exact copy of an address, a Tilda export or a saved folder: Chrome captures it first, the importer reads the package.
     $madePackage = '';
     if ($options['mode'] === 'exact') {
-        $src = is_dir($input) && !\AgeCMS\Modules\Importer\Extract\CapturePackage::looksDir($input) ? ['type' => 'folder'] : Importer::source($input);
+        $src = is_dir($input) && !\Bot_aicms\Modules\Importer\Extract\CapturePackage::looksDir($input) ? ['type' => 'folder'] : Importer::source($input);
         if (in_array($src['type'], ['url', 'tilda_zip', 'folder'], true)) {
             $keep = is_string($opts['capture-dir'] ?? null) ? $opts['capture-dir'] : '';
             $say('Захват в Chrome: ' . $input);
-            $input = \AgeCMS\Modules\Importer\Copy\CaptureRunner::run($input, ['limit' => min($options['limit'], 2000), 'delay_ms' => $options['delay_ms'], 'robots' => $options['robots'], 'mobile' => !isset($opts['no-mobile']), 'verify' => !isset($opts['no-verify'])], static function (string $line) use ($say): void {
+            $input = \Bot_aicms\Modules\Importer\Copy\CaptureRunner::run($input, ['limit' => min($options['limit'], 2000), 'delay_ms' => $options['delay_ms'], 'robots' => $options['robots'], 'mobile' => !isset($opts['no-mobile']), 'verify' => !isset($opts['no-verify'])], static function (string $line) use ($say): void {
                 $say('  ' . $line);
             }, $keep);
             $madePackage = $keep === '' ? $input : '';
@@ -171,7 +171,7 @@ try {
     // Dry run: everything in memory, nothing is written.
     $importer = new Importer($options);
     $n = 0;
-    $dir = sys_get_temp_dir() . '/agecms-import-' . getmypid();
+    $dir = sys_get_temp_dir() . '/bot_aicms-import-' . getmypid();
     $analysis = $importer->analyze($input, static function (array $page) use (&$n, $say): void {
         $n++;
         $say(sprintf('%4d  %s  «%s»', $n, $page['old_path'], mb_substr((string)$page['title'], 0, 60)));
@@ -200,7 +200,7 @@ try {
         }
         @rmdir($dir);
     }
-} catch (\AgeCMS\AgeCMSException $e) {
+} catch (\Bot_aicms\Bot_aicmsException $e) {
     fwrite(STDERR, 'Ошибка: ' . $e->getMessage() . "\n");
     exit(1);
 }

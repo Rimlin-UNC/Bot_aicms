@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{SchemaValidator, ValidationException};
+use Bot_aicms\{SchemaValidator, ValidationException};
 
 final class SchemaValidatorTest extends TestCase
 {
@@ -60,8 +60,8 @@ final class SchemaValidatorTest extends TestCase
         $doc = SchemaValidator::document($this->doc([$this->hero(['h1' => $evil, 'subtitle' => $evil])], ['title' => $evil, 'meta_description' => $evil]));
         $this->assertSame($evil, $doc['blocks'][0]['data']['h1'], 'a plain field is not rewritten behind the back of the author');
         $this->assertSame($evil, $doc['title']);
-        \AgeCMS\Queue::submit($this->admin(), 'create_page', ['slug' => 'plain', 'fields' => $doc]);
-        $html = \AgeCMS\Renderer::renderSlug('plain', false)['html'];
+        \Bot_aicms\Queue::submit($this->admin(), 'create_page', ['slug' => 'plain', 'fields' => $doc]);
+        $html = \Bot_aicms\Renderer::renderSlug('plain', false)['html'];
         $this->assertNotContains('<script>alert(1)', $html, 'never printed as a tag');
         $this->assertContains('&lt;script&gt;alert(1)&lt;/script&gt;', $html, 'printed as letters');
     }

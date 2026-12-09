@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Net;
+namespace Bot_aicms\Modules\Importer\Net;
 
 /** One fetched document. Headers are lowercased. */
 final class Response

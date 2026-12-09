@@ -5,7 +5,7 @@ declare(strict_types=1);
 // X-CSRF-Token header, or a Bearer token. The image is re-encoded to WebP, so the original is never stored.
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{AgeCMSException, AntiSpam, Api, Auth, Config, Http, Logger, Media, NotInstalledException, Security, Seo};
+use Bot_aicms\{Bot_aicmsException, AntiSpam, Api, Auth, Config, Http, Logger, Media, NotInstalledException, Security, Seo};
 
 try {
     // Preview of an image in the trash for the signed-in admin: the files live outside the web root.
@@ -55,8 +55,8 @@ try {
 } catch (NotInstalledException $e) {
     Http::json(['ok' => false, 'error' => 'Not installed'], 503);
 } catch (Throwable $e) {
-    if (!$e instanceof AgeCMSException) {
+    if (!$e instanceof Bot_aicmsException) {
         Logger::log('error', 'upload.failed', ['error' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
     }
-    Http::json(['ok' => false, 'error' => $e instanceof AgeCMSException ? $e->getMessage() : 'Internal error'], Api::statusFor($e));
+    Http::json(['ok' => false, 'error' => $e instanceof Bot_aicmsException ? $e->getMessage() : 'Internal error'], Api::statusFor($e));
 }

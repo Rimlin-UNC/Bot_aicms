@@ -1,4 +1,4 @@
-# AgeCMS routing for Apache (mod_rewrite, mod_headers). Install in the document root.
+# Bot_aicms routing for Apache (mod_rewrite, mod_headers). Install in the document root.
 Options -Indexes -MultiViews
 DirectoryIndex index.php
 AddDefaultCharset UTF-8
@@ -13,7 +13,7 @@ AddDefaultCharset UTF-8
     Header always set Referrer-Policy "strict-origin-when-cross-origin" "expr=-z %{resp:Content-Security-Policy}"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()" "expr=-z %{resp:Content-Security-Policy}"
     Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self' https://mc.yandex.ru; connect-src 'self' https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-src 'self' https://yandex.ru/map-widget/ https://yandex.com/map-widget/ https://www.google.com/maps/embed https://www.openstreetmap.org/export/embed.html https://mc.yandex.ru; frame-ancestors 'self'" "expr=-z %{resp:Content-Security-Policy}"
-    Header always unset X-AgeCMS-Policy
+    Header always unset X-Bot-Aicms-Policy
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -45,14 +45,14 @@ AddDefaultCharset UTF-8
     #    (Sec-Fetch-Dest: iframe) goes to PHP instead, which knows which sites may frame the page (security.frame_ancestors).
     RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
     RewriteCond %{QUERY_STRING} ^$
-    RewriteCond %{HTTP_COOKIE} !(^|;\s*)agecms_admin=
+    RewriteCond %{HTTP_COOKIE} !(^|;\s*)bot_aicms_admin=
     RewriteCond %{HTTP:Sec-Fetch-Dest} !^i?frame$
     RewriteCond %{DOCUMENT_ROOT}/assets/cache/$1.html -f
     RewriteRule ^([a-z0-9][a-z0-9_/-]*)$ assets/cache/$1.html [L]
 
     RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
     RewriteCond %{QUERY_STRING} ^$
-    RewriteCond %{HTTP_COOKIE} !(^|;\s*)agecms_admin=
+    RewriteCond %{HTTP_COOKIE} !(^|;\s*)bot_aicms_admin=
     RewriteCond %{HTTP:Sec-Fetch-Dest} !^i?frame$
     RewriteCond %{DOCUMENT_ROOT}/assets/cache/index.html -f
     RewriteRule ^$ assets/cache/index.html [L]

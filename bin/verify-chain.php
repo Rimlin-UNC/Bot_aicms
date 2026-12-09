@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-$result = AgeCMS\Revisions::verifyChain();
+$result = Bot_aicms\Revisions::verifyChain();
 if ($result['ok']) {
     echo "Ledger intact: {$result['checked']} revisions checked.\n";
     exit(0);

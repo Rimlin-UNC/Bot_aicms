@@ -11,13 +11,13 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Updater, Updates};
+use Bot_aicms\{Updater, Updates};
 
 $args = array_slice($argv, 1);
 try {
     if (in_array('--rollback', $args, true)) {
         $done = Updater::rollback();
-        echo "Files of AgeCMS {$done['version']} are back ({$done['files']}).\n";
+        echo "Files of Bot_aicms {$done['version']} are back ({$done['files']}).\n";
         exit(0);
     }
     if (Updates::sourceUrl() === '') {

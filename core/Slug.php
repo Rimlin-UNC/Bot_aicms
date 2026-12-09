@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Builds a page address from its title: Cyrillic is transliterated, everything else becomes hyphens. */
 final class Slug

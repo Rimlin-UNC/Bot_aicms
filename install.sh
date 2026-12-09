@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# AgeCMS installer for Debian and Ubuntu: PHP with every extension, nginx (or the Apache already running),
+# Bot_aicms installer for Debian and Ubuntu: PHP with every extension, nginx (or the Apache already running),
 # Node.js and Chrome for the importer's "exact copy" mode, the site itself, file ownership, the virtual host,
 # a Let's Encrypt certificate, a daily backup and the scheduler in cron.
 #
-#   curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/install.sh | sudo bash -s -- example.com
+#   curl -fsSL https://raw.githubusercontent.com/Rimlin-UNC/Bot_aicms/main/install.sh | sudo bash -s -- example.com
 #
 # Options (after the domain): --name="Мой сайт"  --email=you@example.com  --admin=admin  --password=...
 #   --dir=/var/www/example.com  --web=nginx|apache  --php=8.3  --no-ssl  --no-demo  --no-capture  --branch=main
@@ -15,10 +15,10 @@
 main() {
     set -euo pipefail
 
-    local REPO="${AGECMS_REPO:-https://github.com/likvp/AgeCMS.git}"
+    local REPO="${BOT_AICMS_REPO:-https://github.com/Rimlin-UNC/Bot_aicms.git}"
     local BRANCH="main" DOMAIN="" NAME="" EMAIL="" ADMIN="admin" PASSWORD="" DIR="" WEB="" PHPV="" SSL=1 DEMO=1 CAPTURE=1
     local CAPTURE_STATE="skipped" CAPTURE_NOTE="отключено параметром --no-capture" CAPTURE_STATUS=""
-    local LOG=/var/log/agecms-install.log
+    local LOG=/var/log/bot_aicms-install.log
 
     local arg
     for arg in "$@"; do
@@ -60,10 +60,10 @@ main() {
     [[ "$DOMAIN" =~ ^[0-9.]+$ ]] && IS_IP=1 && SSL=0
     [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || die "странный домен: $DOMAIN"
     [ -n "$NAME" ] || NAME="$DOMAIN"
-    [ -n "$DIR" ] || { [ "$IS_IP" -eq 1 ] && DIR=/var/www/agecms || DIR="/var/www/$DOMAIN"; }
+    [ -n "$DIR" ] || { [ "$IS_IP" -eq 1 ] && DIR=/var/www/bot_aicms || DIR="/var/www/$DOMAIN"; }
 
     if [ -f "$DIR/data/install.lock" ]; then
-        say "AgeCMS уже установлена в $DIR. Новые версии ставятся кнопкой «Обновить» в админке, раздел «Система»."
+        say "Bot_aicms уже установлена в $DIR. Новые версии ставятся кнопкой «Обновить» в админке, раздел «Система»."
         return 0
     fi
     if [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ] && [ ! -d "$DIR/.git" ]; then
@@ -115,7 +115,7 @@ main() {
         die "--web бывает nginx или apache"
     fi
 
-    step "AgeCMS в $DIR"
+    step "Bot_aicms в $DIR"
     if [ -d "$DIR/.git" ]; then
         run git -c safe.directory="$DIR" -C "$DIR" pull --ff-only
     else
@@ -146,17 +146,17 @@ main() {
 
     step "Настройка $WEB для $DOMAIN"
     if [ "$WEB" = nginx ]; then
-        local conf="/etc/nginx/sites-available/agecms-$DOMAIN"
+        local conf="/etc/nginx/sites-available/bot_aicms-$DOMAIN"
         [ -f "$conf" ] && cp "$conf" "$conf.bak-$(date +%Y%m%d%H%M%S)"
         sed -e "s|server_name example.com;|server_name $DOMAIN;|" \
-            -e "s|root /var/www/agecms;|root $DIR;|" \
+            -e "s|root /var/www/bot_aicms;|root $DIR;|" \
             -e "s|unix:/run/php/php[0-9.]*-fpm.sock|unix:$SOCK|" \
             "$DIR/nginx.vhost.example" > "$conf"
-        ln -sf "$conf" "/etc/nginx/sites-enabled/agecms-$DOMAIN"
+        ln -sf "$conf" "/etc/nginx/sites-enabled/bot_aicms-$DOMAIN"
         nginx -t >>"$LOG" 2>&1 || { tail -5 "$LOG" >&2; die "nginx не принял конфиг $conf"; }
         svc_reload nginx
     else
-        local conf="/etc/apache2/sites-available/agecms-$DOMAIN.conf"
+        local conf="/etc/apache2/sites-available/bot_aicms-$DOMAIN.conf"
         [ -f "$conf" ] && cp "$conf" "$conf.bak-$(date +%Y%m%d%H%M%S)"
         cat > "$conf" <<APACHE
 <VirtualHost *:80>
@@ -168,7 +168,7 @@ main() {
     </Directory>
 </VirtualHost>
 APACHE
-        run a2ensite "agecms-$DOMAIN"
+        run a2ensite "bot_aicms-$DOMAIN"
         apache2ctl configtest >>"$LOG" 2>&1 || { tail -5 "$LOG" >&2; die "Apache не принял конфиг $conf"; }
         svc_reload apache2
     fi
@@ -208,9 +208,9 @@ APACHE
     fi
 
     if [ -d /etc/cron.d ]; then
-        printf '%s\n' "# AgeCMS $DOMAIN: daily database backup, the scheduler every minute (tasks of modules on time, without visitors)" \
+        printf '%s\n' "# Bot_aicms $DOMAIN: daily database backup, the scheduler every minute (tasks of modules on time, without visitors)" \
             "17 3 * * * www-data $PHP $DIR/bin/backup.php >/dev/null 2>&1" \
-            "* * * * * www-data $PHP $DIR/bin/cron.php >/dev/null 2>&1" > "/etc/cron.d/agecms-${DOMAIN//./-}"
+            "* * * * * www-data $PHP $DIR/bin/cron.php >/dev/null 2>&1" > "/etc/cron.d/bot_aicms-${DOMAIN//./-}"
         # Containers have no running cron unless it is started; on a normal server it runs already.
         if [ -d /run/systemd/system ]; then systemctl enable --now cron >>"$LOG" 2>&1 || warn "cron не запустился: планировщик и ночной бэкап не будут работать, проверьте systemctl status cron"
         else service cron start >>"$LOG" 2>&1 || true; fi
@@ -222,7 +222,7 @@ APACHE
     [ "$SCHEME" = https ] && status="$(curl -s -o /dev/null -w '%{http_code}' --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" || true)"
     [ "$status" = 200 ] || warn "главная ответила кодом $status, журнал установки: $LOG"
 
-    printf '\n\033[1;32m  AgeCMS установлена\033[0m\n\n'
+    printf '\n\033[1;32m  Bot_aicms установлена\033[0m\n\n'
     printf '  Сайт:     %s://%s/\n' "$SCHEME" "$DOMAIN"
     printf '  Админка:  %s://%s/admin/\n' "$SCHEME" "$DOMAIN"
     printf '  Логин:    %s\n' "$ADMIN"
@@ -230,7 +230,7 @@ APACHE
     printf '  Файлы %s, PHP %s, %s, бэкап базы каждую ночь, планировщик раз в минуту.\n' "$DIR" "$PHPV" "$WEB"
     case "$CAPTURE_STATE" in
         ready) printf '  Захват сайтов: готов (%s).\n' "$CAPTURE_NOTE" ;;
-        *) printf '  Захват сайтов: %s (%s). Сайт работает без него: импорт по адресу делает страницы AgeCMS,\n  пакет «Точной копии» можно загрузить файлом. Поставить позже: sudo bash %s/bin/install-capture.sh\n' "$([ "$CAPTURE_STATE" = skipped ] && echo пропущен || echo 'не готов')" "$CAPTURE_NOTE" "$DIR" ;;
+        *) printf '  Захват сайтов: %s (%s). Сайт работает без него: импорт по адресу делает страницы Bot_aicms,\n  пакет «Точной копии» можно загрузить файлом. Поставить позже: sudo bash %s/bin/install-capture.sh\n' "$([ "$CAPTURE_STATE" = skipped ] && echo пропущен || echo 'не готов')" "$CAPTURE_NOTE" "$DIR" ;;
     esac
     printf '  Подключить ИИ-агента: админка, «Система», «Получить текст для агента».\n\n'
 }

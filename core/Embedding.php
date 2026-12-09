@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Who may show the public pages of the site in a frame. By default nobody but the site itself: the security headers say

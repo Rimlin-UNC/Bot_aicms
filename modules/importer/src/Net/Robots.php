@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Net;
+namespace Bot_aicms\Modules\Importer\Net;
 
 /** robots.txt: the rules for "*" (Allow/Disallow, longest match wins, * and $ wildcards) and the Sitemap lines. */
 final class Robots
@@ -35,7 +35,7 @@ final class Robots
                     $inRules = false;
                 }
                 $groupAgents[] = strtolower($value);
-                $forUs = in_array('*', $groupAgents, true) || in_array('agecms-importer', $groupAgents, true);
+                $forUs = in_array('*', $groupAgents, true) || in_array('bot_aicms-importer', $groupAgents, true);
                 continue;
             }
             if ($key === 'allow' || $key === 'disallow') {

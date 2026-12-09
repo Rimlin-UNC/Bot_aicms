@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Cache, Database, ForbiddenException, NotFoundException, Pages, Queue, Renderer, Search, ValidationException};
+use Bot_aicms\{Actor, Cache, Database, ForbiddenException, NotFoundException, Pages, Queue, Renderer, Search, ValidationException};
 
 final class ContentTest extends TestCase
 {
@@ -136,7 +136,7 @@ final class ContentTest extends TestCase
     {
         $this->freshSite();
         $this->createPage('a');
-        \AgeCMS\Cache::store('a', '<html></html>', ['page:a', 'settings'], \AgeCMS\Cache::generation());
+        \Bot_aicms\Cache::store('a', '<html></html>', ['page:a', 'settings'], \Bot_aicms\Cache::generation());
 
         $editor = Actor::agent('ed', 'editor');
         $this->assertThrows(ForbiddenException::class, fn() => Queue::submit($editor, 'set_settings', ['values' => ['site_name' => 'Hacked']]));
@@ -148,7 +148,7 @@ final class ContentTest extends TestCase
         $this->assertSame(true, $r['changed']);
         $this->assertSame('Новое имя', Database::value("SELECT value FROM settings WHERE key = 'site_name'"));
         $this->assertSame('@settings', Database::value('SELECT page_slug FROM revisions ORDER BY id DESC LIMIT 1'));
-        $this->assertSame(false, is_file(\AgeCMS\Cache::fileFor('a')), 'settings tag drops cached pages');
+        $this->assertSame(false, is_file(\Bot_aicms\Cache::fileFor('a')), 'settings tag drops cached pages');
         $this->assertSame(false, Queue::submit($this->admin(), 'set_settings', ['values' => ['site_name' => 'Новое имя']])['changed']);
 
         // llms_text: multi-line Markdown for language models, published in /llms.txt after the description
@@ -157,12 +157,12 @@ final class ContentTest extends TestCase
         $text = "Мы красим стены.\r\n\r\n- Не делаем кровли\n- Работаем в Кирове";
         $saved = Queue::submit($this->admin(), 'set_settings', ['values' => ['llms_text' => $text]]);
         $this->assertSame(true, $saved['changed']);
-        $llms = \AgeCMS\Seo::llms();
+        $llms = \Bot_aicms\Seo::llms();
         $this->assertContains("Мы красим стены.\n\n- Не делаем кровли\n- Работаем в Кирове", $llms, 'line breaks are kept and normalised');
         $this->assertTrue(strpos($llms, 'Мы красим стены.') < strpos($llms, '## Pages'), 'the text comes before the page list');
-        $this->assertSame(\AgeCMS\Revisions::stateAt('@settings', $saved['revision_id'])['llms_text'], str_replace(["\r\n"], "\n", $text), 'the ledger replays the new setting');
+        $this->assertSame(\Bot_aicms\Revisions::stateAt('@settings', $saved['revision_id'])['llms_text'], str_replace(["\r\n"], "\n", $text), 'the ledger replays the new setting');
         Queue::submit($this->admin(), 'set_settings', ['values' => ['llms_text' => '']]);
-        $this->assertNotContains('Мы красим стены.', \AgeCMS\Seo::llms());
-        $this->assertSame('Новое имя', \AgeCMS\Seo::settings()['site_name']);
+        $this->assertNotContains('Мы красим стены.', \Bot_aicms\Seo::llms());
+        $this->assertSame('Новое имя', \Bot_aicms\Seo::settings()['site_name']);
     }
 }

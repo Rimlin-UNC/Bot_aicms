@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -279,10 +279,10 @@ final class Scheduler
                 throw new NotFoundException('Такой задачи уже нет');
             }
             if (!in_array($row['status'], ['failed', 'pending'], true)) {
-                throw new AgeCMSException('Эту задачу повторить нельзя: она уже выполняется или её срок прошёл');
+                throw new Bot_aicmsException('Эту задачу повторить нельзя: она уже выполняется или её срок прошёл');
             }
             if ($row['expires_at'] !== null && (int)$row['expires_at'] <= time()) {
-                throw new AgeCMSException('Срок годности этой задачи прошёл, повторять её нельзя');
+                throw new Bot_aicmsException('Срок годности этой задачи прошёл, повторять её нельзя');
             }
             $pdo->prepare("UPDATE scheduled_tasks SET status = 'pending', attempts = 0, run_at = ?, finished_at = NULL, updated_at = ?, version = version + 1 WHERE id = ?")
                 ->execute([time(), time(), $id]);
@@ -676,9 +676,9 @@ final class Scheduler
 
     public static function dir(): string
     {
-        $dir = AGECMS_DATA . '/scheduler';
+        $dir = BOT_AICMS_DATA . '/scheduler';
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new AgeCMSException("Cannot create {$dir}");
+            throw new Bot_aicmsException("Cannot create {$dir}");
         }
         return $dir;
     }
@@ -709,7 +709,7 @@ final class Scheduler
     {
         $handle = @fopen(self::lockPath($claim), 'c');
         if ($handle === false || !flock($handle, LOCK_EX | LOCK_NB)) {
-            throw new AgeCMSException('Cannot create a lock file in ' . self::dir());
+            throw new Bot_aicmsException('Cannot create a lock file in ' . self::dir());
         }
         return $handle;
     }

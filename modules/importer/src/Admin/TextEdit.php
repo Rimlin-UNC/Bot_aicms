@@ -1,19 +1,19 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Admin;
+namespace Bot_aicms\Modules\Importer\Admin;
 
-use AgeCMS\Actor;
-use AgeCMS\AgeCMSException;
-use AgeCMS\Content;
-use AgeCMS\CopyEdit;
-use AgeCMS\CopyPage;
-use AgeCMS\Logger;
-use AgeCMS\ModuleRequest;
-use AgeCMS\ModuleResponse;
-use AgeCMS\Pages;
-use AgeCMS\Theme;
-use AgeCMS\ValidationException;
+use Bot_aicms\Actor;
+use Bot_aicms\Bot_aicmsException;
+use Bot_aicms\Content;
+use Bot_aicms\CopyEdit;
+use Bot_aicms\CopyPage;
+use Bot_aicms\Logger;
+use Bot_aicms\ModuleRequest;
+use Bot_aicms\ModuleResponse;
+use Bot_aicms\Pages;
+use Bot_aicms\Theme;
+use Bot_aicms\ValidationException;
 
 /**
  * Saves the text edits made on a copied page in place (assets/copy-edit.js): POST /admin/m/importer/copy-edit with the fields
@@ -63,7 +63,7 @@ final class TextEdit
             }
         } catch (ValidationException $e) {
             return ModuleResponse::json(['ok' => false, 'error' => implode(' ', $e->errors)], 422);
-        } catch (AgeCMSException $e) {
+        } catch (Bot_aicmsException $e) {
             return ModuleResponse::json(['ok' => false, 'error' => $e->getMessage()], 403);
         }
         return ModuleResponse::json(['ok' => true, 'result' => ['applied' => $r['applied'], 'skipped' => $r['skipped'], 'base' => CopyEdit::base($r['html'])]]);

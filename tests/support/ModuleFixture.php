@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\ModuleSigner;
+use Bot_aicms\ModuleSigner;
 
 /** Builds and signs small modules inside the test sandbox. Every test uses module names of its own: PHP keeps the classes it has loaded. */
 final class ModuleFixture
@@ -15,7 +15,7 @@ final class ModuleFixture
      */
     public static function make(string $name, array $routes = [], array $migrations = [], array $extra = [], bool $routed = true, ?array $sitemap = null, ?array $admin = null): string
     {
-        $dir = AGECMS_MODULES . '/' . $name;
+        $dir = BOT_AICMS_MODULES . '/' . $name;
         mkdir($dir . '/migrations', 0700, true);
         mkdir($dir . '/skills', 0700, true);
         $interface = $admin !== null ? 'AdminModuleInterface' : ($sitemap !== null ? 'SitemapModuleInterface' : ($routed ? 'RoutedModuleInterface' : 'ModuleInterface'));
@@ -23,9 +23,9 @@ final class ModuleFixture
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\__NAME__;
+namespace Bot_aicms\Modules\__NAME__;
 
-use AgeCMS\{Actor, ModuleRequest, ModuleResponse, __IFACE__};
+use Bot_aicms\{Actor, ModuleRequest, ModuleResponse, __IFACE__};
 
 final class Module implements __IFACE__
 {
@@ -49,7 +49,7 @@ PHP;
             "/{$name}/hello" => ModuleResponse::html('Привет', '<p class="mod-hello">hello ' . htmlspecialchars((string)($request->query['x'] ?? '')) . '</p>'),
             "/{$name}/form" => $request->method === 'POST'
                 ? ModuleResponse::json(['ok' => true, 'fields' => array_keys($request->body), 'v' => $request->body['v'] ?? null])
-                : ModuleResponse::html('Форма', '<form method="post">' . ag_module_form_fields() . '<input name="v"></form>'),
+                : ModuleResponse::html('Форма', '<form method="post">' . ba_module_form_fields() . '<input name="v"></form>'),
             "/{$name}/boom" => throw new \RuntimeException('secret trace detail'),
             "/{$name}/item/{$request->param('id')}" => ModuleResponse::html('Позиция', '<p class="mod-item">item ' . htmlspecialchars($request->param('id')) . '</p>'),
             "/{$name}/login" => ModuleResponse::html('Вход', '<p>in</p>')->withCookie('sid', 'abc123', 60),
@@ -71,7 +71,7 @@ PHP;
             "/api/{$name}/html" => ModuleResponse::html('Страница', '<p>html</p>'),
             "/api/{$name}/go" => ModuleResponse::redirect("/{$name}/hello"),
             "/api/{$name}/boom" => throw new \RuntimeException('secret trace detail'),
-            "/api/{$name}/gone" => throw new \AgeCMS\NotFoundException('nothing'),
+            "/api/{$name}/gone" => throw new \Bot_aicms\NotFoundException('nothing'),
             "/api/{$name}/photo" => self::photo($request),
             default => ModuleResponse::html('Пусто', '<p>empty</p>', 404),
         };
@@ -79,7 +79,7 @@ PHP;
 
     private static function photo(ModuleRequest $request): ModuleResponse
     {
-        @file_put_contents(AGECMS_DATA . '/called.txt', 'x', FILE_APPEND);
+        @file_put_contents(BOT_AICMS_DATA . '/called.txt', 'x', FILE_APPEND);
         return ModuleResponse::json(['files' => array_map(static fn($f) => ['name' => $f->name, 'kind' => $f->kind, 'mime' => $f->mime, 'size' => $f->size, 'stored' => isset($request->body['keep']) ? $f->store() : null, 'media' => isset($request->body['media']) ? $f->toMedia() : null], $request->files), 'body' => array_keys($request->body)]);
     }
 PHP;
@@ -94,7 +94,7 @@ PHP;
         $name = '__NAME__';
         $base = "/admin/m/{$name}";
         return match ($request->path) {
-            "{$base}/" => ModuleResponse::html('Страница <модуля>', '<form method="post" action="' . $base . '/save">' . ag_admin_csrf_field() . '<input name="v"></form><p class="mod-admin">who ' . htmlspecialchars($actor->name) . ' ' . htmlspecialchars($actor->role) . '</p>'),
+            "{$base}/" => ModuleResponse::html('Страница <модуля>', '<form method="post" action="' . $base . '/save">' . ba_admin_csrf_field() . '<input name="v"></form><p class="mod-admin">who ' . htmlspecialchars($actor->name) . ' ' . htmlspecialchars($actor->role) . '</p>'),
             "{$base}/save" => ModuleResponse::json(['ok' => true, 'fields' => array_keys($request->body), 'v' => $request->body['v'] ?? null, 'actor' => $actor->name, 'cookies' => $request->cookies, 'module' => $request->module]),
             "{$base}/item/{$request->param('id')}" => ModuleResponse::html('Позиция', '<p class="mod-aitem">item ' . htmlspecialchars($request->param('id')) . '</p>'),
             "{$base}/go" => ModuleResponse::redirect("{$base}/"),
@@ -112,7 +112,7 @@ PHP;
         file_put_contents($dir . '/Module.php', str_replace(['__NAME__', '__IFACE__'], [$name, $interface], $code));
         file_put_contents($dir . '/skills/ping.json', json_encode(['name' => 'ping', 'description' => 'Ping', 'permission' => 'skills.run']));
 
-        $manifest = ['name' => $name, 'version' => '1.0.0', 'title' => $name, 'entry' => 'Module.php', 'class' => "AgeCMS\\Modules\\{$name}\\Module"] + $extra;
+        $manifest = ['name' => $name, 'version' => '1.0.0', 'title' => $name, 'entry' => 'Module.php', 'class' => "Bot_aicms\\Modules\\{$name}\\Module"] + $extra;
         if ($routes !== []) {
             $manifest['routes'] = $routes;
         }

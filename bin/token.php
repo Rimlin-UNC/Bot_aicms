@@ -15,7 +15,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Auth, Database, Tokens};
+use Bot_aicms\{Auth, Database, Tokens};
 
 $args = array_values(array_filter($argv, static fn($a) => !str_starts_with($a, '--')));
 $opts = ['role' => 'editor', 'hours' => '24', 'reason' => ''];

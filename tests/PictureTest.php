@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Media, Picture, Queue, Renderer};
+use Bot_aicms\{Media, Picture, Queue, Renderer};
 
-/** ag_img(): srcset in several widths, real size, lazy loading, the preload of the main picture. */
+/** ba_img(): srcset in several widths, real size, lazy loading, the preload of the main picture. */
 final class PictureTest extends TestCase
 {
     /** A picture of the library: the file the upload makes, with the name of 20 hex digits. */
@@ -40,7 +40,7 @@ final class PictureTest extends TestCase
         }
         Picture::reset();
         $src = $this->library(1600, 900);
-        $html = ag_img($src, 'Класс', ['sizes' => '(min-width: 800px) 760px, 100vw', 'class' => 'pic']);
+        $html = ba_img($src, 'Класс', ['sizes' => '(min-width: 800px) 760px, 100vw', 'class' => 'pic']);
         $this->assertContains('width="1600" height="900"', $html, 'the size of the file, no layout shift');
         $this->assertContains('loading="lazy" decoding="async"', $html);
         $this->assertNotContains('fetchpriority', $html);
@@ -60,7 +60,7 @@ final class PictureTest extends TestCase
             $this->assertContains("/assets/uploads/{$name}.avif 1600w", $html, 'the AVIF made at the upload is the biggest candidate');
             $this->assertTrue(is_file(Media::dir() . "/r/{$name}-480.avif"));
         }
-        $again = ag_img($src, 'Класс', ['sizes' => '(min-width: 800px) 760px, 100vw', 'class' => 'pic']);
+        $again = ba_img($src, 'Класс', ['sizes' => '(min-width: 800px) 760px, 100vw', 'class' => 'pic']);
         $this->assertSame($html, $again, 'the second render only reads what is there');
     }
 
@@ -94,19 +94,19 @@ final class PictureTest extends TestCase
         if (!$this->gd()) {
             return;
         }
-        $small = ag_img($this->library(300, 200), 'Малая');
+        $small = ba_img($this->library(300, 200), 'Малая');
         $this->assertNotContains('srcset="/assets/uploads/r/', $small, 'nothing to shrink');
         $this->assertContains('width="300" height="200"', $small);
 
-        $missing = ag_img('/assets/uploads/' . str_repeat('a', 20) . '.webp', 'Нет файла', ['width' => 640, 'height' => 480]);
+        $missing = ba_img('/assets/uploads/' . str_repeat('a', 20) . '.webp', 'Нет файла', ['width' => 640, 'height' => 480]);
         $this->assertSame('<img src="/assets/uploads/' . str_repeat('a', 20) . '.webp" alt="Нет файла" width="640" height="480" loading="lazy" decoding="async">', $missing);
-        $this->assertContains('<img src="https://cdn.example/a.jpg" alt=""', ag_img('https://cdn.example/a.jpg'));
-        $this->assertNotContains('srcset', ag_img('/../data/config.php', 'x'));
-        $this->assertNotContains('srcset', ag_img('/assets/uploads/../../data/x.png', 'x'));
-        $this->assertContains('alt="&lt;b&gt;&quot;"', ag_img('/x.png', '<b>"'));
-        $this->assertContains('onload="x()"', ag_img('/x.png', '', ['attrs' => ['onload' => 'x()']]), 'any attribute name of letters is passed, the value is escaped');
-        $this->assertContains('data-id="7"', ag_img('/x.png', '', ['attrs' => ['data-id' => '7', 'Bad Name' => 'x', 'src' => 'y']]));
-        $this->assertNotContains('Bad Name', ag_img('/x.png', '', ['attrs' => ['Bad Name' => 'x']]));
+        $this->assertContains('<img src="https://cdn.example/a.jpg" alt=""', ba_img('https://cdn.example/a.jpg'));
+        $this->assertNotContains('srcset', ba_img('/../data/config.php', 'x'));
+        $this->assertNotContains('srcset', ba_img('/assets/uploads/../../data/x.png', 'x'));
+        $this->assertContains('alt="&lt;b&gt;&quot;"', ba_img('/x.png', '<b>"'));
+        $this->assertContains('onload="x()"', ba_img('/x.png', '', ['attrs' => ['onload' => 'x()']]), 'any attribute name of letters is passed, the value is escaped');
+        $this->assertContains('data-id="7"', ba_img('/x.png', '', ['attrs' => ['data-id' => '7', 'Bad Name' => 'x', 'src' => 'y']]));
+        $this->assertNotContains('Bad Name', ba_img('/x.png', '', ['attrs' => ['Bad Name' => 'x']]));
     }
 
     public function testCopiesGoWithAPictureThatIsRemoved(): void
@@ -117,13 +117,13 @@ final class PictureTest extends TestCase
         }
         $src = $this->library(1600, 900);
         $name = basename($src);
-        ag_img($src, '');
+        ba_img($src, '');
         $base = substr($name, 0, 20);
         $this->assertTrue(is_file(Media::dir() . "/r/{$base}-480.webp"));
         Media::trash($name);
         $this->assertSame([], glob(Media::dir() . "/r/{$base}-*") ?: [], 'the copies are removed with the picture');
         Media::restore($name);
-        ag_img($src, '');
+        ba_img($src, '');
         $this->assertTrue(is_file(Media::dir() . "/r/{$base}-480.webp"), 'made again when it is shown');
     }
 }

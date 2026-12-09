@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** RBAC, HMAC signing, derived secrets and token helpers. */
 final class Security
@@ -29,9 +29,9 @@ final class Security
     {
         $master = (string)Config::get('secret', '');
         if (strlen($master) < 32) {
-            throw new AgeCMSException('Master secret is not configured');
+            throw new Bot_aicmsException('Master secret is not configured');
         }
-        return hash_hkdf('sha256', hex2bin($master) ?: $master, 32, 'agecms:' . $purpose);
+        return hash_hkdf('sha256', hex2bin($master) ?: $master, 32, 'bot_aicms:' . $purpose);
     }
 
     public static function sign(string $purpose, string $message): string

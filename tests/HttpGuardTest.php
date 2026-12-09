@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{EventBus, Http};
+use Bot_aicms\{EventBus, Http};
 
 final class HttpGuardTest extends TestCase
 {
@@ -46,7 +46,7 @@ final class HttpGuardTest extends TestCase
         $this->freshSite();
         $this->assertSame(null, Http::postJson('https://127.0.0.1/hook', ['a' => 1]));
         $this->assertSame(null, Http::get('https://10.0.0.1/'));
-        $this->assertContains('http.refused', (string)file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json'));
+        $this->assertContains('http.refused', (string)file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json'));
     }
 
     public function testWebhookTemplateCannotChangeJsonStructure(): void

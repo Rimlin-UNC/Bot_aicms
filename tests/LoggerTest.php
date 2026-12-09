@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\Logger;
+use Bot_aicms\Logger;
 
 final class LoggerTest extends TestCase
 {
     /** @return list<array<string,mixed>> lines of the log with this event */
     private function lines(string $event): array
     {
-        $file = AGECMS_DATA . '/logs/mcp_agent.json';
+        $file = BOT_AICMS_DATA . '/logs/mcp_agent.json';
         $out = [];
         foreach (is_file($file) ? (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) : [] as $line) {
             $row = json_decode($line, true);

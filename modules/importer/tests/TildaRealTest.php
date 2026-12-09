@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\Modules\Importer\Extract\{Tilda, TildaZip};
-use AgeCMS\Modules\Importer\Neutral;
+use Bot_aicms\Modules\Importer\Extract\{Tilda, TildaZip};
+use Bot_aicms\Modules\Importer\Neutral;
 
 require_once dirname(__DIR__) . '/src/autoload.php';
 

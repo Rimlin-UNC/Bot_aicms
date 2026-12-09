@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Net;
+namespace Bot_aicms\Modules\Importer\Net;
 
 /** Where fetchers come from. Tests put an ArrayFetcher here so that nothing goes to the network. */
 final class Network

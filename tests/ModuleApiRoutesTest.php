@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Security, SkillRegistry};
+use Bot_aicms\{Security, SkillRegistry};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -28,7 +28,7 @@ final class ModuleApiRoutesTest extends HttpCase
 
     private function log(): string
     {
-        return (string)@file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        return (string)@file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
     }
 
     /** @return list<array<string,mixed>> */
@@ -95,7 +95,7 @@ final class ModuleApiRoutesTest extends HttpCase
         $this->assertSame(200, $post(['Origin' => "http://127.0.0.1:{$this->port}"])['status'], 'the own origin passes');
         $this->assertSame(false, isset($foreign['headers']['access-control-allow-origin']), 'the core adds no CORS');
 
-        $d = $this->json($post(['Authorization' => 'Bearer abc.def', 'X-Hook' => 'secret-1', 'X-Other' => 'nope', 'Cookie' => 'api_hd_sid=1; agecms_edit=1']));
+        $d = $this->json($post(['Authorization' => 'Bearer abc.def', 'X-Hook' => 'secret-1', 'X-Other' => 'nope', 'Cookie' => 'api_hd_sid=1; bot_aicms_edit=1']));
         $this->assertSame('Bearer abc.def', $d['auth'], 'a listed header');
         $this->assertSame('secret-1', $d['hook']);
         $this->assertSame('', $d['other'], 'not in the list');
@@ -154,7 +154,7 @@ final class ModuleApiRoutesTest extends HttpCase
         $this->freshSite();
         ModuleFixture::make('api_dr', [['path' => '/api/api_dr/a', 'methods' => ['POST'], 'api' => true], ['path' => '/api/api_dr/b', 'api' => true]]);
         SkillRegistry::reset();
-        $rates = array_column(\AgeCMS\ModuleRoutes::all(), 'rate', 'path');
+        $rates = array_column(\Bot_aicms\ModuleRoutes::all(), 'rate', 'path');
         $this->assertSame(['limit' => 10, 'window' => 60], $rates['/api/api_dr/a']);
         $this->assertSame(['limit' => 120, 'window' => 60], $rates['/api/api_dr/b']);
     }

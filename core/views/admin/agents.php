@@ -4,9 +4,9 @@
  * @var string $csrf
  * @var bool $isAdmin
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Audit, Config, Tokens};
+use Bot_aicms\{Audit, Config, Tokens};
 
 if (!$isAdmin) {
     echo '<div class="notice error">' . icon('lock-key') . '<div>Нужна роль администратора.</div></div>';

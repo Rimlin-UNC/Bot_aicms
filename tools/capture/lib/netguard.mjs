@@ -292,7 +292,7 @@ const HOP = new Set(['connection', 'keep-alive', 'proxy-authenticate', 'proxy-au
  * @param {number} [o.idleMs] a tunnel that is silent for so long is closed
  */
 export async function startGuardProxy(o = {}) {
-  const user = 'ag' + randomBytes(4).toString('hex');
+  const user = 'ba' + randomBytes(4).toString('hex');
   const pass = randomBytes(12).toString('hex');
   const expected = 'Basic ' + Buffer.from(`${user}:${pass}`).toString('base64');
   const ports = o.ports || [80, 443];
@@ -322,14 +322,14 @@ export async function startGuardProxy(o = {}) {
   }
 
   const server = http.createServer(async (req, res) => {
-    if (!authorized(req)) { res.writeHead(407, { 'Proxy-Authenticate': 'Basic realm="agecms"', Connection: 'close' }); res.end(); return; }
+    if (!authorized(req)) { res.writeHead(407, { 'Proxy-Authenticate': 'Basic realm="bot_aicms"', Connection: 'close' }); res.end(); return; }
     stats.requests++;
     let u;
     try { u = new URL(req.url); } catch { res.writeHead(400, { Connection: 'close' }); res.end(); return; }
     if (u.protocol !== 'http:' || u.username || u.password) { block(req.url.slice(0, 100), 0, 'не http'); res.writeHead(403, { Connection: 'close' }); res.end('forbidden'); return; }
     const port = u.port ? parseInt(u.port, 10) : 80;
     const t = await target(u.hostname, port);
-    if (!t) { res.writeHead(403, { 'Content-Type': 'text/plain', Connection: 'close' }); res.end('Forbidden by AgeCMS capture guard'); return; }
+    if (!t) { res.writeHead(403, { 'Content-Type': 'text/plain', Connection: 'close' }); res.end('Forbidden by Bot_aicms capture guard'); return; }
     if (stats.overLimit) { res.writeHead(507, { Connection: 'close' }); res.end(); return; }
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) if (!HOP.has(k.toLowerCase())) headers[k] = v;
@@ -349,7 +349,7 @@ export async function startGuardProxy(o = {}) {
   server.on('connection', (s) => { sockets.add(s); s.on('close', () => sockets.delete(s)); });
   server.on('connect', async (req, client, head) => {
     client.on('error', () => {});
-    if (!authorized(req)) { client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="agecms"\r\nConnection: close\r\n\r\n'); return; }
+    if (!authorized(req)) { client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="bot_aicms"\r\nConnection: close\r\n\r\n'); return; }
     stats.requests++;
     const m = /^\[?([^\]]+?)\]?:(\d+)$/.exec(req.url || '');
     if (!m) { client.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); return; }

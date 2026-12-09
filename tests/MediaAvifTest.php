@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\Media;
+use Bot_aicms\Media;
 
 /** AVIF pictures (Webflow uploads them as is) are read by GD when it can and stored as WebP like any other picture. */
 final class MediaAvifTest extends TestCase
@@ -19,7 +19,7 @@ final class MediaAvifTest extends TestCase
         imageavif($img, $src, 60);
         $this->assertSame(IMAGETYPE_AVIF, getimagesize($src)[2]);
         if (!Media::avifReadable()) {
-            $this->assertThrows(\AgeCMS\ValidationException::class, fn() => Media::optimize($src), 'AVIF');
+            $this->assertThrows(\Bot_aicms\ValidationException::class, fn() => Media::optimize($src), 'AVIF');
             return;
         }
         $url = Media::importFile($src);

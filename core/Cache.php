@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 use Throwable;
@@ -15,7 +15,7 @@ final class Cache
 {
     public static function dir(): string
     {
-        return AGECMS_CACHE;
+        return BOT_AICMS_CACHE;
     }
 
     public static function fileFor(string $slug): string

@@ -3,9 +3,9 @@
  * @var string $csrf
  * @var bool $canWrite
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\Media;
+use Bot_aicms\Media;
 
 $items = Media::items();
 $total = array_sum(array_column($items, 'size'));

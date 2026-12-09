@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Backup, Config, Database, Media, ValidationException};
+use Bot_aicms\{Backup, Config, Database, Media, ValidationException};
 
 final class BackupMediaTest extends TestCase
 {
@@ -50,7 +50,7 @@ final class BackupMediaTest extends TestCase
     public function testRequirementsNameOldSqlite(): void
     {
         $this->freshSite();
-        $row = array_values(array_filter(\AgeCMS\Installer::checks(), static fn(array $c): bool => $c['label'] === 'SQLite 3.27 или новее'));
+        $row = array_values(array_filter(\Bot_aicms\Installer::checks(), static fn(array $c): bool => $c['label'] === 'SQLite 3.27 или новее'));
         $this->assertSame(1, count($row));
         $this->assertSame(Backup::hasVacuumInto(), $row[0]['ok']);
         $this->assertSame('recommended', $row[0]['level']);

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * One tool registry for both front doors: the REST endpoint used by the in-page editor (admin/api.php)
@@ -178,9 +178,9 @@ final class Api
         if (is_string($args['zip_base64'] ?? null) && $args['zip_base64'] !== '') {
             $bytes = base64_decode($args['zip_base64'], true);
             if ($bytes === false) {
-                throw new AgeCMSException('zip_base64 is not base64');
+                throw new Bot_aicmsException('zip_base64 is not base64');
             }
-            $tmp = tempnam(sys_get_temp_dir(), 'agecms-module');
+            $tmp = tempnam(sys_get_temp_dir(), 'bot_aicms-module');
             file_put_contents($tmp, $bytes);
             try {
                 $files = ModuleInstaller::filesFromZip($tmp);
@@ -191,12 +191,12 @@ final class Api
             $files = [];
             foreach ($args['files'] as $path => $text) {
                 if (!is_string($text)) {
-                    throw new AgeCMSException("files.{$path} must be the file text");
+                    throw new Bot_aicmsException("files.{$path} must be the file text");
                 }
                 $files[(string)$path] = $text;
             }
         } else {
-            throw new AgeCMSException('Pass files (path => text) or zip_base64');
+            throw new Bot_aicmsException('Pass files (path => text) or zip_base64');
         }
         $done = ModuleInstaller::install($files, ($args['replace'] ?? false) === true, $actor->type . ':' . $actor->name);
         return $done + ['note' => $done['signed'] === null && $done['status'] === 'ok' ? 'Runs without a signature: the owner sees it in red and can sign it in «Система» after checking the code.' : ''];
@@ -234,7 +234,7 @@ final class Api
     {
         $state = Updates::check();
         if ($state['error'] !== '') {
-            throw new AgeCMSException('Update check failed: ' . $state['error']);
+            throw new Bot_aicmsException('Update check failed: ' . $state['error']);
         }
         return Updater::install(null, $actor->type . ':' . $actor->name) + ['note' => 'Installed. The next request runs the new core; call get_site_structure to see core.version.'];
     }
@@ -248,7 +248,7 @@ final class Api
         if (array_key_exists('url', $args)) {
             $url = trim((string)$args['url']);
             if ($url !== '' && (strlen($url) > 500 || preg_match('~^https://[^\s"<>]+$~', $url) !== 1)) {
-                throw new AgeCMSException('url must be an https address or empty');
+                throw new Bot_aicmsException('url must be an https address or empty');
             }
             Config::set('updates.url', $url);
         }
@@ -300,9 +300,9 @@ final class Api
             try {
                 Queue::submit($actor, 'create_page', ['slug' => $slug, 'fields' => $item]);
                 $created[] = $slug;
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 // Report what was done so the agent can continue from here instead of starting over.
-                throw new AgeCMSException("pages[{$i}] ('{$slug}') failed after " . count($created) . ' created: ' . $e->getMessage());
+                throw new Bot_aicmsException("pages[{$i}] ('{$slug}') failed after " . count($created) . ' created: ' . $e->getMessage());
             }
         }
         return ['created' => $created, 'count' => count($created)];
@@ -355,7 +355,7 @@ final class Api
             $e instanceof ForbiddenException => 403,
             $e instanceof FrozenException => 423,
             $e instanceof CircuitBreakerException => 409,
-            $e instanceof AgeCMSException => 400,
+            $e instanceof Bot_aicmsException => 400,
             default => 500,
         };
     }

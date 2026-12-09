@@ -4,9 +4,9 @@
  * @var bool $isAdmin
  * @var bool $canWrite
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{AdminTabs, BlockEditor, Config, Mailer, Redirects, Seo, SiteSettings, Theme};
+use Bot_aicms\{AdminTabs, BlockEditor, Config, Mailer, Redirects, Seo, SiteSettings, Theme};
 
 $settings = Seo::settings();
 // Everything here is the administrator's except the menus, which an editor changes too.
@@ -111,7 +111,7 @@ $themeField = static function (string $name, array $spec, string $value): string
             <label class="f"><span>Способ отправки</span><select class="in" name="mail_transport"><option value="mail"<?= $tr === 'mail' ? ' selected' : '' ?>>Почта хостинга (PHP mail)</option><option value="smtp"<?= $tr === 'smtp' ? ' selected' : '' ?>>SMTP-сервер</option></select></label>
             <label class="f"><span>Адрес отправителя</span><input class="in" type="email" name="mail_from" value="<?= h((string)Config::get('mail.from', '')) ?>" placeholder="<?= h(Mailer::from() ?: 'noreply@example.com') ?>" maxlength="120"></label>
         </div>
-        <label class="f"><span>Имя отправителя</span><input class="in" type="text" name="mail_from_name" value="<?= h((string)Config::get('mail.from_name', '')) ?>" placeholder="<?= h((string)($settings['site_name'] ?? 'AgeCMS')) ?>" maxlength="80"></label>
+        <label class="f"><span>Имя отправителя</span><input class="in" type="text" name="mail_from_name" value="<?= h((string)Config::get('mail.from_name', '')) ?>" placeholder="<?= h((string)($settings['site_name'] ?? 'Bot_aicms')) ?>" maxlength="80"></label>
         <div class="row">
             <label class="f"><span>SMTP-сервер</span><input class="in" type="text" name="smtp_host" value="<?= h((string)($smtp['host'] ?? '')) ?>" placeholder="smtp.example.com" autocapitalize="none" spellcheck="false"></label>
             <label class="f"><span>Порт</span><input class="in" type="number" name="smtp_port" value="<?= (int)($smtp['port'] ?? 465) ?>" min="1" max="65535"></label>
@@ -145,7 +145,7 @@ $ymOn = array_filter(explode(',', $settings['yandex_metrika_options'] ?? ($ymId 
         <?= admin_post_fields($csrf, 'analytics_save') . AdminTabs::field($tab) ?>
         <label class="f"><span>Яндекс Метрика <small>(номер счётчика)</small></span><input class="in" type="text" name="yandex_metrika_id" value="<?= h($ymId) ?>" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="например 113843789" autocomplete="off"><small class="hint">Номер из кабинета Метрики. Код ставить не нужно: сайт сам подключит счётчик на страницах, которые видят поисковики. Личный кабинет, поиск и страницы ошибок счётчика не получают.</small></label>
         <div class="f"><span class="lbl">Что включить в счётчике</span>
-            <?php foreach (\AgeCMS\Analytics::METRIKA_OPTIONS as $key => $label): ?>
+            <?php foreach (\Bot_aicms\Analytics::METRIKA_OPTIONS as $key => $label): ?>
                 <label class="chk"><input type="checkbox" name="yandex_metrika_options[]" value="<?= h($key) ?>"<?= in_array($key, $ymOn, true) ? ' checked' : '' ?>><span><?= h($label) ?></span></label>
             <?php endforeach; ?>
             <label class="chk"><input type="checkbox" name="yandex_metrika_now" value="1"<?= ($settings['yandex_metrika_load'] ?? '') === 'now' ? ' checked' : '' ?>><span>Подключать счётчик сразу вместе со страницей</span></label>

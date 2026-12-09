@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Full-text search over published pages: FTS5 when available, LIKE otherwise. */
 final class Search

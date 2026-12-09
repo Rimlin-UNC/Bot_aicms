@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
-use AgeCMS\Modules\Importer\Detect\Detector;
-use AgeCMS\Modules\Importer\ImportException;
-use AgeCMS\Modules\Importer\Neutral;
+use Bot_aicms\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\ImportException;
+use Bot_aicms\Modules\Importer\Neutral;
 use ZipArchive;
 
 /**
@@ -17,7 +17,7 @@ use ZipArchive;
  */
 final class CapturePackage implements Extractor
 {
-    public const FORMAT_PREFIX = 'agecms-capture/';
+    public const FORMAT_PREFIX = 'bot_aicms-capture/';
     public const MAX_ENTRIES = 60000;
     public const MAX_FILE = 104857600;
     public const MAX_TOTAL = 2147483648;
@@ -264,10 +264,10 @@ final class CapturePackage implements Extractor
         }
         $m = json_decode((string)file_get_contents($file), true);
         if (!is_array($m) || !str_starts_with((string)($m['format'] ?? ''), self::FORMAT_PREFIX) || !is_array($m['pages'] ?? null)) {
-            throw new ImportException('manifest.json не похож на пакет захвата AgeCMS (нужен формат ' . self::FORMAT_PREFIX . '1).');
+            throw new ImportException('manifest.json не похож на пакет захвата Bot_aicms (нужен формат ' . self::FORMAT_PREFIX . '1).');
         }
         if ((string)$m['format'] !== self::FORMAT_PREFIX . '1') {
-            throw new ImportException('Пакет сделан более новой версией инструмента захвата (' . $m['format'] . '): обновите AgeCMS.');
+            throw new ImportException('Пакет сделан более новой версией инструмента захвата (' . $m['format'] . '): обновите Bot_aicms.');
         }
         $limit = max(1, (int)($this->options['limit'] ?? 200));
         $platform = preg_match('~^[a-z0-9_]{1,20}$~', (string)($m['platform'] ?? '')) === 1 ? (string)$m['platform'] : 'generic';
@@ -280,7 +280,7 @@ final class CapturePackage implements Extractor
             'platform' => $platform,
             'name' => Detector::name($platform),
             'confidence' => 1.0,
-            'evidence' => ['пакет захвата Chrome (' . (string)($m['tool']['name'] ?? 'agecms-capture') . ' ' . (string)($m['tool']['version'] ?? '') . ')', 'страниц в пакете ' . count($m['pages']) . ', файлов ' . (int)($m['totals']['files'] ?? 0)],
+            'evidence' => ['пакет захвата Chrome (' . (string)($m['tool']['name'] ?? 'bot_aicms-capture') . ' ' . (string)($m['tool']['version'] ?? '') . ')', 'страниц в пакете ' . count($m['pages']) . ', файлов ' . (int)($m['totals']['files'] ?? 0)],
             'scores' => [],
         ];
         $state['capture'] = [

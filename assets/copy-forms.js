@@ -1,5 +1,5 @@
 /*
- * Forms of copied pages (CopyPage): the importer marks a form that sent its data to another service with data-ag-form.
+ * Forms of copied pages (CopyPage): the importer marks a form that sent its data to another service with data-ba-form.
  * Here such a form sends its fields to this site as a request (/_/lead), the same way the forms of the theme do.
  * Name, phone and message go to their own fields, everything else is added to the message as "label: value".
  */
@@ -63,10 +63,10 @@
   }
 
   function notice(form, text, ok) {
-    var box = form.nextElementSibling && form.nextElementSibling.getAttribute && form.nextElementSibling.hasAttribute('data-ag-form-msg') ? form.nextElementSibling : null;
+    var box = form.nextElementSibling && form.nextElementSibling.getAttribute && form.nextElementSibling.hasAttribute('data-ba-form-msg') ? form.nextElementSibling : null;
     if (!box) {
       box = document.createElement('div');
-      box.setAttribute('data-ag-form-msg', '');
+      box.setAttribute('data-ba-form-msg', '');
       box.setAttribute('role', 'status');
       form.parentNode.insertBefore(box, form.nextSibling);
     }
@@ -76,10 +76,10 @@
 
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (!form || !form.hasAttribute || !form.hasAttribute('data-ag-form')) return;
+    if (!form || !form.hasAttribute || !form.hasAttribute('data-ba-form')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (form.getAttribute('data-ag-busy') === '1') return;
+    if (form.getAttribute('data-ba-busy') === '1') return;
     if (form.checkValidity && !form.checkValidity()) {
       if (form.reportValidity) form.reportValidity();
       return;
@@ -89,7 +89,7 @@
       notice(form, 'Заполните поля формы.', false);
       return;
     }
-    form.setAttribute('data-ag-busy', '1');
+    form.setAttribute('data-ba-busy', '1');
     var wait = Math.max(0, 2300 - (Date.now() - tokenAt));
     var ready = token === '' ? loadToken().then(function () { return new Promise(function (r) { setTimeout(r, 2300); }); }) : new Promise(function (r) { setTimeout(r, wait); });
     ready.then(function () {
@@ -99,7 +99,7 @@
         body: JSON.stringify({ name: data.name, phone: data.phone, message: data.message, page: path === '' ? 'index' : path, token: token, website_hp: '' }),
       });
     }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (j) {
-      form.removeAttribute('data-ag-busy');
+      form.removeAttribute('data-ba-busy');
       if (j && j.ok) {
         notice(form, 'Спасибо! Заявка отправлена, мы свяжемся с вами.', true);
         form.reset();
@@ -109,7 +109,7 @@
       token = '';
       loadToken();
     }).catch(function () {
-      form.removeAttribute('data-ag-busy');
+      form.removeAttribute('data-ba-busy');
       notice(form, 'Не удалось отправить. Проверьте соединение и попробуйте ещё раз.', false);
     });
   }, true);

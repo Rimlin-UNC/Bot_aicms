@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 
@@ -37,7 +37,7 @@ final class CircuitBreaker
 
     public static function freeze(string $reason): void
     {
-        $value = json_encode(['since' => ag_now(), 'reason' => $reason], JSON_UNESCAPED_UNICODE);
+        $value = json_encode(['since' => ba_now(), 'reason' => $reason], JSON_UNESCAPED_UNICODE);
         Database::write(static fn(PDO $pdo) => $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('frozen', ?)")->execute([$value]));
         Audit::record(Audit::SYSTEM, 'Запись заморожена автоматически: ' . $reason, 'system:предохранитель');
     }
@@ -67,7 +67,7 @@ final class CircuitBreaker
         if ($created === false) {
             $baseline = (int)$pdo->query('SELECT COUNT(*) FROM pages')->fetchColumn();
             $pdo->prepare('INSERT INTO agent_sessions (id, actor_type, actor_name, created_at, baseline_pages) VALUES (?, ?, ?, ?, ?)')
-                ->execute([$id, $actor->type, $actor->name, ag_now(), $baseline]);
+                ->execute([$id, $actor->type, $actor->name, ba_now(), $baseline]);
         }
         return $id;
     }
@@ -155,7 +155,7 @@ final class CircuitBreaker
             }
             if ($current === false) {
                 $pdo->prepare('INSERT INTO session_owners (session_id, owner, actor_type, actor_name, created_at) VALUES (?, ?, ?, ?, ?)')
-                    ->execute([$session, $owner, $actor->type, $actor->name, ag_now()]);
+                    ->execute([$session, $owner, $actor->type, $actor->name, ba_now()]);
             } else {
                 $pdo->prepare('UPDATE session_owners SET owner = ?, actor_type = ?, actor_name = ? WHERE session_id = ?')->execute([$owner, $actor->type, $actor->name, $session]);
             }
@@ -205,7 +205,7 @@ final class CircuitBreaker
             $stmt = $pdo->prepare('SELECT COUNT(DISTINCT r.page_slug) FROM revisions r JOIN pages p ON p.slug = r.page_slug WHERE r.session_id = ? AND r.action_desc = ?');
             $stmt->execute([$session, Content::CREATE_DESC]);
             $pages = (int)$stmt->fetchColumn();
-            $now = ag_now();
+            $now = ba_now();
             $by = $actor->type . ':' . $actor->name;
             $stmt = $pdo->prepare('UPDATE session_owners SET rollback_by = ?, rollback_at = ?, rollback_reason = ? WHERE session_id = ?');
             $stmt->execute([$by, $now, $reason, $session]);

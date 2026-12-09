@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Meta tags, JSON-LD, sitemap, robots.txt, llms.txt and IndexNow.
@@ -46,30 +46,30 @@ final class Seo
         $image = $picture !== '' ? self::absolute($picture) : '';
 
         $lines = [
-            '<title>' . ag_e($title) . '</title>',
-            '<meta name="description" content="' . ag_e($description) . '">',
-            '<link rel="canonical" href="' . ag_e($canonical) . '">',
+            '<title>' . ba_e($title) . '</title>',
+            '<meta name="description" content="' . ba_e($description) . '">',
+            '<link rel="canonical" href="' . ba_e($canonical) . '">',
             '<meta name="robots" content="' . ((int)$doc['is_noindex'] === 1 ? 'noindex, nofollow' : 'index, follow') . '">',
-            '<meta name="generator" content="AgeCMS">',
-            '<link rel="help" type="text/markdown" href="' . ag_e(self::siteUrl()) . '/AGENT.md" title="Instructions for AI agents that edit this site">',
-            '<meta property="og:type" content="' . ag_e((string)($doc['meta']['og:type'] ?? 'website')) . '">',
-            '<meta property="og:site_name" content="' . ag_e($site) . '">',
-            '<meta property="og:title" content="' . ag_e($title) . '">',
-            '<meta property="og:description" content="' . ag_e($description) . '">',
-            '<meta property="og:url" content="' . ag_e($canonical) . '">',
+            '<meta name="generator" content="Bot_aicms">',
+            '<link rel="help" type="text/markdown" href="' . ba_e(self::siteUrl()) . '/AGENT.md" title="Instructions for AI agents that edit this site">',
+            '<meta property="og:type" content="' . ba_e((string)($doc['meta']['og:type'] ?? 'website')) . '">',
+            '<meta property="og:site_name" content="' . ba_e($site) . '">',
+            '<meta property="og:title" content="' . ba_e($title) . '">',
+            '<meta property="og:description" content="' . ba_e($description) . '">',
+            '<meta property="og:url" content="' . ba_e($canonical) . '">',
         ];
         // Messengers and social networks draw the preview of a link from these: a large picture when there is one.
         if ($image !== '') {
-            $lines[] = '<meta property="og:image" content="' . ag_e($image) . '">';
+            $lines[] = '<meta property="og:image" content="' . ba_e($image) . '">';
             $lines[] = '<meta name="twitter:card" content="summary_large_image">';
-            $lines[] = '<meta name="twitter:image" content="' . ag_e($image) . '">';
+            $lines[] = '<meta name="twitter:image" content="' . ba_e($image) . '">';
         } else {
             $lines[] = '<meta name="twitter:card" content="summary">';
         }
         // Extra preview tags of a module page (ModuleResponse::withMeta, keys checked there): twitter:* by name, the rest by property.
         foreach ((array)($doc['meta'] ?? []) as $key => $content) {
             if ($key !== 'og:type') {
-                $lines[] = '<meta ' . (str_starts_with((string)$key, 'twitter:') ? 'name' : 'property') . '="' . ag_e((string)$key) . '" content="' . ag_e((string)$content) . '">';
+                $lines[] = '<meta ' . (str_starts_with((string)$key, 'twitter:') ? 'name' : 'property') . '="' . ba_e((string)$key) . '" content="' . ba_e((string)$content) . '">';
             }
         }
         $lines[] = '<script type="application/ld+json">' . json_encode(self::jsonLd($slug, $doc, $settings), self::LD_FLAGS) . '</script>';
@@ -254,7 +254,7 @@ final class Seo
     /** The instructions for AI agents, with this site's address filled in. Served at /AGENT.md. */
     public static function agentInstructions(): string
     {
-        $text = (string)file_get_contents(AGECMS_ROOT . '/core/agent.md');
+        $text = (string)file_get_contents(BOT_AICMS_ROOT . '/core/agent.md');
         return str_replace('{{SITE_URL}}', self::siteUrl(), $text);
     }
 

@@ -7,11 +7,11 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Backup, Config};
+use Bot_aicms\{Backup, Config};
 
 try {
     $file = Backup::create();
-    AgeCMS\Audit::record(AgeCMS\Audit::BACKUP, 'Создан бэкап ' . basename($file));
+    Bot_aicms\Audit::record(Bot_aicms\Audit::BACKUP, 'Создан бэкап ' . basename($file));
     echo "Backup: {$file}\n";
     if (in_array('--telegram', $argv, true) || Config::get('backup.telegram', false)) {
         echo Backup::sendTelegram($file) ? "Sent to Telegram.\n" : "Telegram not configured or the send failed.\n";

@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Auth, Config, Database, ForbiddenException, Logger, Mailer, ValidationException, AgeCMSException};
+use Bot_aicms\{Auth, Config, Database, ForbiddenException, Logger, Mailer, ValidationException, Bot_aicmsException};
 
 /** Password recovery by e-mail: links, limits, session epoch, the mail transports. */
 final class RecoveryTest extends TestCase
 {
     private function outbox(): array
     {
-        return glob(AGECMS_DATA . '/outbox/*.eml') ?: [];
+        return glob(BOT_AICMS_DATA . '/outbox/*.eml') ?: [];
     }
 
     private function useLogMail(): void
@@ -127,10 +127,10 @@ final class RecoveryTest extends TestCase
     {
         $this->freshSite();
         $this->useLogMail();
-        $this->assertThrows(AgeCMSException::class, fn() => Mailer::send("a@b.test\r\nBcc: x@y.test", 'Subject', 'Body'), 'not valid');
+        $this->assertThrows(Bot_aicmsException::class, fn() => Mailer::send("a@b.test\r\nBcc: x@y.test", 'Subject', 'Body'), 'not valid');
         Config::set('mail', ['transport' => 'smtp', 'from' => 'noreply@example.test', 'from_name' => '', 'smtp' => ['host' => '', 'port' => 465, 'secure' => 'ssl', 'user' => '', 'pass' => '']]);
         $this->assertSame(false, Mailer::configured(), 'SMTP without a host is not configured');
-        $this->assertThrows(AgeCMSException::class, fn() => Mailer::send('a@b.test', 'Subject', 'Body'), 'not configured');
+        $this->assertThrows(Bot_aicmsException::class, fn() => Mailer::send('a@b.test', 'Subject', 'Body'), 'not configured');
         $this->assertSame('a***@example.test', Mailer::mask('anna@example.test'));
     }
 
@@ -218,7 +218,7 @@ final class RecoveryTest extends TestCase
             ['X-Empty' => ''],
         ];
         foreach ($bad as $headers) {
-            $this->assertThrows(AgeCMSException::class, fn() => Mailer::send('anna@example.test', 'S', 'B', ['headers' => $headers]), ' ');
+            $this->assertThrows(Bot_aicmsException::class, fn() => Mailer::send('anna@example.test', 'S', 'B', ['headers' => $headers]), ' ');
         }
         $this->assertSame($before, count($this->outbox()), 'nothing was written for a rejected message');
     }
@@ -276,7 +276,7 @@ final class RecoveryTest extends TestCase
         Database::pdo()->exec('PRAGMA user_version = 1');
         Database::reset();
 
-        $this->assertSame(AgeCMS\Schema::latest(), (int)Database::value('PRAGMA user_version'), 'the first query upgrades the schema');
+        $this->assertSame(Bot_aicms\Schema::latest(), (int)Database::value('PRAGMA user_version'), 'the first query upgrades the schema');
         $this->assertSame('anna', Database::value('SELECT username FROM users WHERE id = ?', [$id]), 'existing data survives');
         $this->assertSame('', Database::value('SELECT email FROM users WHERE id = ?', [$id]));
         $this->assertSame(0, (int)Database::value('SELECT pwd_epoch FROM users WHERE id = ?', [$id]));
@@ -286,6 +286,6 @@ final class RecoveryTest extends TestCase
         $this->assertSame(null, Database::value('SELECT blocked_at FROM users WHERE id = ?', [$id]));
         // a second open changes nothing
         Database::reset();
-        $this->assertSame(AgeCMS\Schema::latest(), (int)Database::value('PRAGMA user_version'));
+        $this->assertSame(Bot_aicms\Schema::latest(), (int)Database::value('PRAGMA user_version'));
     }
 }

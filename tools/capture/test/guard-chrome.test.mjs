@@ -63,7 +63,7 @@ test('Chrome with the guard cannot open this machine, file: or chrome: addresses
     await new Promise((r) => setTimeout(r, 800));
     assert.equal(hits, 0, 'requests made by the page must not reach the internal server');
     assert.ok(proxy.stats.blocked.length > 0);
-    assert.equal(browser.agInfo.sandbox || browser.agInfo.warnings.length > 0, true);
+    assert.equal(browser.baInfo.sandbox || browser.baInfo.warnings.length > 0, true);
   } finally {
     await browser.close();
     proxy.close();

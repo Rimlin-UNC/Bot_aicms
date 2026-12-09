@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Actor;
-use AgeCMS\AdminModuleInterface;
-use AgeCMS\AgeCMSException;
-use AgeCMS\Background;
-use AgeCMS\EventBus;
-use AgeCMS\ModuleRequest;
-use AgeCMS\ModuleResponse;
-use AgeCMS\ModuleSettings;
-use AgeCMS\Security;
-use AgeCMS\Modules\Importer\Admin\Page;
+use Bot_aicms\Actor;
+use Bot_aicms\AdminModuleInterface;
+use Bot_aicms\Bot_aicmsException;
+use Bot_aicms\Background;
+use Bot_aicms\EventBus;
+use Bot_aicms\ModuleRequest;
+use Bot_aicms\ModuleResponse;
+use Bot_aicms\ModuleSettings;
+use Bot_aicms\Security;
+use Bot_aicms\Modules\Importer\Admin\Page;
 
 require_once __DIR__ . '/src/autoload.php';
 
@@ -75,7 +75,7 @@ final class Module implements AdminModuleInterface
             'import_apply' => $this->apply($args, $actor, $budget),
             'import_status' => $this->status((int)($args['job_id'] ?? 0), $budget, (bool)($args['details'] ?? false)),
             'import_rollback' => $this->rollback((int)($args['job_id'] ?? 0), $actor, $budget),
-            default => throw new AgeCMSException("Unknown skill {$skill}"),
+            default => throw new Bot_aicmsException("Unknown skill {$skill}"),
         };
     }
 

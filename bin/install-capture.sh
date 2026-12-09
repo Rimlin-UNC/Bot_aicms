@@ -16,16 +16,16 @@
 #
 # Exit code: 0 ready, 1 failed, 2 this system is not supported, 3 skipped (less than 2 GB free). The last line printed is
 # CAPTURE_RESULT=ready|failed|unsupported|skipped.
-# Environment: AGECMS_NODE_MAJOR (default 24), AGECMS_CAPTURE_MIN_MB (free space needed, default 2048),
-# AGECMS_BROWSERS_DIR (default /opt/agecms/browsers).
+# Environment: BOT_AICMS_NODE_MAJOR (default 24), BOT_AICMS_CAPTURE_MIN_MB (free space needed, default 2048),
+# BOT_AICMS_BROWSERS_DIR (default /opt/bot_aicms/browsers).
 
 main() {
     set -uo pipefail
 
-    local DIR USER_NAME="" PHP="" STATUS_FILE="" BROWSER=auto NODE_MAJOR="${AGECMS_NODE_MAJOR:-24}" CONFIGURE_ONLY=0
-    local MIN_MB="${AGECMS_CAPTURE_MIN_MB:-2048}"
-    BROWSERS_DIR="${AGECMS_BROWSERS_DIR:-/opt/agecms/browsers}"
-    LOG="${AGECMS_CAPTURE_LOG:-/var/log/agecms-install-capture.log}"
+    local DIR USER_NAME="" PHP="" STATUS_FILE="" BROWSER=auto NODE_MAJOR="${BOT_AICMS_NODE_MAJOR:-24}" CONFIGURE_ONLY=0
+    local MIN_MB="${BOT_AICMS_CAPTURE_MIN_MB:-2048}"
+    BROWSERS_DIR="${BOT_AICMS_BROWSERS_DIR:-/opt/bot_aicms/browsers}"
+    LOG="${BOT_AICMS_CAPTURE_LOG:-/var/log/bot_aicms-install-capture.log}"
     REASON=""
     DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -83,7 +83,7 @@ main() {
         fi
         local lockdir=/run/lock
         [ -d "$lockdir" ] && [ -w "$lockdir" ] || lockdir=/tmp
-        exec 9>"$lockdir/agecms-install-capture.lock"
+        exec 9>"$lockdir/bot_aicms-install-capture.lock"
         flock -n 9 || { finish failed "установка уже идёт (другой запуск этого скрипта)"; return $?; }
 
         step_fonts || { finish failed "$REASON"; return $?; }
@@ -143,10 +143,10 @@ finish() {
     case "$state" in
         ready) printf '\033[1;32m  Захват сайтов: готов\033[0m (%s)\n' "$msg" ;;
         skipped) code=3; printf '\033[1;33m  Захват сайтов: пропущен: %s\033[0m\n' "$msg"
-                 say "  Сайт работает без него: импорт по адресу делает страницы AgeCMS, пакет «Точной копии» можно загрузить файлом. Когда освободите место: sudo bash bin/install-capture.sh" ;;
+                 say "  Сайт работает без него: импорт по адресу делает страницы Bot_aicms, пакет «Точной копии» можно загрузить файлом. Когда освободите место: sudo bash bin/install-capture.sh" ;;
         unsupported) code=2; printf '\033[1;33m  Захват сайтов: не поддерживается: %s\033[0m\n' "$msg" ;;
         *) state=failed; code=1; printf '\033[1;31m  Захват сайтов: не готов: %s\033[0m\n' "$msg" >&2
-           say "  Подробности: ${LOG:-/dev/null}. Повторить: sudo bash ${BASH_SOURCE[0]:-bin/install-capture.sh}. Сайт работает и без захвата: импорт по адресу делает страницы AgeCMS, пакет «Точной копии» можно загрузить файлом." ;;
+           say "  Подробности: ${LOG:-/dev/null}. Повторить: sudo bash ${BASH_SOURCE[0]:-bin/install-capture.sh}. Сайт работает и без захвата: импорт по адресу делает страницы Bot_aicms, пакет «Точной копии» можно загрузить файлом." ;;
     esac
     status "$state" "$msg"
     printf 'CAPTURE_RESULT=%s\n' "$state"
@@ -289,17 +289,17 @@ browser_chromium() {
 apparmor_userns() {
     [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ] || return 0
     command -v apparmor_parser >/dev/null 2>&1 || return 0
-    cat > /etc/apparmor.d/agecms-chromium <<PROFILE
+    cat > /etc/apparmor.d/bot_aicms-chromium <<PROFILE
 abi <abi/4.0>,
 include <tunables/global>
 
-profile agecms-chromium $BROWSERS_DIR/**/chrome flags=(unconfined) {
+profile bot_aicms-chromium $BROWSERS_DIR/**/chrome flags=(unconfined) {
   userns,
 
-  include if exists <local/agecms-chromium>
+  include if exists <local/bot_aicms-chromium>
 }
 PROFILE
-    apparmor_parser -r /etc/apparmor.d/agecms-chromium >>"$LOG" 2>&1 \
+    apparmor_parser -r /etc/apparmor.d/bot_aicms-chromium >>"$LOG" 2>&1 \
         || warn "профиль AppArmor для Chromium не загрузился, если самопроверка ниже не пройдёт, причина в нём"
     return 0
 }

@@ -2,7 +2,7 @@
 # Direct requests for /assets/cache/... are refused: the public URL is the page URL.
 <IfModule mod_headers.c>
     Header set Cache-Control "public, max-age=0, must-revalidate"
-    Header set X-AgeCMS-Cache "hit"
+    Header set X-Bot-Aicms-Cache "hit"
 </IfModule>
 <IfModule mod_php.c>
     php_flag engine off

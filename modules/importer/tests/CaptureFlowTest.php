@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, CopyPage, Pages};
-use AgeCMS\Modules\Importer\{Compat, ImportException, Importer, Jobs, Runner};
-use AgeCMS\Modules\Importer\Copy\{CaptureFlow, CaptureJob, CaptureRunner};
-use AgeCMS\Modules\Importer\Extract\CapturePackage;
+use Bot_aicms\{Actor, CopyPage, Pages};
+use Bot_aicms\Modules\Importer\{Compat, ImportException, Importer, Jobs, Runner};
+use Bot_aicms\Modules\Importer\Copy\{CaptureFlow, CaptureJob, CaptureRunner};
+use Bot_aicms\Modules\Importer\Extract\CapturePackage;
 
 require_once dirname(__DIR__, 3) . '/tests/support/HttpCase.php';
 require_once dirname(__DIR__) . '/src/autoload.php';
@@ -199,7 +199,7 @@ final class CaptureFlowTest extends HttpCase
         $dir = TEST_TMP . '/pkg-' . bin2hex(random_bytes(3));
         mkdir($dir . '/pages', 0700, true);
         mkdir($dir . '/files/x.test', 0700, true);
-        file_put_contents($dir . '/manifest.json', '{"format":"agecms-capture/1","pages":[]}');
+        file_put_contents($dir . '/manifest.json', '{"format":"bot_aicms-capture/1","pages":[]}');
         file_put_contents($dir . '/pages/0001.html', '<p>ok</p>');
         file_put_contents($dir . '/files/x.test/a.css', 'a{}');
         file_put_contents($dir . '/files/x.test/shell.php', '<?php echo 1;');

@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Finds Node.js and Chrome/Chromium for the "exact copy" mode of the site importer (tools/capture) and describes them as
  * environment checks for Installer::checks(). Where the paths come from, in this order: the site config (capture.node,
- * capture.chrome), the environment (AGECMS_NODE, AGECMS_CHROME, CHROME_PATH), PATH, the usual places. PHP-FPM clears its
+ * capture.chrome), the environment (BOT_AICMS_NODE, BOT_AICMS_CHROME, CHROME_PATH), PATH, the usual places. PHP-FPM clears its
  * environment and PATH, so bin/install-capture.sh writes the config keys.
  *
  * Every method takes an optional $o with replacements for the machine (tests): config, env, path, node_dirs, browser_paths,
@@ -25,7 +25,7 @@ final class CaptureEnv
         '/usr/lib/chromium/chromium', '/usr/bin/chromium-browser',
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
     ];
-    private const BROWSER_GLOBS = ['/opt/agecms/browsers/chromium-*/chrome-linux*/chrome', '/opt/agecms/browsers/chromium-*/chrome-linux*/headless_shell'];
+    private const BROWSER_GLOBS = ['/opt/bot_aicms/browsers/chromium-*/chrome-linux*/chrome', '/opt/bot_aicms/browsers/chromium-*/chrome-linux*/headless_shell'];
     private const BROWSER_NAMES = ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'chrome'];
 
     /**
@@ -143,7 +143,7 @@ final class CaptureEnv
     public static function rows(array $o = []): array
     {
         $row = static fn(string $label, bool $ok, string $note, string $fix): array => ['label' => $label, 'ok' => $ok, 'required' => false, 'level' => 'recommended', 'note' => $note, 'fix' => $fix];
-        $root = defined('AGECMS_ROOT') ? (string)AGECMS_ROOT : dirname(__DIR__);
+        $root = defined('BOT_AICMS_ROOT') ? (string)BOT_AICMS_ROOT : dirname(__DIR__);
         $web = PHP_SAPI !== 'cli';
         $without = 'для режима «Точная копия» по адресу сайта (программа захвата tools/capture); без этого она недоступна, а загрузка готового пакета захвата и обычный перенос страниц работают';
         $install = 'Debian/Ubuntu: sudo bash ' . $root . '/bin/install-capture.sh (ставит Node.js из NodeSource, Google Chrome или Chromium, шрифты и зависимости, сам записывает пути в настройки), или в админке «Система», «Установить»; вручную: поставить Node.js 20+ и Chrome, затем php bin/config.php set capture.node /usr/bin/node и php bin/config.php set capture.chrome /opt/google/chrome/chrome';
@@ -214,8 +214,8 @@ final class CaptureEnv
         if (is_string($config) && $config !== '') {
             $out[] = [$config, 'настройки capture.node'];
         }
-        if ($get('AGECMS_NODE') !== '') {
-            $out[] = [$get('AGECMS_NODE'), 'переменной AGECMS_NODE'];
+        if ($get('BOT_AICMS_NODE') !== '') {
+            $out[] = [$get('BOT_AICMS_NODE'), 'переменной BOT_AICMS_NODE'];
         }
         $path = (string)($o['path'] ?? getenv('PATH'));
         foreach (array_filter(explode(PATH_SEPARATOR, $path)) as $dir) {
@@ -237,7 +237,7 @@ final class CaptureEnv
         if (is_string($config) && $config !== '') {
             $out[] = [$config, 'настройки capture.chrome'];
         }
-        foreach (['AGECMS_CHROME', 'CHROME_PATH'] as $k) {
+        foreach (['BOT_AICMS_CHROME', 'CHROME_PATH'] as $k) {
             if ($get($k) !== '') {
                 $out[] = [$get($k), "переменной {$k}"];
             }

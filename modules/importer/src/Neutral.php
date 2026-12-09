@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
 /**
  * The neutral format every extractor returns (described in README.md). Plain arrays, so a job can keep them as JSON.

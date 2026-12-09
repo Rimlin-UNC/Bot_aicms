@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Auth, Config, Database, Totp};
+use Bot_aicms\{Auth, Config, Database, Totp};
 
 require_once __DIR__ . '/support/HttpCase.php';
 

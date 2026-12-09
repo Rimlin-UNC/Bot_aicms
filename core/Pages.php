@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 
@@ -82,7 +82,7 @@ final class Pages
      */
     public static function save(PDO $pdo, string $slug, array $doc, bool $isNew): void
     {
-        $now = ag_now();
+        $now = ba_now();
         $blocksJson = json_encode($doc['blocks'], self::JSON);
         if ($isNew) {
             $pdo->prepare(
@@ -103,7 +103,7 @@ final class Pages
 
     /**
      * Published pages whose parent is $parent: sort_order first, then the newest post (published_at, else the creation time).
-     * For listings such as the child_pages block; the template adds the cache tag "children:<parent>" (see ag_child_pages).
+     * For listings such as the child_pages block; the template adds the cache tag "children:<parent>" (see ba_child_pages).
      *
      * @return list<array{slug:string,title:string,meta_description:string,og_image:string,published_at:string,sort_order:int}>
      */

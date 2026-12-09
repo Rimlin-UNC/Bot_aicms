@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * A file that arrived with an admin page of a module (a page that declared "upload" in its manifest, see ModuleAdmin) or with a
@@ -57,11 +57,11 @@ final class ModuleUpload
     {
         $dir = self::dir($this->module);
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new AgeCMSException('Cannot create ' . $dir);
+            throw new Bot_aicmsException('Cannot create ' . $dir);
         }
         $name = bin2hex(random_bytes(12)) . '.' . self::EXTENSIONS[$this->mime];
         if (!@copy($this->path, $dir . '/' . $name)) {
-            throw new AgeCMSException('Cannot store the file');
+            throw new Bot_aicmsException('Cannot store the file');
         }
         @chmod($dir . '/' . $name, 0600);
         return $name;
@@ -76,11 +76,11 @@ final class ModuleUpload
     public function toMedia(): string
     {
         if ($this->kind !== 'image') {
-            throw new AgeCMSException('Only an image can go to the media library');
+            throw new Bot_aicmsException('Only an image can go to the media library');
         }
         $tmp = tempnam(sys_get_temp_dir(), 'agm');
         if ($tmp === false || !@copy($this->path, $tmp)) {
-            throw new AgeCMSException('Cannot read the image');
+            throw new Bot_aicmsException('Cannot read the image');
         }
         try {
             return $this->ownMedia ? Media::optimize($tmp, 82, 'm/' . $this->module, true) : Media::optimize($tmp);
@@ -126,7 +126,7 @@ final class ModuleUpload
 
     private static function dir(string $module): string
     {
-        return AGECMS_DATA . '/module_files/' . $module;
+        return BOT_AICMS_DATA . '/module_files/' . $module;
     }
 
     /**

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Entry point of an installed module. Only loaded after its manifest signature and file hashes check out. */
 interface ModuleInterface

@@ -2,13 +2,13 @@
 declare(strict_types=1);
 
 // Builds a signed core release that sites can install from «Система» (or by themselves with updates.auto).
-//   php bin/release.php --version=1.1.0 --notes="Что изменилось" --key=<ed25519 secret file> [--key-id=agecms-2026]
-//                       --p256-key=<ECDSA P-256 private key, PEM> [--p256-key-id=agecms-2026-p256]
+//   php bin/release.php --version=1.1.0 --notes="Что изменилось" --key=<ed25519 secret file> [--key-id=bot_aicms-2026]
+//                       --p256-key=<ECDSA P-256 private key, PEM> [--p256-key-id=bot_aicms-2026-p256]
 //                       [--url=<changelog link>] [--package-url=<https address of the package>] [--out=dist]
 // Two signatures over the same bytes: Ed25519 for servers with sodium, ECDSA P-256 for servers that only have openssl.
-// The keys of the official releases: ~/.config/agecms/release-ed25519.key and ~/.config/agecms/release-p256.pem on
-// Lerk's Mac, copies in his Obsidian vault (Pass/, «AgeCMS ключи подписи и тестовая админка»).
-// Writes core/release.json (version, date, notes), then <out>/agecms-<version>.json.gz and <out>/release.json.
+// The keys of the official releases: ~/.config/bot_aicms/release-ed25519.key and ~/.config/bot_aicms/release-p256.pem.
+// The private keys stay outside the repository and the servers: keep a copy in a password manager.
+// Writes core/release.json (version, date, notes), then <out>/bot_aicms-<version>.json.gz and <out>/release.json.
 // Upload both files to one public https folder and point updates.url of the sites at that release.json.
 // Without --package-url the package is referenced by its file name, next to release.json.
 // The public key of --key must be in core/release-keys.json of the sites (php bin/sign-module.php --keygen=<file>
@@ -18,7 +18,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Updater, Updates};
+use Bot_aicms\{Updater, Updates};
 
 $opts = [];
 foreach (array_slice($argv, 1) as $a) {
@@ -37,7 +37,7 @@ try {
     if ($secret === false || strlen($secret) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
         throw new RuntimeException('--key=<ed25519 secret key file> is required');
     }
-    $keyId = (string)($opts['key-id'] ?? 'agecms-2026');
+    $keyId = (string)($opts['key-id'] ?? 'bot_aicms-2026');
     $public = base64_encode(sodium_crypto_sign_publickey_from_secretkey($secret));
     if ((Updater::trustedKeys()[$keyId] ?? '') !== $public) {
         throw new RuntimeException("The public key of --key is not core/release-keys.json[\"{$keyId}\"]: sites would refuse the package");
@@ -46,7 +46,7 @@ try {
     if ($p256 === false) {
         throw new RuntimeException('--p256-key=<ECDSA P-256 private key, PEM> is required (servers without sodium check this signature)');
     }
-    $p256Id = (string)($opts['p256-key-id'] ?? 'agecms-2026-p256');
+    $p256Id = (string)($opts['p256-key-id'] ?? 'bot_aicms-2026-p256');
     if (trim((string)(Updater::trustedKeys()[$p256Id] ?? '')) !== trim((string)openssl_pkey_get_details($p256)['key'])) {
         throw new RuntimeException("The public key of --p256-key is not core/release-keys.json[\"{$p256Id}\"]: sites without sodium would refuse the package");
     }
@@ -82,7 +82,7 @@ try {
         }
     }
     $package = Updater::pack($files, $version);
-    $name = "agecms-{$version}.json.gz";
+    $name = "bot_aicms-{$version}.json.gz";
     file_put_contents("{$out}/{$name}", $package);
 
     $release['package'] = (string)($opts['package-url'] ?? $name);
@@ -99,7 +99,7 @@ try {
             throw new RuntimeException("The {$alg} signature does not verify: {$why}");
         }
     }
-    printf("AgeCMS %s: %d files, %d KB\n%s\n%s\n", $version, count($files), intdiv(strlen($package), 1024), "{$out}/{$name}", "{$out}/release.json");
+    printf("Bot_aicms %s: %d files, %d KB\n%s\n%s\n", $version, count($files), intdiv(strlen($package), 1024), "{$out}/{$name}", "{$out}/release.json");
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);

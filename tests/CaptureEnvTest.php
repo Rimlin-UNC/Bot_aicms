@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{CaptureEnv, Installer, ServerSetup};
+use Bot_aicms\{CaptureEnv, Installer, ServerSetup};
 
 /** Node.js and Chrome checks for the importer's "exact copy" mode, and the pieces that install them. The machine is replaced by fake folders. */
 final class CaptureEnvTest extends TestCase
@@ -11,7 +11,7 @@ final class CaptureEnvTest extends TestCase
     private function sandbox(): string
     {
         if ($this->dir === '') {
-            $this->dir = sys_get_temp_dir() . '/agecms-capenv-' . bin2hex(random_bytes(4));
+            $this->dir = sys_get_temp_dir() . '/bot_aicms-capenv-' . bin2hex(random_bytes(4));
             mkdir($this->dir . '/bin', 0755, true);
         }
         return $this->dir;
@@ -44,7 +44,7 @@ final class CaptureEnvTest extends TestCase
         $v = static fn(string $p): string => 'v22.1.0';
         $this->assertSame(null, CaptureEnv::node($this->bare())['path']);
         $this->assertSame($node, CaptureEnv::node($this->bare(['config' => ['node' => $node, 'chrome' => ''], 'version' => $v]))['path']);
-        $this->assertSame($node, CaptureEnv::node($this->bare(['env' => ['AGECMS_NODE' => $node], 'version' => $v]))['path']);
+        $this->assertSame($node, CaptureEnv::node($this->bare(['env' => ['BOT_AICMS_NODE' => $node], 'version' => $v]))['path']);
         $found = CaptureEnv::node($this->bare(['path' => '/nonexistent:' . dirname($node), 'version' => $v]));
         $this->assertSame($node, $found['path']);
         $this->assertSame('22.1.0', $found['version']);
@@ -91,7 +91,7 @@ final class CaptureEnvTest extends TestCase
         $chrome = $this->fake('google-chrome-stable', "#!/bin/sh\nexit 0\n");
         $this->assertSame(null, CaptureEnv::browser($this->bare())['path']);
         $this->assertSame($chrome, CaptureEnv::browser($this->bare(['browser_paths' => ['/nope', $chrome]]))['path']);
-        $this->assertSame($chrome, CaptureEnv::browser($this->bare(['env' => ['AGECMS_CHROME' => $chrome]]))['path']);
+        $this->assertSame($chrome, CaptureEnv::browser($this->bare(['env' => ['BOT_AICMS_CHROME' => $chrome]]))['path']);
         $this->assertSame($chrome, CaptureEnv::browser($this->bare(['env' => ['CHROME_PATH' => $chrome]]))['path']);
         $this->assertSame($chrome, CaptureEnv::browser($this->bare(['path' => dirname($chrome)]))['path']);
 

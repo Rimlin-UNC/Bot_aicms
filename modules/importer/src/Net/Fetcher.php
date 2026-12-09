@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Net;
+namespace Bot_aicms\Modules\Importer\Net;
 
 /** Fetches documents for the importer. The real one goes to the network through the core's SSRF guard; tests use ArrayFetcher. */
 interface Fetcher

@@ -31,7 +31,7 @@ mkdir -p "$src"
 tar --exclude=.git -cf - . | tar -xf - -C "$src"
 fail=0
 for v in $versions; do
-    tag="agecms-php:$v${SQLITE:+-sqlite$SQLITE}"
+    tag="bot_aicms-php:$v${SQLITE:+-sqlite$SQLITE}"
     docker build -q --build-arg V="$v" --build-arg SQLITE_BUILD="$sqlite_build" -t "$tag" "$tmp" >/dev/null
     lib="$(docker run --rm "$tag" php -r 'echo (new PDO("sqlite::memory:"))->query("select sqlite_version()")->fetchColumn();')"
     if docker run --rm -v "$src":/app -w /app "$tag" php tests/run.php > "$tmp/$v.log" 2>&1; then

@@ -1,28 +1,28 @@
-// Page editor of AgeCMS: a signed-in editor opens a page with ?edit and works with the mouse.
-//  - text: click and type, it saves by itself (elements with data-ag-field);
+// Page editor of Bot_aicms: a signed-in editor opens a page with ?edit and works with the mouse.
+//  - text: click and type, it saves by itself (elements with data-ba-field);
 //  - blocks: hover a block to get its panel (drag, up, down, change, copy, delete) and "add block" strips between blocks;
-//  - the "change" form is built from the block schema the page carries (#ag-editor-data), so every field, list item and picture
+//  - the "change" form is built from the block schema the page carries (#ba-editor-data), so every field, list item and picture
 //    of every block can be edited even where the theme has no inline fields;
 //  - every step is a revision, "Undo" and "Redo" at the bottom walk through them.
 // The interface lives in a shadow root, the theme's styles cannot touch it.
 (function () {
     'use strict';
 
-    const metaCsrf = (document.querySelector('meta[name="ag-csrf"]') || {}).content || '';
+    const metaCsrf = (document.querySelector('meta[name="ba-csrf"]') || {}).content || '';
     let editorData = null;
     try {
-        const node = document.getElementById('ag-editor-data');
+        const node = document.getElementById('ba-editor-data');
         editorData = node ? JSON.parse(node.textContent) : null;
     } catch (e) { editorData = null; }
     const csrf = metaCsrf || (editorData && editorData.csrf) || '';
     const slug = editorData ? editorData.slug : '';
-    const statusEl = document.getElementById('ag-status');
+    const statusEl = document.getElementById('ba-status');
     // The strip "Режим редактирования" (the core puts it right after <body>, an older theme may draw its own). Its height goes to
-    // --ag-bar-h on <html>, so the theme's sticky header stands under it: top: var(--ag-bar-h, 0). Without the strip it is 0.
-    const editBar = document.querySelector('.ag-bar');
+    // --ba-bar-h on <html>, so the theme's sticky header stands under it: top: var(--ba-bar-h, 0). Without the strip it is 0.
+    const editBar = document.querySelector('.ba-bar');
     function syncBarHeight() {
         const height = editBar ? Math.round(editBar.getBoundingClientRect().height) : 0;
-        document.documentElement.style.setProperty('--ag-bar-h', height + 'px');
+        document.documentElement.style.setProperty('--ba-bar-h', height + 'px');
     }
     syncBarHeight();
     if (editBar && window.ResizeObserver) { new ResizeObserver(syncBarHeight).observe(editBar); }
@@ -234,14 +234,14 @@
         editorData.types.forEach(function (t) { types[t.type] = t; });
     }
 
-    function wraps() { return Array.prototype.slice.call(document.querySelectorAll('[data-ag-wrap]')); }
+    function wraps() { return Array.prototype.slice.call(document.querySelectorAll('[data-ba-wrap]')); }
 
     // The wrapper has no box of its own, so the theme looks the same as for a visitor.
     wraps().forEach(function (w) { w.style.display = 'contents'; });
 
     function typeTitle(wrap) {
-        const t = types[wrap.dataset.agType];
-        return t ? t.title : wrap.dataset.agType;
+        const t = types[wrap.dataset.baType];
+        return t ? t.title : wrap.dataset.baType;
     }
 
     function rectOf(wrap) {
@@ -258,8 +258,8 @@
 
     /** Lower edge of what the theme pins to the top of the screen (its header, the black editing strip). */
     function safeTop() {
-        let y = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--ag-bar-h')) || 0;
-        document.querySelectorAll('.ag-bar, header, [role=banner]').forEach(function (el) {
+        let y = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--ba-bar-h')) || 0;
+        document.querySelectorAll('.ba-bar, header, [role=banner]').forEach(function (el) {
             const pos = window.getComputedStyle(el).position;
             if (pos === 'fixed' || pos === 'sticky') { y = Math.max(y, el.getBoundingClientRect().bottom); }
         });
@@ -333,7 +333,7 @@
         if (!current) { return; }
         const all = wraps();
         const at = all.indexOf(current);
-        const id = current.dataset.agWrap;
+        const id = current.dataset.baWrap;
 
         if (confirmDelete) {
             bar.appendChild(h('span', { class: 'ask', text: 'Удалить этот блок?' }));
@@ -363,7 +363,7 @@
 
     // ---------------------------------------------------------------- zones of the theme: header, menu, footer
 
-    // The theme marks them with data-ag-region; they are not blocks of the page but settings of the site, so the pencil
+    // The theme marks them with data-ba-region; they are not blocks of the page but settings of the site, so the pencil
     // leads to the tab of the settings page. The innermost zone wins: the menu inside the header opens the menus.
     const REGIONS = {
         header: { tab: 'header', text: 'Настроить шапку' },
@@ -379,7 +379,7 @@
     function setRegion(el) {
         if (el === region) { return; }
         region = el;
-        const spec = el ? REGIONS[el.getAttribute('data-ag-region')] : null;
+        const spec = el ? REGIONS[el.getAttribute('data-ba-region')] : null;
         if (!spec) { region = null; regionLine.style.display = 'none'; regionLink.style.display = 'none'; return; }
         regionLink.href = '/admin/?s=settings&tab=' + encodeURIComponent(spec.tab);
         regionLink.title = spec.text + ' в настройках сайта';
@@ -401,7 +401,7 @@
         const hgt = regionLink.offsetHeight;
         // Inside the zone at its right edge; a low zone (a menu line) gets the button just under it.
         const top = r.height >= hgt + 12 ? r.top + (r.height - hgt) / 2 : r.bottom + 4;
-        place(regionLink, Math.max(8, Math.min(r.right, window.innerWidth) - w - 8), Math.max(top, (parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--ag-bar-h')) || 0) + 4));
+        place(regionLink, Math.max(8, Math.min(r.right, window.innerWidth) - w - 8), Math.max(top, (parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--ba-bar-h')) || 0) + 4));
     }
 
     // Leaving the menu for the header around it (on the way to the button under the menu) waits a moment, so the button stays.
@@ -417,14 +417,14 @@
     }
 
     function regionAt(target) {
-        if (!target || !target.closest || target.closest('[data-ag-wrap]')) { return null; }
-        return target.closest('[data-ag-region]');
+        if (!target || !target.closest || target.closest('[data-ba-wrap]')) { return null; }
+        return target.closest('[data-ba-region]');
     }
 
     document.addEventListener('mousemove', function (e) {
         if (busy) { return; }
         if (e.target === host) { return; }
-        const wrap = e.target && e.target.closest ? e.target.closest('[data-ag-wrap]') : null;
+        const wrap = e.target && e.target.closest ? e.target.closest('[data-ba-wrap]') : null;
         setCurrent(wrap);
         wantRegion(regionAt(e.target));
     }, { passive: true });
@@ -437,7 +437,7 @@
     // ---------------------------------------------------------------- block actions
 
     function flashBlock(id) {
-        const wrap = document.querySelector('[data-ag-wrap="' + id + '"]');
+        const wrap = document.querySelector('[data-ba-wrap="' + id + '"]');
         if (!wrap) { return; }
         wrap.scrollIntoView({ block: 'center' });
         const r = rectOf(wrap);
@@ -467,18 +467,18 @@
     function afterOf(wrap) {
         const all = wraps();
         const at = all.indexOf(wrap);
-        return at <= 0 ? '' : all[at - 1].dataset.agWrap;
+        return at <= 0 ? '' : all[at - 1].dataset.baWrap;
     }
 
     async function shift(id, step) {
         const all = wraps();
-        const at = all.findIndex(function (w) { return w.dataset.agWrap === id; });
+        const at = all.findIndex(function (w) { return w.dataset.baWrap === id; });
         const to = at + step;
         if (at < 0 || to < 0 || to >= all.length) { return; }
         const wrap = all[at];
         const before = rectOf(wrap);
         // The new place: behind the block we jump over (down) or behind the one before it (up).
-        const after = step > 0 ? all[to].dataset.agWrap : (to === 0 ? '' : all[to - 1].dataset.agWrap);
+        const after = step > 0 ? all[to].dataset.baWrap : (to === 0 ? '' : all[to - 1].dataset.baWrap);
         if (step > 0) { all[to].after(wrap); } else { all[to].before(wrap); }
         const now = rectOf(wrap);
         if (before && now) { window.scrollBy(0, now.top - before.top); }
@@ -491,7 +491,7 @@
     async function removeBlock(id) {
         const result = await run('Блок удалён', api('delete_block', { slug: slug, block_id: id }));
         if (!result) { return; }
-        const wrap = document.querySelector('[data-ag-wrap="' + id + '"]');
+        const wrap = document.querySelector('[data-ba-wrap="' + id + '"]');
         if (wrap) { wrap.remove(); }
         current = null;
         hideHover();
@@ -509,7 +509,7 @@
         if (e.button !== undefined && e.button !== 0) { return; }
         e.preventDefault();
         const target = e.currentTarget;
-        const id = wrap.dataset.agWrap;
+        const id = wrap.dataset.baWrap;
         drag = { wrap: wrap, id: id, slot: null, y: e.clientY, raf: 0 };
         busy = true;
         try { target.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ }
@@ -583,7 +583,7 @@
         const all = wraps();
         const from = all.indexOf(d.wrap);
         if (d.slot.index === from) { renderBar(); layout(); return; }   // dropped where it was
-        const after = d.slot.index === 0 ? '' : others[d.slot.index - 1].dataset.agWrap;
+        const after = d.slot.index === 0 ? '' : others[d.slot.index - 1].dataset.baWrap;
         const before = rectOf(d.wrap);
         if (d.slot.index >= others.length) { others[others.length - 1].after(d.wrap); }
         else { others[d.slot.index].before(d.wrap); }
@@ -662,7 +662,7 @@
     /** after: id of the block to follow, '' for the very top, null for the end. */
     function openPicker(after) {
         if (!editorData) { return; }
-        const where = after === '' ? 'в начало страницы' : (after === null ? 'в конец страницы' : 'после блока «' + typeTitle(document.querySelector('[data-ag-wrap="' + after + '"]')) + '»');
+        const where = after === '' ? 'в начало страницы' : (after === null ? 'в конец страницы' : 'после блока «' + typeTitle(document.querySelector('[data-ba-wrap="' + after + '"]')) + '»');
         const dlg = openDialog('Добавить блок', 'Блок встанет ' + where + '. Потом его можно перетащить.', { wide: true });
         const grid = h('div', { class: 'types' });
         editorData.types.forEach(function (t) {
@@ -705,7 +705,7 @@
     }
 
     addTop.addEventListener('click', function () { if (current) { openPicker(afterOf(current)); } });
-    addBottom.addEventListener('click', function () { if (current) { openPicker(current.dataset.agWrap); } });
+    addBottom.addEventListener('click', function () { if (current) { openPicker(current.dataset.baWrap); } });
 
     // ---------------------------------------------------------------- form of a block
 
@@ -1082,10 +1082,10 @@
     /** A block without anything to see (settings of a calculator, for example) gets a strip to hover. */
     function markHidden() {
         wraps().forEach(function (wrap) {
-            if (wrap.querySelector('[data-ag-ghost]')) { return; }
+            if (wrap.querySelector('[data-ba-ghost]')) { return; }
             if (rectOf(wrap)) { return; }
             const ghost = h('div', {
-                'data-ag-ghost': '',
+                'data-ba-ghost': '',
                 text: 'Служебный блок «' + typeTitle(wrap) + '». На странице он не виден, но управляет сайтом. Наведите курсор, чтобы изменить.'
             });
             ghost.style.cssText = 'margin:8px auto;max-width:960px;padding:14px 18px;border:2px dashed #f5b301;border-radius:10px;background:rgba(245,179,1,.1);color:#444;font:14px/1.4 system-ui,sans-serif;text-align:center';
@@ -1095,7 +1095,7 @@
 
     let endHost = null;
     function syncEnd() {
-        const end = document.querySelector('[data-ag-end]');
+        const end = document.querySelector('[data-ba-end]');
         if (!end || !editorData) { return; }
         if (!endHost) {
             endHost = h('div');
@@ -1103,7 +1103,7 @@
             end.appendChild(endHost);
             const sh = endHost.attachShadow({ mode: 'open' });
             sh.appendChild(styleLink());
-            sh.appendChild(h('button', { class: 'endbtn', type: 'button', onclick: function () { const all = wraps(); openPicker(all.length ? all[all.length - 1].dataset.agWrap : null); } }, [icon('plus'), wraps().length ? 'Добавить блок в конец страницы' : 'Страница пуста. Добавьте первый блок']));
+            sh.appendChild(h('button', { class: 'endbtn', type: 'button', onclick: function () { const all = wraps(); openPicker(all.length ? all[all.length - 1].dataset.baWrap : null); } }, [icon('plus'), wraps().length ? 'Добавить блок в конец страницы' : 'Страница пуста. Добавьте первый блок']));
         }
         const label = endHost.shadowRoot.querySelector('.endbtn');
         label.lastChild.textContent = wraps().length ? 'Добавить блок в конец страницы' : 'Страница пуста. Добавьте первый блок';
@@ -1112,20 +1112,20 @@
     // ---------------------------------------------------------------- text in place
 
     function saveText(el, value) {
-        el.classList.remove('ag-error');
-        el.classList.add('ag-saving');
+        el.classList.remove('ba-error');
+        el.classList.add('ba-saving');
         say('Сохранение...');
-        return api('update_block_field', { slug: el.dataset.agSlug, block_id: el.dataset.agBlock, field_path: el.dataset.agField, value: value })
+        return api('update_block_field', { slug: el.dataset.baSlug, block_id: el.dataset.baBlock, field_path: el.dataset.baField, value: value })
             .then(function (result) {
-                el.classList.remove('ag-saving');
-                el.dataset.agSaved = value;
-                const known = blockData[el.dataset.agBlock];
-                if (known) { setPath(known.data, el.dataset.agField, value); }
+                el.classList.remove('ba-saving');
+                el.dataset.baSaved = value;
+                const known = blockData[el.dataset.baBlock];
+                if (known) { setPath(known.data, el.dataset.baField, value); }
                 if (result.changed) { remember(result, ''); say('Сохранено'); } else { say('Без изменений'); }
             })
             .catch(function (e) {
-                el.classList.remove('ag-saving');
-                el.classList.add('ag-error');
+                el.classList.remove('ba-saving');
+                el.classList.add('ba-error');
                 say('');
                 notify(e.message, 'error');
             });
@@ -1169,12 +1169,12 @@
         R.attach(el);
         el.setAttribute('spellcheck', 'true');
         const read = function () { return R.clean(el.innerHTML); };
-        el.dataset.agSaved = read();
+        el.dataset.baSaved = read();
         let timer = null;
         const flush = function () {
             clearTimeout(timer);
             const value = read();
-            if (value !== el.dataset.agSaved) { saveText(el, value); }
+            if (value !== el.dataset.baSaved) { saveText(el, value); }
         };
         if (!richBar) {
             richBar = R.toolbar(document, 'richbar', function () { return richTarget; });
@@ -1194,7 +1194,7 @@
             }, 150);
         });
         el.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') { e.stopPropagation(); el.innerHTML = el.dataset.agSaved; el.blur(); }
+            if (e.key === 'Escape') { e.stopPropagation(); el.innerHTML = el.dataset.baSaved; el.blur(); }
         });
         el.addEventListener('input', function () {
             placeRichBar();
@@ -1203,32 +1203,32 @@
         });
     }
 
-    const richFields = Array.prototype.slice.call(document.querySelectorAll('[data-ag-field][data-ag-rich]'));
+    const richFields = Array.prototype.slice.call(document.querySelectorAll('[data-ba-field][data-ba-rich]'));
     if (richFields.length || (editorData && editorData.types.some(function (t) { return hasRich(t.fields); }))) {
         loadRich().then(function (R) {
             richFields.forEach(function (el) {
-                if (R) { setupRich(el, R); } else { el.removeAttribute('data-ag-field'); }
+                if (R) { setupRich(el, R); } else { el.removeAttribute('data-ba-field'); }
             });
         });
     }
 
-    document.querySelectorAll('[data-ag-field]').forEach(function (el) {
-        if (el.hasAttribute('data-ag-rich')) { return; }
-        const multi = el.hasAttribute('data-ag-multi');
+    document.querySelectorAll('[data-ba-field]').forEach(function (el) {
+        if (el.hasAttribute('data-ba-rich')) { return; }
+        const multi = el.hasAttribute('data-ba-multi');
         el.setAttribute('contenteditable', 'true');
         el.setAttribute('spellcheck', 'true');
-        el.dataset.agSaved = el.innerText.trim();
+        el.dataset.baSaved = el.innerText.trim();
         let timer = null;
         const read = function () { return el.innerText.replace(/ /g, ' ').trim(); };
         const flush = function () {
             clearTimeout(timer);
             const value = read();
-            if (value !== el.dataset.agSaved) { saveText(el, value); }
+            if (value !== el.dataset.baSaved) { saveText(el, value); }
         };
 
         el.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' && !multi) { e.preventDefault(); el.blur(); }
-            if (e.key === 'Escape') { el.innerText = el.dataset.agSaved; el.blur(); }
+            if (e.key === 'Escape') { el.innerText = el.dataset.baSaved; el.blur(); }
         });
         // Plain text only: pasted HTML would never pass the schema anyway.
         el.addEventListener('paste', function (e) {
@@ -1258,7 +1258,7 @@
         if (after && after.flash) { window.setTimeout(function () { flashBlock(after.flash); }, 60); }
         if (after && after.edit) { window.setTimeout(function () { openForm(after.edit); }, 400); }
         // One hint at a time: the strip carries it; where the strip has no room for it (a phone), it is said once at the bottom.
-        const tip = editBar && (editBar.hasAttribute('data-ag-bar') ? editBar.querySelector('.ag-bar-tip') : editBar);
+        const tip = editBar && (editBar.hasAttribute('data-ba-bar') ? editBar.querySelector('.ba-bar-tip') : editBar);
         const tipShown = !!tip && tip.getClientRects().length > 0;
         let seen = false;
         try { seen = window.localStorage.getItem('agx-hint') === '1'; if (!tipShown) { window.localStorage.setItem('agx-hint', '1'); } } catch (e) { /* storage is off */ }

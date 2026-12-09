@@ -3,22 +3,243 @@
     "version": "1.0.0",
     "title": "Импорт сайта с другой CMS",
     "entry": "Module.php",
-    "class": "AgeCMS\\Modules\\Importer\\Module",
+    "class": "Bot_aicms\\Modules\\Importer\\Module",
     "admin": [
-        {"path": "/", "title": "Импорт сайта", "permission": "system.manage", "methods": ["GET", "POST"]},
-        {"path": "/job", "title": "Задание импорта", "permission": "system.manage", "methods": ["GET", "POST"], "menu": false},
-        {"path": "/copy", "title": "Правка копии страницы", "permission": "system.manage", "methods": ["GET", "POST"], "menu": false},
-        {"path": "/copy-edit", "title": "Сохранение правки текста на странице-копии", "permission": "content.write", "methods": ["POST"], "menu": false},
-        {"path": "/upload", "title": "Загрузка файла импорта", "permission": "system.manage", "methods": ["POST"], "menu": false, "upload": {"kinds": ["xml", "zip"], "max_kb": 51200, "max_files": 1}}
+        {
+            "path": "/",
+            "title": "Импорт сайта",
+            "permission": "system.manage",
+            "methods": [
+                "GET",
+                "POST"
+            ]
+        },
+        {
+            "path": "/job",
+            "title": "Задание импорта",
+            "permission": "system.manage",
+            "methods": [
+                "GET",
+                "POST"
+            ],
+            "menu": false
+        },
+        {
+            "path": "/copy",
+            "title": "Правка копии страницы",
+            "permission": "system.manage",
+            "methods": [
+                "GET",
+                "POST"
+            ],
+            "menu": false
+        },
+        {
+            "path": "/copy-edit",
+            "title": "Сохранение правки текста на странице-копии",
+            "permission": "content.write",
+            "methods": [
+                "POST"
+            ],
+            "menu": false
+        },
+        {
+            "path": "/upload",
+            "title": "Загрузка файла импорта",
+            "permission": "system.manage",
+            "methods": [
+                "POST"
+            ],
+            "menu": false,
+            "upload": {
+                "kinds": [
+                    "xml",
+                    "zip"
+                ],
+                "max_kb": 51200,
+                "max_files": 1
+            }
+        }
     ],
     "settings": [
-        {"key": "page_limit", "label": "Страниц за один импорт", "type": "number", "min": 1, "max": 2000, "default": 200, "help": "Сколько страниц брать с сайта, если в форме не указано другое."},
-        {"key": "delay_ms", "label": "Пауза между запросами, мс", "type": "number", "min": 0, "max": 10000, "default": 500, "help": "Чтобы не нагружать старый сайт. 500 мс подходят почти всегда."},
-        {"key": "chunk", "label": "Страниц за один шаг", "type": "number", "min": 1, "max": 20, "default": 5, "help": "На хостинге с коротким временем запроса уменьшите до 2-3."},
-        {"key": "respect_robots", "label": "Соблюдать запреты robots.txt", "type": "bool", "default": true, "help": "Адреса, закрытые для всех роботов, не открываются."},
-        {"key": "capture_pages", "label": "Страниц в «Точной копии»", "type": "number", "min": 1, "max": 2000, "default": 50, "help": "Предел страниц, которые Chrome откроет на чужом сайте за один захват. Каждая страница это визит браузера, поэтому по умолчанию их немного."},
-        {"key": "capture_mb", "label": "Предел объёма захвата, МБ", "type": "number", "min": 10, "max": 20000, "default": 500, "help": "Сколько всего можно скачать с чужого сайта за один захват. Дальше захват останавливается."},
-        {"key": "capture_minutes", "label": "Предел времени захвата, мин", "type": "number", "min": 1, "max": 720, "default": 30, "help": "Захват, который не уложился, останавливается."},
-        {"key": "capture_memory_mb", "label": "Предел памяти захвата, МБ", "type": "number", "min": 512, "max": 32768, "default": 2048, "help": "Память Chrome и инструмента вместе. Больше предела: захват останавливается."}
+        {
+            "key": "page_limit",
+            "label": "Страниц за один импорт",
+            "type": "number",
+            "min": 1,
+            "max": 2000,
+            "default": 200,
+            "help": "Сколько страниц брать с сайта, если в форме не указано другое."
+        },
+        {
+            "key": "delay_ms",
+            "label": "Пауза между запросами, мс",
+            "type": "number",
+            "min": 0,
+            "max": 10000,
+            "default": 500,
+            "help": "Чтобы не нагружать старый сайт. 500 мс подходят почти всегда."
+        },
+        {
+            "key": "chunk",
+            "label": "Страниц за один шаг",
+            "type": "number",
+            "min": 1,
+            "max": 20,
+            "default": 5,
+            "help": "На хостинге с коротким временем запроса уменьшите до 2-3."
+        },
+        {
+            "key": "respect_robots",
+            "label": "Соблюдать запреты robots.txt",
+            "type": "bool",
+            "default": true,
+            "help": "Адреса, закрытые для всех роботов, не открываются."
+        },
+        {
+            "key": "capture_pages",
+            "label": "Страниц в «Точной копии»",
+            "type": "number",
+            "min": 1,
+            "max": 2000,
+            "default": 50,
+            "help": "Предел страниц, которые Chrome откроет на чужом сайте за один захват. Каждая страница это визит браузера, поэтому по умолчанию их немного."
+        },
+        {
+            "key": "capture_mb",
+            "label": "Предел объёма захвата, МБ",
+            "type": "number",
+            "min": 10,
+            "max": 20000,
+            "default": 500,
+            "help": "Сколько всего можно скачать с чужого сайта за один захват. Дальше захват останавливается."
+        },
+        {
+            "key": "capture_minutes",
+            "label": "Предел времени захвата, мин",
+            "type": "number",
+            "min": 1,
+            "max": 720,
+            "default": 30,
+            "help": "Захват, который не уложился, останавливается."
+        },
+        {
+            "key": "capture_memory_mb",
+            "label": "Предел памяти захвата, МБ",
+            "type": "number",
+            "min": 512,
+            "max": 32768,
+            "default": 2048,
+            "help": "Память Chrome и инструмента вместе. Больше предела: захват останавливается."
+        }
+    ],
+    "files": {
+        "Module.php": "1465b8dee89248d79d80875ddab581d63a6804746881243c82e2286a858f42fe",
+        "README.md": "9506ed8bade6cd584f4df34c2dc88d0c65d630aa774bdca00dc5bdc61146fe15",
+        "bin/import.php": "859a4e3f84bfa3f1de38b0982677646ba8954708cecb0d755e3c15811f25747e",
+        "skills/import_apply.json": "abb358213edace2e8ad8c7c61756adf8930aaf93efad206e3b5108963dfb59df",
+        "skills/import_detect.json": "29308503a9c959c8eee093d6e8682926d6aaad3cd87a1511c8edba46f448b458",
+        "skills/import_preview.json": "aeef40798794aec8d957947e138a24d5aad36d662dd41e26fbef62765fa47099",
+        "skills/import_rollback.json": "bbc03ed35cb3b42a3f2e73ca9add13530c61d06b20034636bddc459395a6a2e7",
+        "skills/import_status.json": "f17f05d0c81a2baf78ddfbc0416e40f24ccacacdf771327e390bc85c1fc9386e",
+        "src/Admin/CopyEditor.php": "6953ec510bda51017f537b29aa5d5609e640dbad5e5ad0bc15fd7ef6ffe7c620",
+        "src/Admin/Page.php": "58eee1c6c1a7f096677737630b36bae0efe371574bd4f153aaa234baa666374e",
+        "src/Admin/TextEdit.php": "3a315ff39429c4c921d5062853bd83cf22652a10025dd178343130d7030d57f9",
+        "src/Compat.php": "0bced1efafe71f6345a8b7eedea3df3981ca847f1ad77807f825786c47dc5fc4",
+        "src/Copy/CaptureFlow.php": "5a0a8dfba41e0dea2a6534ab8a8fe3e19e01d051569c485ebf370ee807b61a64",
+        "src/Copy/CaptureJob.php": "858350010ec419aada614b2639daae85f2a8a32a4637def2b5229304dcf5ea4c",
+        "src/Copy/CaptureRunner.php": "c93688ac90b42e89e3298bc1365190c156237431e9a42004d523a39d08a6bf69",
+        "src/Copy/CopyBuilder.php": "9649147ab9a4b1b03892b607d7452d023ea57aa908d467e0480a727d8db56c5d",
+        "src/Copy/CopyFiles.php": "13f8bccc2933c2c04724b0a26236345122a1dd94917c13c7995368e16abe9989",
+        "src/Detect/Detector.php": "c38d0b140fdfd0a4b83eaca25816886b888a755d37140244645928fa934f8c46",
+        "src/Extract/Bitrix.php": "6e3d91d2715abe82fa4557c22c225128fb2b212f73cbe7ff79a9649dfe46ecd4",
+        "src/Extract/CapturePackage.php": "bd2be6426268b186cbeb1f7a238f7207dd4a63d3e46b39940e4da590961cf337",
+        "src/Extract/Extractor.php": "eb37822c6018f88b2a76abfcdb21321d581975e6115726fcbfbdf31abae833d3",
+        "src/Extract/Generic.php": "12971d7149a0f094ae9ced1f0d2c5e750ef804e1edaf6d467c8b5eebf36008e5",
+        "src/Extract/Gutenberg.php": "6d2c4beed2409a4f4b928b38b737132ce6dd54be27f1353ef1301b3f74605261",
+        "src/Extract/HtmlPage.php": "0d9ab3b69afe2b7c6946153ea3b7b01aafce8e8304a2554e5ce3ffc2b1f457eb",
+        "src/Extract/Profile.php": "4a97e9d88ddc10843b59dc3a4c3562324fcdbda26e5e9b5de3956f3f0ecf4007",
+        "src/Extract/Tilda.php": "0e2612435148456fd22735ff5712cc222e1d8f215986e16a89c235507812075e",
+        "src/Extract/TildaZip.php": "24b5b851221e1d33fd906fcdf065118cfc29a1f204726fdd2b2ed5d5de9a9f75",
+        "src/Extract/Widgets.php": "bfc0f2b638f60a06f60ad75728252eacf4a13e43ee1903b6d6a50f1d932ee3a5",
+        "src/Extract/WordPress.php": "216d5de4117940241f0ebb034627c3805d895d9578ad4d40bf34f104cd26d7ee",
+        "src/Extract/Wxr.php": "d74d224f375fb2fc36514bb385494e4545acddf90b252393c56112237ba551c7",
+        "src/Html/ContentFinder.php": "476cb94fb8b1612496308998789f26555f6c2c371e70c2fe615a14bd503ed316",
+        "src/Html/Dom.php": "45c05eb511ddfc99a3a1db63819dad9d8200cd8bb2cd75c6bb9086acf7355bb6",
+        "src/Html/ElementParser.php": "6a430697ecc659e859b535ea1b2c5ff9448d2f82af5742a454247e9deb5af0a3",
+        "src/Html/MenuFinder.php": "14f24ea795a4982d41f5f634ce20488b76c7302f4d8d7913c14735b8c07217ed",
+        "src/Html/Sanitizer.php": "d6bcb2b1beb52ca01aba87550a5d4b9ef82b30577db5401cf59771fd5b6c3321",
+        "src/ImportException.php": "21b91c3b681f077f6266f6eaf8cf3f6da247ddf27c915ca69e741eda626ea93a",
+        "src/Importer.php": "6085b455e8982f09722826765ba64a98b3c8131781009c54a7cce4c16321e494",
+        "src/Jobs.php": "3820621e5d919de1171c7c241e63a06223194baccf98dba87c16b95304daf769",
+        "src/Mapper.php": "f827f4342dd6d2cfe35c0f3c486d1f6405ec9d3564610a6479e3e3cbf9b5866a",
+        "src/Net/ArrayFetcher.php": "a3dc3291e664a9e05fb6fbd9ad256be6802529f6847fb383873d1b4e2b3c66ad",
+        "src/Net/Fetcher.php": "410b1e210921e31e2b7e1cd91a0426c72bbce12328a3d734c37a04caaddbc9da",
+        "src/Net/HttpFetcher.php": "1356be0bb12d79322e2634577c699366889cc5317eac3250199e9414a7fc04ca",
+        "src/Net/Network.php": "7efa58731111cbb5da931b2c98f3fa08b2fe78faedb4d7e2251c702e8e12b4a6",
+        "src/Net/Response.php": "b5ed3e0a288eea360badb0a161f34985e2a26622c1eaacda1bb626edecf68893",
+        "src/Net/Robots.php": "8a3602eec1e402feae3e36f22bbf9ba960489b8a084be875d78f7e0e868f2f4d",
+        "src/Neutral.php": "06d280ec45cc35699d933fb45dc8c35d08ddbc13aef9c8d2f5f3068937d76540",
+        "src/Pause.php": "23a305bca1aa739ec02764da4d8dce72848d352c08d5a7f736a22ef410292387",
+        "src/Planner.php": "1e47bea1c359f8ac3f70d6546e60864f4bc1085810ed66e55c07d0177a34c445",
+        "src/Report.php": "2ef0b537286db68133700f10a3cc3087d2dae1abe8b5921480098715a52b3606",
+        "src/Runner.php": "754fb4c9b95be4368519a028a56e9ac35e98502a801f5ccbb8a1ee76b6d402d8",
+        "src/Url.php": "97c51164bb5f2ef19798193383cdfba8dc253f9498391a7ba005b9b902fb0bc8",
+        "src/autoload.php": "fc8af4390043f8422c9640d98492a57984ca657033f966c034a976985affb681",
+        "tests/CaptureFlowTest.php": "82a4f4637c3515a66732ad914d9d3f902127769be32a2ddd39a8ebb1a18136eb",
+        "tests/CopyImportTest.php": "c3fc85cbb3f19465cea3a7014c0f661b23fb0133ea58a23dbadf349e4f5f5269",
+        "tests/GenericRealTest.php": "9e69ddf9b3a9d1f3324bdf1c02ad072668ca4fb4168d36e69e72dd0135f49257",
+        "tests/ImporterAdminTest.php": "a52694c1aae91c5204ef14eeafc212a36624504be17ad91c1e1fd4acdce202ee",
+        "tests/ImporterTest.php": "e1f269e716e2c59cc38d3b6aed6105f78314e1ef46ff78e6687afe92f77b5cc5",
+        "tests/TildaRealTest.php": "f684a6694548a60fca10f3d39956faafcaafee433ee24b799945fa25618422b3",
+        "tests/WordPressRealTest.php": "65c8fb15bd571fe886053081fea45bb8c9ffe369ba1a208851aa7ad5b43ecf06",
+        "tests/fixtures/bitrix/home.html": "9b2bd306d67276fdec00da643ac0d01ec0a5d3cf49c9005fd467028b86a86f73",
+        "tests/fixtures/bitrix/news.html": "5c8ba1d7584fd62c514a2d641e9ebc7002d6e0e0869613755e8c0551b381790d",
+        "tests/fixtures/export.xml": "1cfcbdd0602298bdf243d0c14f045ef40a4e9f0220f7190d540b8e1ff8412e4a",
+        "tests/fixtures/fake-capture.mjs": "90a02f2ebcd94ebc9a8428d1b73bc9b3b7a3ffd065f1c974dba7bf0b156713ea",
+        "tests/fixtures/generic/bitrix-news.html": "f5b6630cdb3778fb7f04aed186f60f3049a9c3e591c9ed91512b4459a7db7922",
+        "tests/fixtures/generic/bitrix-service.html": "1ce25b90d816f1acdb576945e98e432a1f6d2841ce4c0c10d8d55be4f70d8e81",
+        "tests/fixtures/generic/modx-article.html": "e20755f84fadaa3ea521fb224a8adc3f6468a74b65280f67e66c8406fce0fcf9",
+        "tests/fixtures/generic/modx-cyrillic.html": "1c68f2199b6befe3f1e35f6e6e111ce2d997c5b638e332c13a8ed1be1078aa40",
+        "tests/fixtures/generic/modx-home.html": "a310885b37e16ed6f554d38aba2c1458b96aabe0b5018420a9a2cb6463ad119d",
+        "tests/fixtures/generic/modx-sitemap.xml": "2f700de355395d61df67b2273512d004437e5bf336d92097f78847e61f8fab60",
+        "tests/fixtures/generic/opencart-category.html": "1d5bb75c22c7a255b17b53754018d17d442455e4c300905b84f0dac737a54753",
+        "tests/fixtures/generic/opencart-delivery.html": "de878d6b3fac06b5c584b0b3645171875185561c9130c8507279a6a6d2b285e5",
+        "tests/fixtures/generic/opencart-home.html": "83ba0baeb68e39a7d6a724205b143a6bfe6a51fe9fe04a2b22d0ad114e781b6b",
+        "tests/fixtures/generic/opencart-info.html": "b84c3cd6b2df6cafc9265e1c7b69a9f573243064c68e06281d18806200de9b61",
+        "tests/fixtures/generic/opencart-product.html": "e7cca80cb71df2c70fc897f6fa251071de8a64935dd71d1753026de518d46214",
+        "tests/fixtures/generic/opencart-sitemap.xml": "a21fcfda9d6b7afe9851fc79f4d8ca7bdf37c8d93b693697935f0d5065ce874d",
+        "tests/fixtures/generic/static-onepage.html": "f31e9a423369889072f9209a3a2b5b0f501a504da8aa25c1cd27d88c973cb51b",
+        "tests/fixtures/generic/wix-home.html": "cb783fd8b03d1f83c1fd5b57306a26e4b2086dd8280dbddb22a4adfd19c443e7",
+        "tests/fixtures/generic/wix-prise.html": "d8bce3eb54ebc52417074533ac5cf6b5b2f0177bf22d7b71c0708b2f59780ca5",
+        "tests/fixtures/generic/wix-sitemap.xml": "4f00a76e7a0d3cf0d7b1dcd3f3dde62e835fd8479f25f9d8d1b66a32cb243e98",
+        "tests/fixtures/static/about.html": "6d6e45b78e1aeaa8473a0d9b03ecee9708fdd1ac631c2c006212418b3a42c3a3",
+        "tests/fixtures/static/dostavka.html": "f159bca7d49e9218cc388ed3b40d265739ec67c59d1ef647e7c2120e48f43709",
+        "tests/fixtures/static/index.html": "694b5d194fdd3352555ff9322eaa62bbc8819d5269e440f4dcd4b3f51b84651e",
+        "tests/fixtures/static/robots.txt": "446efb5e155cb08699f121fa79cb4a702226fb9a7ffd96019de7ad77d7b4cbc8",
+        "tests/fixtures/static/sitemap-pages.xml": "c1deb0bca01e1a0af552e48cda24fbb33cd594418bc384b9fcccbbd4b0010b7f",
+        "tests/fixtures/static/sitemap.xml": "8c16a96b3f6afc3c93b8cf8a9fa65e7fdbb4c03959816a7918623e748253a263",
+        "tests/fixtures/tilda/htaccess": "f1c73ef489dbd08204596417b721e0a2a9c804142dc17327ef32a1f752e716b2",
+        "tests/fixtures/tilda/page.html": "32dae5719565badf21198693ce76ce7b71cf6facb070a5652b33658e4736ecbf",
+        "tests/fixtures/tilda/page456790.html": "e7ab2db29a294f98e80989ae3a25163ff3decd9ef986873b07fa8f65e5e445dd",
+        "tests/fixtures/tilda/real-page.html": "0bb235e270ccf46c2e1337369623a3a68c95f909f6e88eaea80fa608b1971673",
+        "tests/fixtures/tilda/tpost.html": "16239b9de606aed3efdd5fb28710267a6d258c5f61846178abf7f7782b772e0f",
+        "tests/fixtures/wordpress/home.html": "3feabc077f41db7a3a3dec5c7d72fcea4c85b9318a582c7adb70409504588cda",
+        "tests/fixtures/wordpress/pages.json": "6eb0d374c0485ff20e5eb4888402b391eb1ed99bec2cf32e57d89e63c6967cfa",
+        "tests/fixtures/wordpress/posts.json": "cf19b0a08bb45b8df1a574ce13e1b2f1107f2f7854de9e02c931783a54077105",
+        "tests/fixtures/wordpress/real-export.xml": "4b736934f4b782672f8b0d5beb8dbc25d5a4c78b0077b3f751409aae52c5b5a5",
+        "tests/fixtures/wordpress/real-home.html": "3b56ea56f3bb48f5621ba753d81475f5153ee9e4958baac7d1b9f6dca2ce6111",
+        "tests/fixtures/wordpress/real-pages.json": "d59f627fd3d4c713af62d1b1bd1c011606050099ccfa2047000c65e842a9edbf",
+        "tests/fixtures/wordpress/real-posts.json": "bcc125d25724cd87779a6162a8c65f7502d18cdc9d378ff551b9c57261de2ad5",
+        "tests/fixtures/wordpress/real-tseny.html": "e6c23b1c298681264b45650d83087d92b6d41ef642391b9738b79882147f678f",
+        "tests/fixtures/wordpress/uslugi.html": "fc9c6faaffd619c19e1314b4ffadef8f034f89da9244319266619f44ab261d81",
+        "tests/run.php": "dead15b236a6db4276737348cf0df3aed956f1ca8aee7f826db49f5acba28225"
+    },
+    "skills": [
+        "skills/import_apply.json",
+        "skills/import_detect.json",
+        "skills/import_preview.json",
+        "skills/import_rollback.json",
+        "skills/import_status.json"
     ]
 }

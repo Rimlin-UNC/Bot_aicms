@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\CopyEdit;
+use Bot_aicms\CopyEdit;
 
 /** Editing the text of a copied page in place: which elements are marked, what a change may do, what is refused. */
 final class CopyEditTest extends TestCase
@@ -27,11 +27,11 @@ final class CopyEditTest extends TestCase
         $tags = array_map(static fn(array $e): string => $e['tag'], array_values($this->byN(self::BODY)));
         $this->assertSame(['h1', 'p', 'b', 'li', 'li', 'a', 'a', 'img', 'span'], $tags, 'headings, paragraphs, inline text, list items, links, pictures, text spans; not script, style, svg, comments');
         $marked = CopyEdit::mark(self::BODY);
-        $this->assertContains('<h1 class="t" data-ag-e="1">', $marked);
-        $this->assertContains('<img src="/img/a.png" srcset="/img/a2.png 2x" alt="Фото" data-ag-e="8">', $marked);
-        $this->assertNotContains('data-ag-e="10"', $marked);
+        $this->assertContains('<h1 class="t" data-ba-e="1">', $marked);
+        $this->assertContains('<img src="/img/a.png" srcset="/img/a2.png 2x" alt="Фото" data-ba-e="8">', $marked);
+        $this->assertNotContains('data-ba-e="10"', $marked);
         $this->assertSame(1, substr_count($marked, '<script>'), 'scripts are untouched');
-        $this->assertSame(self::BODY, preg_replace('/ data-ag-e="\d+"/', '', $marked), 'marking changes nothing else');
+        $this->assertSame(self::BODY, preg_replace('/ data-ba-e="\d+"/', '', $marked), 'marking changes nothing else');
     }
 
     public function testATextChangeLandsInThePlaceAndKeepsTheMarkup(): void
@@ -84,7 +84,7 @@ final class CopyEditTest extends TestCase
         }
         $r = CopyEdit::apply(self::BODY, [['n' => 8, 'src' => '/assets/uploads/aaaaaaaaaaaaaaaaaaaa.webp', 'alt' => 'Новая "картинка"']]);
         $this->assertSame(1, $r['applied']);
-        $this->assertContains('<img src="/assets/uploads/aaaaaaaaaaaaaaaaaaaa.webp" alt="Новая &quot;картинка&quot;" data-ag-e', CopyEdit::mark($r['html']) ?: '', 'the old srcset is gone, or the browser would keep showing the old picture');
+        $this->assertContains('<img src="/assets/uploads/aaaaaaaaaaaaaaaaaaaa.webp" alt="Новая &quot;картинка&quot;" data-ba-e', CopyEdit::mark($r['html']) ?: '', 'the old srcset is gone, or the browser would keep showing the old picture');
         $this->assertNotContains('srcset', substr($r['html'], (int)strpos($r['html'], '<img'), 160));
         $this->assertSame(0, CopyEdit::apply(self::BODY, [['n' => 8, 'src' => 'javascript:x']])['applied']);
         $this->assertSame(0, CopyEdit::apply(self::BODY, [['n' => 8, 'src' => 'http://insecure.example/a.png']])['applied']);

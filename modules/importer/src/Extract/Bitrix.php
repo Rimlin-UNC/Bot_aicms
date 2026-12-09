@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
-use AgeCMS\Modules\Importer\Html\Dom;
+use Bot_aicms\Modules\Importer\Html\Dom;
 
 /**
  * 1C-Bitrix sites: the work area of the template (#workarea, .workarea, bx-* containers, .news-detail), the

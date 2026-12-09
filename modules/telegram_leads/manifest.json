@@ -3,5 +3,14 @@
     "version": "1.0.0",
     "title": "Telegram: leads and alerts",
     "entry": "Module.php",
-    "class": "AgeCMS\\Modules\\TelegramLeads\\Module"
+    "class": "Bot_aicms\\Modules\\TelegramLeads\\Module",
+    "files": {
+        "Module.php": "a152323b44f92305e1891dd24087009785e0aa4bb2425d1a1e75159b4747fb87",
+        "skills/send_test_message.json": "b08d1dc3ec7631d62834876ae18195d7c778c0d377cb64d873e159f8bfa31e2f",
+        "skills/status.json": "141e2513733ffd7f3ffbe71e2e58ea8c3f348b48f170a99eadb0c59398bc0fca"
+    },
+    "skills": [
+        "skills/send_test_message.json",
+        "skills/status.json"
+    ]
 }

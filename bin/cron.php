@@ -13,7 +13,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Cron, Database, Installer, Scheduler};
+use Bot_aicms\{Cron, Database, Installer, Scheduler};
 
 $opts = getopt('', ['line', 'status']);
 if (isset($opts['line'])) {
@@ -21,14 +21,14 @@ if (isset($opts['line'])) {
     exit(0);
 }
 if (!Installer::installed() || !Database::exists()) {
-    fwrite(STDERR, "AgeCMS is not installed. Run: php bin/install.php\n");
+    fwrite(STDERR, "Bot_aicms is not installed. Run: php bin/install.php\n");
     exit(1);
 }
 
 // Files made by root (the database journal, cached pages) would lock the site out of its own data: become the owner of data/.
 if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
-    $uid = (int)fileowner(AGECMS_DATA);
-    $gid = (int)filegroup(AGECMS_DATA);
+    $uid = (int)fileowner(BOT_AICMS_DATA);
+    $gid = (int)filegroup(BOT_AICMS_DATA);
     if ($uid !== 0) {
         $name = posix_getpwuid($uid)['name'] ?? null;
         if (!posix_setgid($gid) || ($name !== null && !posix_initgroups($name, $gid)) || !posix_setuid($uid)) {

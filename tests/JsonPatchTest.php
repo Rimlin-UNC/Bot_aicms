@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\JsonPatch;
+use Bot_aicms\JsonPatch;
 
 final class JsonPatchTest extends TestCase
 {

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 
@@ -25,10 +25,10 @@ final class Updater
     /** After a failed automatic install the same version is tried again only after this many seconds. */
     private const AUTO_RETRY = 86400;
 
-    /** Where the files are written: the site root. Tests point AGECMS_UPDATE_ROOT at a sandbox. */
+    /** Where the files are written: the site root. Tests point BOT_AICMS_UPDATE_ROOT at a sandbox. */
     public static function root(): string
     {
-        return defined('AGECMS_UPDATE_ROOT') ? (string)AGECMS_UPDATE_ROOT : dirname(__DIR__);
+        return defined('BOT_AICMS_UPDATE_ROOT') ? (string)BOT_AICMS_UPDATE_ROOT : dirname(__DIR__);
     }
 
     public static function autoEnabled(): bool
@@ -84,7 +84,7 @@ final class Updater
     /** The bytes a release signature covers. */
     public static function signedMessage(array $release): string
     {
-        return "agecms-release\n{$release['version']}\n{$release['sha256']}\n{$release['size']}\n";
+        return "bot_aicms-release\n{$release['version']}\n{$release['sha256']}\n{$release['size']}\n";
     }
 
     /** @return list<string> the algorithms this server can check */
@@ -200,11 +200,11 @@ final class Updater
         }
         // The copy of the database made before the files are replaced needs a folder it can write and room on the disk.
         $backups = Backup::dir();
-        if (is_dir($backups) ? !is_writable($backups) : !is_writable(AGECMS_DATA)) {
+        if (is_dir($backups) ? !is_writable($backups) : !is_writable(BOT_AICMS_DATA)) {
             $problems[] = 'нет прав на запись в ' . (is_dir($backups) ? 'data/backups' : 'data') . ', а там делается копия базы перед обновлением';
         }
         $db = Database::file();
-        $free = function_exists('disk_free_space') ? @disk_free_space(AGECMS_DATA) : false;
+        $free = function_exists('disk_free_space') ? @disk_free_space(BOT_AICMS_DATA) : false;
         $need = (is_file($db) ? 2 * (int)filesize($db) : 0) + 2 * self::MAX_PACKAGE;
         if ($free !== false && $free < $need) {
             $problems[] = 'на диске мало места: свободно ' . round($free / 1048576) . ' МБ, для копии базы и пакета нужно около ' . round($need / 1048576) . ' МБ';
@@ -221,34 +221,34 @@ final class Updater
      */
     public static function install(?callable $fetch = null, string $by = 'admin', bool $backup = true): array
     {
-        $handle = @fopen(AGECMS_DATA . '/update.lock', 'c');
+        $handle = @fopen(BOT_AICMS_DATA . '/update.lock', 'c');
         if ($handle === false || !flock($handle, LOCK_EX | LOCK_NB)) {
-            throw new AgeCMSException('Обновление уже идёт, подождите минуту');
+            throw new Bot_aicmsException('Обновление уже идёт, подождите минуту');
         }
         $from = Updates::version();
         $to = '';
         try {
             $release = Updates::available();
             if ($release === null) {
-                throw new AgeCMSException('Новой версии нет, обновлять нечего');
+                throw new Bot_aicmsException('Новой версии нет, обновлять нечего');
             }
             $to = $release['version'];
             if (($problems = self::preflight()) !== []) {
-                throw new AgeCMSException('Обновить отсюда нельзя: ' . implode('; ', $problems));
+                throw new Bot_aicmsException('Обновить отсюда нельзя: ' . implode('; ', $problems));
             }
             if (($reason = self::verifyRelease($release)) !== null) {
-                throw new AgeCMSException($reason);
+                throw new Bot_aicmsException($reason);
             }
             $url = self::packageUrl($release, Updates::sourceUrl());
             if ($url === '') {
-                throw new AgeCMSException('Адрес пакета обновления не подходит');
+                throw new Bot_aicmsException('Адрес пакета обновления не подходит');
             }
             $reply = $fetch !== null ? $fetch($url) : Http::get($url, 60, self::MAX_PACKAGE);
             if ($reply === null || $reply['status'] !== 200) {
-                throw new AgeCMSException('Пакет обновления не скачался' . ($reply !== null ? ', код ' . $reply['status'] : ''));
+                throw new Bot_aicmsException('Пакет обновления не скачался' . ($reply !== null ? ', код ' . $reply['status'] : ''));
             }
             if (strlen($reply['body']) !== (int)$release['size'] || !hash_equals((string)$release['sha256'], hash('sha256', $reply['body']))) {
-                throw new AgeCMSException('Скачанный пакет не совпадает с подписанным, установка отменена');
+                throw new Bot_aicmsException('Скачанный пакет не совпадает с подписанным, установка отменена');
             }
             $files = self::unpack($reply['body'], $to);
             $result = self::apply($files, $from, $to, $backup);
@@ -262,7 +262,7 @@ final class Updater
             self::remember(['ok' => false, 'from' => $from, 'to' => $to, 'by' => $by, 'error' => $e->getMessage()]);
             Audit::record(Audit::CORE, 'Обновление ядра не удалось (' . ($to !== '' ? "{$from} -> {$to}" : $from) . '): ' . $e->getMessage(), self::journalActor($by));
             self::markAudited();
-            throw $e instanceof AgeCMSException ? $e : new AgeCMSException('Обновление не удалось: ' . $e->getMessage());
+            throw $e instanceof Bot_aicmsException ? $e : new Bot_aicmsException('Обновление не удалось: ' . $e->getMessage());
         } finally {
             flock($handle, LOCK_UN);
             fclose($handle);
@@ -309,22 +309,22 @@ final class Updater
         $json = @gzdecode($gzip, 104857600);
         $data = $json === false ? null : json_decode($json, true);
         if (!is_array($data) || ($data['format'] ?? null) !== 1 || !is_array($data['files'] ?? null)) {
-            throw new AgeCMSException('Пакет обновления повреждён');
+            throw new Bot_aicmsException('Пакет обновления повреждён');
         }
         if (($data['version'] ?? '') !== $version) {
-            throw new AgeCMSException('Пакет собран для другой версии');
+            throw new Bot_aicmsException('Пакет собран для другой версии');
         }
         $files = [];
         foreach ($data['files'] as $path => $b64) {
             $bytes = is_string($b64) ? base64_decode($b64, true) : false;
             if (!is_string($path) || !self::allowedPath($path) || $bytes === false) {
-                throw new AgeCMSException('В пакете файл вне ядра: ' . mb_substr((string)$path, 0, 120));
+                throw new Bot_aicmsException('В пакете файл вне ядра: ' . mb_substr((string)$path, 0, 120));
             }
             $files[$path] = $bytes;
         }
         $inner = Updates::parse($files['core/release.json'] ?? '');
         if (!isset($files['core/bootstrap.php'], $files['index.php']) || $inner === null || $inner['version'] !== $version) {
-            throw new AgeCMSException('В пакете нет файлов ядра нужной версии');
+            throw new Bot_aicmsException('В пакете нет файлов ядра нужной версии');
         }
         return $files;
     }
@@ -372,7 +372,7 @@ final class Updater
                 }
             }
             self::resetOpcache();
-            throw new AgeCMSException('Не удалось записать файлы, прежняя версия возвращена: ' . $e->getMessage());
+            throw new Bot_aicmsException('Не удалось записать файлы, прежняя версия возвращена: ' . $e->getMessage());
         }
         self::resetOpcache();
         Updates::reset();
@@ -395,7 +395,7 @@ final class Updater
             Backup::create();
         } catch (Throwable $e) {
             Logger::log('error', 'updates.backup_failed', ['error' => $e->getMessage()]);
-            throw new AgeCMSException('Обновление не начато, файлы сайта не тронуты: не получилась копия базы перед обновлением (' . $e->getMessage() . '). '
+            throw new Bot_aicmsException('Обновление не начато, файлы сайта не тронуты: не получилась копия базы перед обновлением (' . $e->getMessage() . '). '
                 . 'Проверьте место на диске и права PHP на data/backups. Если копия не нужна, обновите без неё из консоли: php bin/update.php --install --no-backup');
         }
     }
@@ -411,11 +411,11 @@ final class Updater
         $list = self::rollbacks();
         $name = $file ?? ($list[0] ?? null);
         if ($name === null || !in_array($name, $list, true)) {
-            throw new AgeCMSException('Нет сохранённой прежней версии');
+            throw new Bot_aicmsException('Нет сохранённой прежней версии');
         }
         $data = json_decode((string)@gzdecode((string)file_get_contents(Backup::dir() . '/' . $name)), true);
         if (!is_array($data) || !is_array($data['files'] ?? null)) {
-            throw new AgeCMSException('Файл прежней версии повреждён');
+            throw new Bot_aicmsException('Файл прежней версии повреждён');
         }
         $root = self::root();
         foreach ($data['files'] as $path => $b64) {
@@ -447,7 +447,7 @@ final class Updater
     /** @return array{ok:bool,from:string,to:string,by:string,error:string,at:int}|null the last install attempt */
     public static function last(): ?array
     {
-        $data = json_decode((string)@file_get_contents(AGECMS_DATA . '/update-last.json'), true);
+        $data = json_decode((string)@file_get_contents(BOT_AICMS_DATA . '/update-last.json'), true);
         if (!is_array($data) || !isset($data['ok'], $data['at'])) {
             return null;
         }
@@ -467,33 +467,33 @@ final class Updater
     /** The last install attempt has reached the history. A core without the journal that installed this one could not do it. */
     public static function markAudited(): void
     {
-        $data = json_decode((string)@file_get_contents(AGECMS_DATA . '/update-last.json'), true);
+        $data = json_decode((string)@file_get_contents(BOT_AICMS_DATA . '/update-last.json'), true);
         if (is_array($data)) {
             $data['audited'] = true;
-            @file_put_contents(AGECMS_DATA . '/update-last.json', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+            @file_put_contents(BOT_AICMS_DATA . '/update-last.json', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
         }
     }
 
     public static function lastAudited(): bool
     {
-        $data = json_decode((string)@file_get_contents(AGECMS_DATA . '/update-last.json'), true);
+        $data = json_decode((string)@file_get_contents(BOT_AICMS_DATA . '/update-last.json'), true);
         return !is_array($data) || ($data['audited'] ?? false) === true;
     }
 
     private static function remember(array $attempt): void
     {
-        @file_put_contents(AGECMS_DATA . '/update-last.json', json_encode($attempt + ['at' => time()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        @file_put_contents(BOT_AICMS_DATA . '/update-last.json', json_encode($attempt + ['at' => time()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
     }
 
     private static function saveRollback(array $package, string $version): string
     {
         $dir = Backup::dir();
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new AgeCMSException("Cannot create {$dir}");
+            throw new Bot_aicmsException("Cannot create {$dir}");
         }
         $file = $dir . '/core-' . $version . '-' . gmdate('Ymd-His') . '.json.gz';
         if (file_put_contents($file, gzencode((string)json_encode($package, JSON_UNESCAPED_SLASHES), 6)) === false) {
-            throw new AgeCMSException('Не удалось сохранить прежнюю версию, обновление отменено');
+            throw new Bot_aicmsException('Не удалось сохранить прежнюю версию, обновление отменено');
         }
         @chmod($file, 0600);
         foreach (array_slice(self::rollbacks(), self::KEEP_ROLLBACKS) as $stale) {
@@ -507,17 +507,17 @@ final class Updater
     {
         $dir = dirname($target);
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            throw new AgeCMSException('Нет прав создать ' . $dir);
+            throw new Bot_aicmsException('Нет прав создать ' . $dir);
         }
-        $tmp = $dir . '/.agecms-update-' . bin2hex(random_bytes(4));
+        $tmp = $dir . '/.bot_aicms-update-' . bin2hex(random_bytes(4));
         if (@file_put_contents($tmp, $bytes) === false) {
-            throw new AgeCMSException('Нет прав записать в ' . $dir);
+            throw new Bot_aicmsException('Нет прав записать в ' . $dir);
         }
         // The package carries no permissions: keep those of the file being replaced, scripts (#!) of a new one stay runnable.
         @chmod($tmp, is_file($target) ? (fileperms($target) & 0777) : (str_starts_with($bytes, '#!') ? 0755 : 0644));
         if (!@rename($tmp, $target)) {
             @unlink($tmp);
-            throw new AgeCMSException('Нет прав заменить ' . $target);
+            throw new Bot_aicmsException('Нет прав заменить ' . $target);
         }
     }
 

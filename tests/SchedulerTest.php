@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Audit, Background, Config, Cron, Database, EventBus, GiveUpException, NotFoundException, RetryLaterException, ScheduledTask, Scheduler, Schema, SkillRegistry, ValidationException};
+use Bot_aicms\{Audit, Background, Config, Cron, Database, EventBus, GiveUpException, NotFoundException, RetryLaterException, ScheduledTask, Scheduler, Schema, SkillRegistry, ValidationException};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -132,7 +132,7 @@ final class SchedulerTest extends HttpCase
         $this->assertSame('expired', $this->row('late')['status']);
         sort($events);
         $this->assertSame(['default', 'late'], $events);
-        $this->assertThrows(AgeCMS\AgeCMSException::class, fn() => Scheduler::retry((int)$this->row('late')['id']));
+        $this->assertThrows(Bot_aicms\Bot_aicmsException::class, fn() => Scheduler::retry((int)$this->row('late')['id']));
     }
 
     public function testATaskThatIsAlreadyTooLateIsNotStoredAndCancelsTheOldOne(): void
@@ -187,7 +187,7 @@ final class SchedulerTest extends HttpCase
         $this->assertSame(false, array_key_exists('payload', $failed[0]));
         $this->assertSame(1, count(Scheduler::troubled()));
         $this->assertSame(1, Scheduler::counts()['failed']);
-        $this->assertNotContains('AAsecret', (string)file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json'));
+        $this->assertNotContains('AAsecret', (string)file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json'));
 
         Scheduler::on('bus', 'fail', function (ScheduledTask $t): void {
             $this->ran[] = ['attempt' => $t->attempt];
@@ -226,7 +226,7 @@ final class SchedulerTest extends HttpCase
     {
         $this->site();
         Scheduler::on('bus', 'log', static fn(ScheduledTask $t) => Audit::record(Audit::MODULES, 'Отправлено'));
-        Audit::as(AgeCMS\Actor::human('owner'));
+        Audit::as(Bot_aicms\Actor::human('owner'));
         Scheduler::at('bus', 'x', 'log', time());
         Scheduler::run();
         $this->assertSame('планировщик', Database::value("SELECT actor_name FROM revisions WHERE action_desc = 'Отправлено'"));
@@ -485,9 +485,9 @@ final class SchedulerTest extends HttpCase
     {
         $this->site();
         Database::reset();
-        TestEnv::remove(AGECMS_DATA);
+        TestEnv::remove(BOT_AICMS_DATA);
         $this->assertSame(null, Cron::visit());
-        $this->assertSame(false, is_dir(AGECMS_DATA));
+        $this->assertSame(false, is_dir(BOT_AICMS_DATA));
     }
 
     public function testVisitsLeaveTheTasksToALivingCron(): void
@@ -518,10 +518,10 @@ final class SchedulerTest extends HttpCase
         $this->assertSame('url', Cron::status($now)['source']);
         $this->assertSame('ok', Cron::status($now + 590)['level']);
         $this->assertSame('warn', Cron::status($now + 700)['level']);
-        file_put_contents(AGECMS_DATA . '/scheduler/state.json', json_encode(['url' => ['at' => $now, 'gap' => 3600]]));
+        file_put_contents(BOT_AICMS_DATA . '/scheduler/state.json', json_encode(['url' => ['at' => $now, 'gap' => 3600]]));
         $this->assertSame('ok', Cron::status($now + 3 * 3600 - 10)['level'], 'a hosting that comes once an hour is not silent after ten minutes');
         $this->assertSame('warn', Cron::status($now + 3 * 3600 + 10)['level']);
-        file_put_contents(AGECMS_DATA . '/scheduler/state.json', '{broken');
+        file_put_contents(BOT_AICMS_DATA . '/scheduler/state.json', '{broken');
         $this->assertSame('none', Cron::status()['level']);
     }
 
@@ -529,7 +529,7 @@ final class SchedulerTest extends HttpCase
     {
         $this->site();
         Scheduler::at('bus', 'x', 'remind', time());
-        $lock = fopen(AGECMS_DATA . '/update.lock', 'c');
+        $lock = fopen(BOT_AICMS_DATA . '/update.lock', 'c');
         flock($lock, LOCK_EX);
         $this->assertSame(null, Cron::run('cron', 5));
         $this->assertSame([], $this->ran);
@@ -547,7 +547,7 @@ final class SchedulerTest extends HttpCase
         $this->assertSame("'/var/www/my site/bin/cron.php'", $quote->invoke(null, '/var/www/my site/bin/cron.php'));
         $this->assertSame("'/a'\\''b'", $quote->invoke(null, "/a'b"));
         $this->assertTrue(preg_match('/^\* \* \* \* \* \S+ /', Cron::cronDLine()) === 1);
-        $this->assertContains("| sudo tee /etc/cron.d/agecms-example-test-scheduler", Cron::installCommand(), 'cron ignores files with a dot in the name');
+        $this->assertContains("| sudo tee /etc/cron.d/bot_aicms-example-test-scheduler", Cron::installCommand(), 'cron ignores files with a dot in the name');
     }
 
     // ---- real processes ---------------------------------------------------------------------------------------
@@ -555,11 +555,11 @@ final class SchedulerTest extends HttpCase
     /** A module whose handler writes a line into a file, like the bot of a carrier would send a message. */
     private function reminderModule(int $sleepMs = 0): string
     {
-        TestEnv::remove(AGECMS_MODULES . '/reminder');
+        TestEnv::remove(BOT_AICMS_MODULES . '/reminder');
         $dir = ModuleFixture::make('reminder', [], [], [], false);
         $out = TEST_TMP . '/sent.txt';
         $code = (string)file_get_contents($dir . '/Module.php');
-        $code = str_replace("public function register(): void\n    {\n    }", "public function register(): void\n    {\n        \\AgeCMS\\Scheduler::on('reminder', 'send', static function (\\AgeCMS\\ScheduledTask \$t): void {\n            usleep({$sleepMs}000);\n            file_put_contents('{$out}', \$t->key . \"\\n\", FILE_APPEND | LOCK_EX);\n        });\n    }", $code);
+        $code = str_replace("public function register(): void\n    {\n    }", "public function register(): void\n    {\n        \\Bot_aicms\\Scheduler::on('reminder', 'send', static function (\\Bot_aicms\\ScheduledTask \$t): void {\n            usleep({$sleepMs}000);\n            file_put_contents('{$out}', \$t->key . \"\\n\", FILE_APPEND | LOCK_EX);\n        });\n    }", $code);
         file_put_contents($dir . '/Module.php', $code);
         @unlink($dir . '/manifest.json.sig');
         @unlink($out);
@@ -571,7 +571,7 @@ final class SchedulerTest extends HttpCase
     private function cron(string ...$args): array
     {
         $proc = proc_open([PHP_BINARY, dirname(__DIR__) . '/bin/cron.php', ...$args], [['file', '/dev/null', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, null, [
-            'AGECMS_DATA_DIR' => AGECMS_DATA, 'AGECMS_CACHE_DIR' => AGECMS_CACHE, 'AGECMS_MODULES_DIR' => AGECMS_MODULES, 'AGECMS_UPLOADS_DIR' => AGECMS_UPLOADS, 'PATH' => (string)getenv('PATH'),
+            'BOT_AICMS_DATA_DIR' => BOT_AICMS_DATA, 'BOT_AICMS_CACHE_DIR' => BOT_AICMS_CACHE, 'BOT_AICMS_MODULES_DIR' => BOT_AICMS_MODULES, 'BOT_AICMS_UPLOADS_DIR' => BOT_AICMS_UPLOADS, 'PATH' => (string)getenv('PATH'),
         ]);
         return [$proc, $pipes];
     }
@@ -679,11 +679,11 @@ final class SchedulerTest extends HttpCase
         $this->assertSame('url', Cron::status()['source']);
 
         Scheduler::at('reminder', 'trip:2', 'send', time() - 1);
-        $this->assertSame(204, $this->http('POST', '/_/cron', '', ['X-AgeCMS-Cron' => $key])['status'], 'the header keeps the secret out of the address');
+        $this->assertSame(204, $this->http('POST', '/_/cron', '', ['X-Bot-Aicms-Cron' => $key])['status'], 'the header keeps the secret out of the address');
         $this->assertSame("trip:1\ntrip:2\n", (string)file_get_contents($out));
 
         $logs = '';
-        foreach (glob(AGECMS_DATA . '/logs/*') ?: [] as $file) {
+        foreach (glob(BOT_AICMS_DATA . '/logs/*') ?: [] as $file) {
             $logs .= (string)file_get_contents($file);
         }
         $this->assertNotContains($key, $logs);
@@ -723,7 +723,7 @@ final class SchedulerTest extends HttpCase
         $key = (string)Config::get('secrets.cron_key');
         Database::pdo()->exec('DROP TABLE rate_limits');
         $this->assertSame(500, $this->http('GET', '/_/cron?key=' . $key)['status']);
-        $log = (string)file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        $log = (string)file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
         $this->assertContains('request.failed', $log);
         $this->assertNotContains($key, $log);
     }
@@ -762,12 +762,12 @@ final class SchedulerTest extends HttpCase
         $this->assertSame(false, Cron::urlEnabled());
         $this->assertSame(1, (int)Database::value("SELECT COUNT(*) FROM revisions WHERE action_desc = 'Планировщик: адрес запуска включён'"));
 
-        file_put_contents(AGECMS_DATA . '/scheduler/state.json', json_encode(['cron' => ['at' => time() - 7200, 'gap' => 60]]));
+        file_put_contents(BOT_AICMS_DATA . '/scheduler/state.json', json_encode(['cron' => ['at' => time() - 7200, 'gap' => 60]]));
         $page = $this->http('GET', '/admin/?s=system', null, [], true)['body'];
         $this->assertContains('cron молчит', $page);
         $this->assertNotContains("\u{2014}", substr($page, (int)strpos($page, 'id="scheduler"'), 6000));
 
-        AgeCMS\Auth::createUser('edith', 'Editor-pass-12', 'editor');
+        Bot_aicms\Auth::createUser('edith', 'Editor-pass-12', 'editor');
         $this->jar = TEST_TMP . '/cookies2.txt';
         $this->http('POST', '/admin/index.php', http_build_query(['action' => 'login', 'username' => 'edith', 'password' => 'Editor-pass-12']), $form, true);
         $page = $this->http('GET', '/admin/?s=system', null, [], true)['body'];

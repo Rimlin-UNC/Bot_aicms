@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Responsive picture for a theme: <img> (or <picture> with AVIF) with srcset in several widths, real width and height (no layout
  * shift), lazy loading for everything but the first screen, and for the main picture of the page fetchpriority and a preload hint
- * in the <head>. Templates call ag_img(); the page itself is cached, so the work is done once per render.
+ * in the <head>. Templates call ba_img(); the page itself is cached, so the work is done once per render.
  *
  * Smaller copies are made from the file on the first render and kept in assets/uploads/r/ (the name carries the width and,
  * for files outside the library, the time of the source, so a replaced picture gets new copies). Without GD or for a file that
@@ -54,16 +54,16 @@ final class Picture
             [$webp, $avif] = self::candidates($src, $file, $w);
         }
 
-        $img = '<img src="' . ag_e($src) . '"';
+        $img = '<img src="' . ba_e($src) . '"';
         if (count($webp) > 1) {
-            $img .= ' srcset="' . ag_e(self::srcset($webp)) . '" sizes="' . ag_e($sizes) . '"';
+            $img .= ' srcset="' . ba_e(self::srcset($webp)) . '" sizes="' . ba_e($sizes) . '"';
         }
-        $img .= ' alt="' . ag_e($alt) . '"';
+        $img .= ' alt="' . ba_e($alt) . '"';
         if ($w > 0 && $h > 0) {
             $img .= ' width="' . $w . '" height="' . $h . '"';
         }
         if (!empty($o['class'])) {
-            $img .= ' class="' . ag_e($o['class']) . '"';
+            $img .= ' class="' . ba_e($o['class']) . '"';
         }
         $img .= $lazy ? ' loading="lazy" decoding="async"' : ' decoding="async"';
         if ($priority) {
@@ -71,7 +71,7 @@ final class Picture
         }
         foreach ($o['attrs'] ?? [] as $name => $value) {
             if (preg_match('/^[a-z][a-z0-9-]{0,30}$/', (string)$name) === 1 && !in_array($name, ['src', 'srcset', 'sizes', 'alt', 'width', 'height', 'loading', 'decoding', 'fetchpriority'], true)) {
-                $img .= ' ' . $name . '="' . ag_e($value) . '"';
+                $img .= ' ' . $name . '="' . ba_e($value) . '"';
             }
         }
         $img .= '>';
@@ -80,19 +80,19 @@ final class Picture
             self::$preloaded = true;
             $set = $avif !== [] ? $avif : $webp;
             if (count($set) > 1) {
-                Renderer::addHint('<link rel="preload" as="image" href="' . ag_e($src) . '" imagesrcset="' . ag_e(self::srcset($set)) . '" imagesizes="' . ag_e($sizes) . '"'
+                Renderer::addHint('<link rel="preload" as="image" href="' . ba_e($src) . '" imagesrcset="' . ba_e(self::srcset($set)) . '" imagesizes="' . ba_e($sizes) . '"'
                     . ($avif !== [] ? ' type="image/avif"' : '') . ' fetchpriority="high">');
             } elseif ($avif !== []) {
-                Renderer::addHint('<link rel="preload" as="image" href="' . ag_e((string)reset($avif)) . '" type="image/avif" fetchpriority="high">');
+                Renderer::addHint('<link rel="preload" as="image" href="' . ba_e((string)reset($avif)) . '" type="image/avif" fetchpriority="high">');
             } else {
-                Renderer::addHint('<link rel="preload" as="image" href="' . ag_e($src) . '" fetchpriority="high">');
+                Renderer::addHint('<link rel="preload" as="image" href="' . ba_e($src) . '" fetchpriority="high">');
             }
         }
 
         if ($avif === []) {
             return $img;
         }
-        return '<picture><source type="image/avif" srcset="' . ag_e(self::srcset($avif)) . '" sizes="' . ag_e($sizes) . '">' . $img . '</picture>';
+        return '<picture><source type="image/avif" srcset="' . ba_e(self::srcset($avif)) . '" sizes="' . ba_e($sizes) . '">' . $img . '</picture>';
     }
 
     /**
@@ -176,7 +176,7 @@ final class Picture
         if ($src === '' || $src[0] !== '/' || str_starts_with($src, '//') || str_contains($src, '..') || str_contains($src, "\0") || preg_match('~[?#\\\\]~', $src) === 1) {
             return null;
         }
-        $path = str_starts_with($src, '/assets/uploads/') ? Media::dir() . substr($src, strlen('/assets/uploads')) : AGECMS_ROOT . $src;
+        $path = str_starts_with($src, '/assets/uploads/') ? Media::dir() . substr($src, strlen('/assets/uploads')) : BOT_AICMS_ROOT . $src;
         return is_file($path) && is_readable($path) ? $path : null;
     }
 

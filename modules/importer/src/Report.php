@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\Detect\Detector;
 
 /**
  * One shape of the preview and of the result for every front door (admin, skills, command line), and its text form

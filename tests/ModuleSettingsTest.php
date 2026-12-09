@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Auth, Config, ModuleSettings, SkillRegistry};
+use Bot_aicms\{Auth, Config, ModuleSettings, SkillRegistry};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -73,7 +73,7 @@ final class ModuleSettingsTest extends HttpCase
         $this->assertSame('боевой', $saved['mode']);
         $this->assertSame("Строка 1\nСтрока 2", $saved['footer']);
         $this->assertSame('sk-test-12345', $saved['api_key']);
-        $this->assertSame(0, (int)AgeCMS\Database::value("SELECT COUNT(*) FROM settings WHERE value LIKE '%sk-test%'"), 'a secret is not in the database');
+        $this->assertSame(0, (int)Bot_aicms\Database::value("SELECT COUNT(*) FROM settings WHERE value LIKE '%sk-test%'"), 'a secret is not in the database');
         $this->assertContains('0600', substr(sprintf('%o', fileperms(Config::file())), -4) === '0600' ? '0600' : 'wrong', 'the file is private');
     }
 

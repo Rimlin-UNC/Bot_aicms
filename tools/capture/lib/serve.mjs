@@ -51,7 +51,7 @@ export async function serveFolder(root) {
   return { url: `http://127.0.0.1:${port}`, close: () => server.close() };
 }
 
-/** A finished package as a site: every page at its old path, files under /__agecms_copy__/. No security headers on purpose. */
+/** A finished package as a site: every page at its old path, files under /__bot_aicms_copy__/. No security headers on purpose. */
 export async function servePackage(pkgDir, pages, extraHeaders = {}) {
   const byPath = new Map();
   for (const p of pages) byPath.set(p.pathKey, path.join(pkgDir, p.file));

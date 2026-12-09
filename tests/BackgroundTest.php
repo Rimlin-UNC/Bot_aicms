@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Background, Database, EventBus, Queue};
+use Bot_aicms\{Background, Database, EventBus, Queue};
 
 final class BackgroundTest extends TestCase
 {
@@ -12,7 +12,7 @@ final class BackgroundTest extends TestCase
 
     private function log(): string
     {
-        return (string)@file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        return (string)@file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
     }
 
     public function testTickRaisesTheEventOnceInThirtySeconds(): void

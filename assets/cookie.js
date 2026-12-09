@@ -5,15 +5,15 @@
 (function () {
     'use strict';
     var me = document.currentScript;
-    var box = document.querySelector('[data-ag-cookie]');
+    var box = document.querySelector('[data-ba-cookie]');
     if (!box) { return; }
-    var KEY = 'ag-cookie-ok';
+    var KEY = 'ba-cookie-ok';
     function closed() {
         try { if (window.localStorage.getItem(KEY) === '1') { return true; } } catch (e) { /* storage is off */ }
         return document.cookie.split('; ').indexOf(KEY + '=1') !== -1;
     }
     if (closed()) { return; }
-    var ok = box.querySelector('[data-ag-cookie-ok]');
+    var ok = box.querySelector('[data-ba-cookie-ok]');
     function show() {
         box.hidden = false;
         if (!ok) { return; }
@@ -23,11 +23,11 @@
             box.hidden = true;
         });
     }
-    if (!me || !me.src || document.querySelector('link[data-ag-cookie-css]')) { show(); return; }
+    if (!me || !me.src || document.querySelector('link[data-ba-cookie-css]')) { show(); return; }
     var css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = me.src.replace(/cookie\.js(\?|$)/, 'cookie.css$1');
-    css.setAttribute('data-ag-cookie-css', '');
+    css.setAttribute('data-ba-cookie-css', '');
     css.onload = show;
     css.onerror = show;
     document.head.appendChild(css);

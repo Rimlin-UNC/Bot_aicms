@@ -5,12 +5,12 @@ declare(strict_types=1);
 // Runs the tests of the importer module on the core's test base (tests/TestCase.php): each test gets a fresh sandbox
 // under the system temp dir, nothing goes to the network. The same tests also run with the core suite (tests/ImporterTest.php).
 $root = dirname(__DIR__, 3);
-define('TEST_TMP', sys_get_temp_dir() . '/agecms-importer-tests-' . getmypid());
-define('AGECMS_DATA', TEST_TMP . '/data');
-define('AGECMS_CACHE', TEST_TMP . '/cache');
-define('AGECMS_MODULES', TEST_TMP . '/modules');
-define('AGECMS_UPLOADS', TEST_TMP . '/uploads');
-define('AGECMS_UPDATE_ROOT', TEST_TMP . '/site');
+define('TEST_TMP', sys_get_temp_dir() . '/bot_aicms-importer-tests-' . getmypid());
+define('BOT_AICMS_DATA', TEST_TMP . '/data');
+define('BOT_AICMS_CACHE', TEST_TMP . '/cache');
+define('BOT_AICMS_MODULES', TEST_TMP . '/modules');
+define('BOT_AICMS_UPLOADS', TEST_TMP . '/uploads');
+define('BOT_AICMS_UPDATE_ROOT', TEST_TMP . '/site');
 
 require $root . '/core/bootstrap.php';
 require $root . '/tests/TestCase.php';
@@ -45,7 +45,7 @@ foreach (glob(__DIR__ . '/*Test.php') ?: [] as $file) {
             echo 'F';
         }
         $assertions += $case->assertions;
-        if (getenv('AGECMS_TEST_VERBOSE')) {
+        if (getenv('BOT_AICMS_TEST_VERBOSE')) {
             fwrite(STDERR, sprintf("\n  %s::%s %.2fs", $class, $method, microtime(true) - $t));
         }
     }

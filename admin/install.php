@@ -7,7 +7,7 @@ declare(strict_types=1);
 // After installation data/install.lock closes it for good and the key file is removed.
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{AgeCMSException, Installer};
+use Bot_aicms\{Bot_aicmsException, Installer};
 
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
@@ -38,28 +38,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $step = 2;
     try {
         if ($blockers !== []) {
-            throw new AgeCMSException('Среда не подходит, см. шаг 1');
+            throw new Bot_aicmsException('Среда не подходит, см. шаг 1');
         }
         if (!isset($_POST['confirm_url'])) {
-            throw new AgeCMSException('Подтвердите адрес сайта');
+            throw new Bot_aicmsException('Подтвердите адрес сайта');
         }
         $own = ($_POST['password_mode'] ?? 'generate') === 'own';
         $result = Installer::install([
             'site_url' => (string)($_POST['site_url'] ?? ''),
-            'site_name' => (string)($_POST['site_name'] ?? 'AgeCMS'),
+            'site_name' => (string)($_POST['site_name'] ?? 'Bot_aicms'),
             'admin_user' => (string)($_POST['admin_user'] ?? 'admin'),
             'admin_email' => (string)($_POST['admin_email'] ?? ''),
             'admin_password' => $own ? (string)($_POST['admin_password'] ?? '') : null,
             'demo' => isset($_POST['demo']),
         ]);
-    } catch (AgeCMSException $e) {
+    } catch (Bot_aicmsException $e) {
         $error = $e->getMessage();
     }
 }
 $root = dirname(__DIR__);
 $warnUrl = !str_starts_with($guess, 'https://') && !preg_match('~^http://(localhost|127\.0\.0\.1)(:\d+)?$~', $guess);
-$h = static fn($v): string => ag_e($v);
-$asset = static fn(string $f): string => '/assets/admin/' . $f . '?v=' . (is_file(AGECMS_ROOT . '/assets/admin/' . $f) ? filemtime(AGECMS_ROOT . '/assets/admin/' . $f) : 1);
+$h = static fn($v): string => ba_e($v);
+$asset = static fn(string $f): string => '/assets/admin/' . $f . '?v=' . (is_file(BOT_AICMS_ROOT . '/assets/admin/' . $f) ? filemtime(BOT_AICMS_ROOT . '/assets/admin/' . $f) : 1);
 $icon = static fn(string $n): string => '<svg class="i" aria-hidden="true"><use href="' . $h($asset('icons.svg')) . '#' . $n . '"/></svg>';
 $self = '/admin/install.php';
 ?>
@@ -69,14 +69,14 @@ $self = '/admin/install.php';
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Установка AgeCMS</title>
+    <title>Установка Bot_aicms</title>
     <link rel="stylesheet" href="<?= $h($asset('admin.css')) ?>">
     <script src="<?= $h($asset('theme.js')) ?>"></script>
 </head>
 <body>
 <?php $now = $result !== null ? 3 : $step; ?>
 <main class="wizard enter">
-    <a class="brand" href="/"><span class="mark">A</span><span>AgeCMS</span><small>установка</small></a>
+    <a class="brand" href="/"><span class="mark">A</span><span>Bot_aicms</span><small>установка</small></a>
     <ol class="steps" aria-label="Шаги установки">
         <?php foreach ([1 => 'Проверка среды', 2 => 'Данные сайта', 3 => 'Готово'] as $n => $label): ?>
             <li class="<?= $n < $now || $result !== null ? 'done' : ($n === $now ? 'on' : '') ?>"<?= $n === $now ? ' aria-current="step"' : '' ?>><?= $h($label) ?></li>
@@ -84,7 +84,7 @@ $self = '/admin/install.php';
     </ol>
 
 <?php if ($result !== null): ?>
-    <h1>AgeCMS установлена</h1>
+    <h1>Bot_aicms установлена</h1>
     <p class="muted">Страница установки закрыта, файл ключа удалён. Сохраните данные для входа.</p>
     <section class="panel">
         <dl class="cred">

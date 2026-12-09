@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Media, ModuleUpload, Security, SkillRegistry};
+use Bot_aicms\{Media, ModuleUpload, Security, SkillRegistry};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -26,7 +26,7 @@ final class ModuleRouteUploadTest extends HttpCase
 
     private function log(): string
     {
-        return (string)@file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        return (string)@file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
     }
 
     private static function png(int $side = 20): string
@@ -85,14 +85,14 @@ final class ModuleRouteUploadTest extends HttpCase
 
     private function calls(): int
     {
-        return strlen((string)@file_get_contents(AGECMS_DATA . '/called.txt'));
+        return strlen((string)@file_get_contents(BOT_AICMS_DATA . '/called.txt'));
     }
 
     /** @return list<string> */
     private function leftovers(): array
     {
         $found = [];
-        foreach ([AGECMS_UPLOADS . '/m', AGECMS_DATA . '/module_files'] as $dir) {
+        foreach ([BOT_AICMS_UPLOADS . '/m', BOT_AICMS_DATA . '/module_files'] as $dir) {
             if (is_dir($dir)) {
                 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $file) {
                     $found[] = (string)$file;

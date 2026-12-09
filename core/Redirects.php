@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Permanent redirects from addresses of the old site (another CMS) to pages of this one. They share the table `redirects`

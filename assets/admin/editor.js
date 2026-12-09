@@ -1,8 +1,8 @@
 (function () {
     'use strict';
 
-    var dataEl = document.getElementById('ag-editor-data');
-    var root = document.getElementById('ag-editor');
+    var dataEl = document.getElementById('ba-editor-data');
+    var root = document.getElementById('ba-editor');
     if (!dataEl || !root) { return; }
     var data = JSON.parse(dataEl.textContent);
     var dirty = false;
@@ -160,7 +160,7 @@
             ]);
             if (data.canUpload) {
                 var label = pickerDlg.querySelector('label');
-                var id = 'ag-pick-file';
+                var id = 'ba-pick-file';
                 pickerFile.id = id;
                 label.setAttribute('for', id);
                 label.appendChild(ico('upload-simple'));
@@ -211,7 +211,7 @@
         return el('button', { type: 'button', class: 'btn ' + (cls || ''), onclick: onclick }, [icon ? ico(icon) : null, document.createTextNode(label)]);
     }
 
-    function toast(text, kind) { if (window.agToast) { window.agToast(text, kind); } }
+    function toast(text, kind) { if (window.baToast) { window.baToast(text, kind); } }
 
     function setDirty() {
         dirty = true;
@@ -460,7 +460,7 @@
                     iconBtn('caret-up', 'Поднять блок', function () { move(page.blocks, i, -1, drawBlocks); }, { disabled: i === 0 }),
                     iconBtn('caret-down', 'Опустить блок', function () { move(page.blocks, i, 1, drawBlocks); }, { disabled: i === page.blocks.length - 1 }),
                     iconBtn('trash', 'Удалить блок', function () {
-                        window.agConfirm('Удалить блок «' + title + '»?', 'Он пропадёт после сохранения. Вернуть можно из истории.', 'Удалить', true).then(function (yes) {
+                        window.baConfirm('Удалить блок «' + title + '»?', 'Он пропадёт после сохранения. Вернуть можно из истории.', 'Удалить', true).then(function (yes) {
                             if (yes) { page.blocks.splice(i, 1); setDirty(); drawBlocks(); }
                         });
                     }, { danger: true })
@@ -508,7 +508,7 @@
         sortable(blocksBody, '.blk', function (from, to) { reorder(page.blocks, from, to); drawBlocks(); }, drawBlocks);
 
         var aside = el('aside', { class: 'aside' }, [main, seo]);
-        var delTpl = document.getElementById('ag-delete-form');
+        var delTpl = document.getElementById('ba-delete-form');
         if (delTpl) { aside.appendChild(el('div', { class: 'del-zone' }, [delTpl.content.cloneNode(true)])); }
 
         root.textContent = '';
@@ -529,7 +529,7 @@
             var body = el('div', { class: 'panel-b' });
             var status = statusLine();
             markers.push(function () { status.say('Есть несохранённые изменения', 'dirty'); });
-            var listId = 'ag-known-' + name;
+            var listId = 'ba-known-' + name;
             var datalist = el('datalist', { id: listId }, data.known.map(function (k) {
                 return el('option', { value: k.url, label: k.title });
             }));

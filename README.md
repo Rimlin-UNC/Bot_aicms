@@ -1,14 +1,14 @@
 <div align="center">
 
-# ⚡ AgeCMS
+# ⚡ Bot_aicms
 
 ### CMS, которую правят люди и ИИ-агенты. Страницы отдаются за 0.2 мс.
 
 PHP 8.1+ и SQLite, без зависимостей, без cron, без сборки. Один каталог, одна команда установки.
 
-**Бесплатно и навсегда.** Лицензия Apache 2.0: ставьте на свои и клиентские сайты, меняйте код, используйте в коммерческих проектах. Без подписок, ключей и лимитов на страницы. Сайт проекта: [agecms.ru](https://agecms.ru).
+**Бесплатно и навсегда.** Лицензия Apache 2.0: ставьте на свои и клиентские сайты, меняйте код, используйте в коммерческих проектах. Без подписок, ключей и лимитов на страницы. Сайт проекта: [github.com/Rimlin-UNC/Bot_aicms](https://github.com/Rimlin-UNC/Bot_aicms).
 
-[![Version](https://img.shields.io/badge/version-1.2.2-2563eb)](https://github.com/likvp/AgeCMS/tree/releases)
+[![Version](https://img.shields.io/badge/version-1.2.2-2563eb)](https://github.com/Rimlin-UNC/Bot_aicms/tree/releases)
 [![PHP](https://img.shields.io/badge/PHP-8.1%20%E2%86%92%208.5-777BB4?logo=php&logoColor=white)](#-требования)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20FTS5-003B57?logo=sqlite&logoColor=white)](#-как-это-устроено)
 [![MCP](https://img.shields.io/badge/MCP-JSON--RPC%202.0-8b5cf6)](#-подключить-ии-агента)
@@ -26,7 +26,7 @@ PHP 8.1+ и SQLite, без зависимостей, без cron, без сбо�
 
 Обычная CMS не готова к тому, что сайт правит ИИ-агент: у него нет своего входа, правки не видны, одна ошибка в цикле переписывает сотню страниц, и вернуть всё назад нечем.
 
-AgeCMS сделана под это с первого дня:
+Bot_aicms сделана под это с первого дня:
 
 - 🤖 **Агент получает доступ сам.** Владелец вставляет в чат одноразовый код, агент читает `/AGENT.md` и работает через MCP со своим токеном и ролью.
 - 🧾 **Каждая правка в журнале.** Ревизии с цепочкой SHA-256, которую не изменить даже SQL-запросом. Откат одной кнопкой.
@@ -41,7 +41,7 @@ AgeCMS сделана под это с первого дня:
 ### Сервер на Debian или Ubuntu: одна команда
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/install.sh | sudo bash -s -- example.com
+curl -fsSL https://raw.githubusercontent.com/Rimlin-UNC/Bot_aicms/main/install.sh | sudo bash -s -- example.com
 ```
 
 Две-три минуты (Node.js и Chrome добавляют ещё несколько, см. ниже), и в конце будет адрес сайта, админки и пароль администратора. Пароль показывается один раз, сохраните его сразу.
@@ -51,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/install.sh | sudo
 - ставит PHP со всеми нужными расширениями (если в системе PHP старше 8.1, подключает репозиторий со свежим PHP);
 - ставит nginx или настраивает Apache, если он уже стоит на сервере;
 - ставит Node.js (из подписанного репозитория NodeSource), Google Chrome (на arm64 Chromium) и шрифты с кириллицей и эмодзи: они нужны режиму «Точная копия» при переносе чужого сайта по адресу. Это около 1 ГБ и несколько минут; при свободном месте меньше 2 ГБ или любой ошибке шаг пропускается с предупреждением, а сайт устанавливается всё равно (параметр `--no-capture` пропускает его заранее);
-- скачивает AgeCMS в `/var/www/example.com`, отдаёт каталог пользователю PHP и проверяет среду;
+- скачивает Bot_aicms в `/var/www/example.com`, отдаёт каталог пользователю PHP и проверяет среду;
 - получает сертификат Let's Encrypt и включает https (домен должен уже смотреть на сервер, иначе сайт останется на http);
 - устанавливает сайт, включает ночной бэкап базы и планировщик (раз в минуту) и проверяет, что главная открывается.
 
@@ -63,7 +63,7 @@ curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/install.sh | sudo
 <br>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/install.sh | sudo bash -s -- example.com --name="Мой сайт" --email=you@example.com
+curl -fsSL https://raw.githubusercontent.com/Rimlin-UNC/Bot_aicms/main/install.sh | sudo bash -s -- example.com --name="Мой сайт" --email=you@example.com
 ```
 
 | Параметр | Что делает |
@@ -86,9 +86,9 @@ sudo -u www-data php bin/config.php set site_url https://example.com
 sudo -u www-data php bin/rebuild-cache.php --all
 ```
 
-Проверено на Ubuntu 22.04 и 24.04, Debian 12 (nginx и Apache); Node.js и Chrome дополнительно на Debian 13, amd64 и arm64. Журнал установки: `/var/log/agecms-install.log`, Node.js и Chrome: `/var/log/agecms-install-capture.log`.
+Проверено на Ubuntu 22.04 и 24.04, Debian 12 (nginx и Apache); Node.js и Chrome дополнительно на Debian 13, amd64 и arm64. Журнал установки: `/var/log/bot_aicms-install.log`, Node.js и Chrome: `/var/log/bot_aicms-install-capture.log`.
 
-**Node.js и Chrome отдельно.** Поставить их позже (или обновить) можно в любой момент: `sudo bash bin/install-capture.sh` в каталоге сайта, либо кнопкой «Установить недостающее» в админке, «Система», «Требования сервера» (если PHP сайта работает от root или с sudo без пароля; иначе админка покажет команды и текст для поддержки хостинга). Скрипт ставит шрифты, Node.js 24 LTS, Google Chrome (amd64) или Chromium от Playwright в `/opt/agecms/browsers` (arm64), зависимости `tools/capture`, записывает пути в настройки сайта (`capture.node`, `capture.chrome`) и проверяет запуск от пользователя PHP. Повторный запуск безопасен. Если нужен свой Node.js или Chrome, укажите пути: `php bin/config.php set capture.node /путь/к/node`, `php bin/config.php set capture.chrome /путь/к/chrome`. Нужно, чтобы в PHP-FPM не была отключена функция `proc_open`.
+**Node.js и Chrome отдельно.** Поставить их позже (или обновить) можно в любой момент: `sudo bash bin/install-capture.sh` в каталоге сайта, либо кнопкой «Установить недостающее» в админке, «Система», «Требования сервера» (если PHP сайта работает от root или с sudo без пароля; иначе админка покажет команды и текст для поддержки хостинга). Скрипт ставит шрифты, Node.js 24 LTS, Google Chrome (amd64) или Chromium от Playwright в `/opt/bot_aicms/browsers` (arm64), зависимости `tools/capture`, записывает пути в настройки сайта (`capture.node`, `capture.chrome`) и проверяет запуск от пользователя PHP. Повторный запуск безопасен. Если нужен свой Node.js или Chrome, укажите пути: `php bin/config.php set capture.node /путь/к/node`, `php bin/config.php set capture.chrome /путь/к/chrome`. Нужно, чтобы в PHP-FPM не была отключена функция `proc_open`.
 
 </details>
 
@@ -97,7 +97,7 @@ sudo -u www-data php bin/rebuild-cache.php --all
 Нужен только PHP 8.1+ с `pdo_sqlite` и `mbstring`.
 
 ```bash
-git clone https://github.com/likvp/AgeCMS.git agecms && cd agecms
+git clone https://github.com/Rimlin-UNC/Bot_aicms.git bot_aicms && cd bot_aicms
 php bin/install.php --url=http://127.0.0.1:8000
 php -S 127.0.0.1:8000 tests/support/router.php
 ```
@@ -109,9 +109,9 @@ php -S 127.0.0.1:8000 tests/support/router.php
 
 <br>
 
-1. `git clone https://github.com/likvp/AgeCMS.git /var/www/agecms && cd /var/www/agecms`
+1. `git clone https://github.com/Rimlin-UNC/Bot_aicms.git /var/www/bot_aicms && cd /var/www/bot_aicms`
 2. `php bin/requirements.php`: перечислит, чего не хватает, и в каждой строке напишет, как поставить. Повторяйте, пока не увидите «Всё необходимое есть».
-3. `chown -R www-data:www-data /var/www/agecms` (владелец каталога должен быть пользователь PHP, не `0777`).
+3. `chown -R www-data:www-data /var/www/bot_aicms` (владелец каталога должен быть пользователь PHP, не `0777`).
 4. `sudo -u www-data php bin/install.php --url=https://example.com --name="Мой сайт"`
 5. nginx: [nginx.vhost.example](nginx.vhost.example), поправьте `server_name`, `root` и сокет PHP-FPM. Apache: [.htaccess](.htaccess) работает сам, нужны `mod_rewrite`, `mod_headers` и `AllowOverride All`.
 6. В админке, раздел «Система», блок «Требования сервера», видно, чего не хватает именно PHP веб-сервера: он бывает другим, чем в консоли.
@@ -133,7 +133,7 @@ Cron не нужен: очередь, кэш и пинги поисковика�
 Скажите агенту с доступом к серверу:
 
 ```text
-Поставь AgeCMS из https://github.com/likvp/AgeCMS на этот сервер по инструкции AGENTS.md, адрес сайта https://example.com
+Поставь Bot_aicms из https://github.com/Rimlin-UNC/Bot_aicms на этот сервер по инструкции AGENTS.md, адрес сайта https://example.com
 ```
 
 В [AGENTS.md](AGENTS.md) расписан порядок: проверка среды, установка всех расширений, права, веб-сервер и что сообщить владельцу в конце.
@@ -157,18 +157,18 @@ Cron не нужен: очередь, кэш и пинги поисковика�
 | ⏰ | **Планировщик** | Модуль ставит работу на время, по интервалу или каждый день: срок годности, повторы при сбое, замок на задачу. Без cron выполняется при посещениях, с cron или адресом запуска в срок и без посетителей. |
 | 💾 | **Бэкап** | Целостный снимок базы (`VACUUM INTO`), ротация, отправка в Telegram, автоматическая копия перед первой правкой агента. |
 | 🖼️ | **Медиа** | Сжатие в WebP и AVIF, медиатека, корзина для страниц и картинок. |
-| 🏎️ | **Скорость на телефоне** | `ag_img()`: `srcset` в четырёх размерах, AVIF, настоящие `width` и `height`, `fetchpriority` и `preload` для главной картинки; счётчик Метрики подключается после загрузки страницы, стили плашки cookie не блокируют отрисовку. |
+| 🏎️ | **Скорость на телефоне** | `ba_img()`: `srcset` в четырёх размерах, AVIF, настоящие `width` и `height`, `fetchpriority` и `preload` для главной картинки; счётчик Метрики подключается после загрузки страницы, стили плашки cookie не блокируют отрисовку. |
 | 📝 | **Согласие в заявке** | Время и адрес согласия на обработку персональных данных (152-ФЗ) хранятся вместе с заявкой; можно не принимать заявки без согласия. |
 
 ---
 
 ## 🤖 Подключить ИИ-агента
 
-**Самый простой путь.** В админке, раздел «ИИ-агенты», кнопка «Получить текст для агента». Получится готовый текст с адресом сайта и одноразовым кодом `agi_...` (действует сутки). Вставьте его в чат с агентом. Агент прочитает `https://example.com/AGENT.md` и сам обменяет код на токен:
+**Самый простой путь.** В админке, раздел «ИИ-агенты», кнопка «Получить текст для агента». Получится готовый текст с адресом сайта и одноразовым кодом `bai_...` (действует сутки). Вставьте его в чат с агентом. Агент прочитает `https://example.com/AGENT.md` и сам обменяет код на токен:
 
 ```bash
 curl -s https://example.com/admin/api.php -H "Content-Type: application/json" \
-  -d '{"action":"redeem_invite","code":"agi_...","name":"claude-seo"}'
+  -d '{"action":"redeem_invite","code":"bai_...","name":"claude-seo"}'
 ```
 
 **Через консоль.** Выдайте токен и проверьте шлюз:
@@ -176,7 +176,7 @@ curl -s https://example.com/admin/api.php -H "Content-Type: application/json" \
 ```bash
 php bin/token.php create seo-agent --role=editor
 curl -s https://example.com/admin/mcp.php \
-  -H "Authorization: Bearer agc_..." -H "Content-Type: application/json" \
+  -H "Authorization: Bearer bac_..." -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
@@ -187,7 +187,7 @@ curl -s https://example.com/admin/mcp.php \
 
 <br>
 
-- Токен живёт ограниченный срок (`agent_access.token_days`, по умолчанию 90 дней). За неделю до конца приходит предупреждение в заголовке `X-AgeCMS-Token-Warning` и в `get_site_structure`.
+- Токен живёт ограниченный срок (`agent_access.token_days`, по умолчанию 90 дней). За неделю до конца приходит предупреждение в заголовке `X-Bot-Aicms-Token-Warning` и в `get_site_structure`.
 - Пользователя можно заблокировать: его вход и токены перестают работать. Токен агента можно заморозить или заблокировать и отдельно, см. ниже.
 - Перед первой правкой агента за сеанс делается копия базы (`backup.before_agent`, хранятся последние `backup.keep_auto`).
 - Запасной путь: владелец даёт агенту логин и пароль, сайт заводит агенту отдельного пользователя `agent-<имя>` и выдаёт токен на него (`"own_user": false` отключает это). Адрес `/AGENT.md` указан и в `/llms.txt`, и в ответах 401.
@@ -248,7 +248,7 @@ php bench/shadow_cache_bench.php     # замер на своей машине
 | `php bin/cron.php [--status\|--line]` | для системного cron раз в минуту: задачи модулей в срок и все фоновые дела (необязательно); последний запуск; строка для cron |
 | `php bin/queue-worker.php` | разобрать очередь вручную (необязательно, всё работает и без cron) |
 
-Ежедневный бэкап по расписанию: `0 3 * * * php /var/www/agecms/bin/backup.php` (или кнопка «Сделать бэкап» в «Системе»).
+Ежедневный бэкап по расписанию: `0 3 * * * php /var/www/bot_aicms/bin/backup.php` (или кнопка «Сделать бэкап» в «Системе»).
 
 <details>
 <summary><b>Выпуск новой версии ядра</b></summary>
@@ -267,7 +267,7 @@ php bench/shadow_cache_bench.php     # замер на своей машине
 
 ### Мини-приложение Telegram и показ сайта во фрейме
 
-Сайт на AgeCMS открывается как мини-приложение Telegram (Mini App) без доработок. Одно исключение: веб-версия Telegram показывает мини-приложение во фрейме, а ядро по умолчанию запрещает чужие фреймы. Разрешить Telegram (с ядра 1.12.0):
+Сайт на Bot_aicms открывается как мини-приложение Telegram (Mini App) без доработок. Одно исключение: веб-версия Telegram показывает мини-приложение во фрейме, а ядро по умолчанию запрещает чужие фреймы. Разрешить Telegram (с ядра 1.12.0):
 
 ```bash
 php bin/config.php set security.frame_ancestors telegram
@@ -294,7 +294,7 @@ php bin/config.php set security.frame_ancestors telegram
 1. Замените в каталоге сайта один файл `core/Backup.php` на файл из последнего выпуска (он работает на любом ядре начиная с 1.1.0):
    ```bash
    cp core/Backup.php core/Backup.php.bak
-   curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/core/Backup.php -o core/Backup.php
+   curl -fsSL https://raw.githubusercontent.com/Rimlin-UNC/Bot_aicms/main/core/Backup.php -o core/Backup.php
    ```
    Без SSH скачайте этот файл и загрузите его через файловый менеджер панели хостинга или по FTP.
 2. Нажмите «Обновить» в «Системе» или выполните `php bin/update.php --install`.
@@ -317,8 +317,8 @@ php bin/config.php set security.frame_ancestors telegram
 
 <div align="center">
 
-**Лицензия:** Apache 2.0, © 2026 Tabson.ru Studio, см. [LICENSE](LICENSE) и [NOTICE](NOTICE). Использовать, менять и распространять можно свободно, при условии сохранить упоминание автора.
+**Лицензия:** Apache 2.0, © 2026 Rimlin-UNC, см. [LICENSE](LICENSE) и [NOTICE](NOTICE). Использовать, менять и распространять можно свободно, при условии сохранить упоминание автора.
 
-Если AgeCMS вам пригодилась, поставьте ⭐: так проект увидят другие.
+Если Bot_aicms вам пригодилась, поставьте ⭐: так проект увидят другие.
 
 </div>

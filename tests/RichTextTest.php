@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Content, Pages, Queue, Revisions, RichText, SchemaValidator, ValidationException};
+use Bot_aicms\{Content, Pages, Queue, Revisions, RichText, SchemaValidator, ValidationException};
 
 final class RichTextTest extends TestCase
 {
@@ -171,7 +171,7 @@ final class RichTextTest extends TestCase
 
     public function testTemplatesPrintCleanHtml(): void
     {
-        $this->assertSame('<p>a</p>', ag_rich('<p onclick="x">a</p><script>b</script>'));
-        $this->assertSame('', ag_rich(null));
+        $this->assertSame('<p>a</p>', ba_rich('<p onclick="x">a</p><script>b</script>'));
+        $this->assertSame('', ba_rich(null));
     }
 }

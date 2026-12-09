@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Actor;
-use AgeCMS\Database;
+use Bot_aicms\Actor;
+use Bot_aicms\Database;
 use PDO;
 
 /**
@@ -105,7 +105,7 @@ SQL;
     public static function create(string $source, string $type, array $options, Actor $actor, string $platform = '', string $status = 'analyzing'): int
     {
         self::ensure();
-        $now = ag_now();
+        $now = ba_now();
         $exclusive = in_array($status, self::CAPTURING, true);
         return (int)Database::write(static function (PDO $pdo) use ($source, $type, $options, $actor, $platform, $now, $status, $exclusive): int {
             if ($exclusive) {
@@ -138,7 +138,7 @@ SQL;
     public static function transition(int $id, array $from, string $to, array $fields = []): bool
     {
         $set = ['status = ?', 'updated_at = ?'];
-        $values = [$to, ag_now()];
+        $values = [$to, ba_now()];
         foreach ($fields as $k => $v) {
             if (in_array($k, self::JSON, true)) {
                 $set[] = "{$k}_json = ?";
@@ -183,7 +183,7 @@ SQL;
             }
         }
         $set[] = 'updated_at = ?';
-        $values[] = ag_now();
+        $values[] = ba_now();
         $values[] = $id;
         Database::write(static fn(PDO $pdo) => $pdo->prepare('UPDATE mod_importer_jobs SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($values));
     }
@@ -307,7 +307,7 @@ SQL;
 
     public static function rememberMedia(string $url, string $path): void
     {
-        Database::write(static fn(PDO $pdo) => $pdo->prepare('INSERT OR REPLACE INTO mod_importer_media (url, path, created_at) VALUES (?, ?, ?)')->execute([$url, $path, ag_now()]));
+        Database::write(static fn(PDO $pdo) => $pdo->prepare('INSERT OR REPLACE INTO mod_importer_media (url, path, created_at) VALUES (?, ?, ?)')->execute([$url, $path, ba_now()]));
     }
 
     /** @param array<string,mixed> $row */

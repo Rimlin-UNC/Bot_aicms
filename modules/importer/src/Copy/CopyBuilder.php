@@ -1,20 +1,20 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Copy;
+namespace Bot_aicms\Modules\Importer\Copy;
 
-use AgeCMS\Modules\Importer\ImportException;
-use AgeCMS\Modules\Importer\Planner;
+use Bot_aicms\Modules\Importer\ImportException;
+use Bot_aicms\Modules\Importer\Planner;
 
 /**
- * Turns a page file of a capture package into the data of the system block "site_copy" (AgeCMS\CopyPage): the parts of the
+ * Turns a page file of a capture package into the data of the system block "site_copy" (Bot_aicms\CopyPage): the parts of the
  * document, addresses of files pointing at the folder of this copy, links to other pages of the old site pointing at their new
  * addresses, clean text and the visible text for search.
  */
 final class CopyBuilder
 {
     /** The address prefix the capture tool writes in front of every saved file. */
-    public const SENTINEL = '/__agecms_copy__/';
+    public const SENTINEL = '/__bot_aicms_copy__/';
 
     /**
      * The four parts of a page file made by the capture tool (it writes "<html ...><head>...</head><body ...>...</body></html>").
@@ -128,7 +128,7 @@ final class CopyBuilder
             throw new ImportException('Файл страницы пуст или не читается.');
         }
         $parts = self::split(self::clean($html));
-        $prefix = \AgeCMS\CopyPage::url($key);
+        $prefix = \Bot_aicms\CopyPage::url($key);
         foreach ($parts as $k => $v) {
             $v = str_replace(self::SENTINEL, $prefix, $v);
             $parts[$k] = in_array($k, ['head', 'body'], true) ? ($k === 'body' ? self::links($v, $links, $source) : $v) : $v;

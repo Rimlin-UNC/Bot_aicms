@@ -1,8 +1,8 @@
 <?php
 /** @var string $error */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\Auth;
+use Bot_aicms\Auth;
 
 $token = (string)($_GET['token'] ?? '');
 $valid = Auth::resetTokenValid($token);

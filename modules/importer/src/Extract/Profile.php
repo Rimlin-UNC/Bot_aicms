@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
-use AgeCMS\Modules\Importer\Html\Dom;
+use Bot_aicms\Modules\Importer\Html\Dom;
 
 /**
  * Where a CMS keeps the main content of a page, and what else to know about its markup: containers to try first,

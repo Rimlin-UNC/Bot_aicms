@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{AgeCMSException, ModuleAdmin, ModuleUpload, SkillRegistry};
+use Bot_aicms\{Bot_aicmsException, ModuleAdmin, ModuleUpload, SkillRegistry};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -102,8 +102,8 @@ final class ModuleUploadExportTest extends HttpCase
             $this->assertSame(400, $r['status'], $label . ': ' . substr($r['body'], 0, 200));
             $this->assertContains($message, $r['body'], $label);
         }
-        $this->assertSame(2 + (class_exists(ZipArchive::class) ? 2 : 0), count(glob(AGECMS_DATA . '/module_files/ad_exp/*') ?: []), 'refused files are not stored');
-        foreach (glob(AGECMS_UPLOADS . '/*') ?: [] as $public) {
+        $this->assertSame(2 + (class_exists(ZipArchive::class) ? 2 : 0), count(glob(BOT_AICMS_DATA . '/module_files/ad_exp/*') ?: []), 'refused files are not stored');
+        foreach (glob(BOT_AICMS_UPLOADS . '/*') ?: [] as $public) {
             $this->assertTrue(preg_match('~\.(xml|zip)$~', $public) !== 1, 'nothing in the public uploads: ' . $public);
         }
     }
@@ -134,8 +134,8 @@ final class ModuleUploadExportTest extends HttpCase
         $this->assertSame(204800, ModuleAdmin::parse('x', ['admin' => $page(['kinds' => ['zip'], 'max_kb' => 204800])])[0]['upload']['max_kb']);
         $this->assertSame(20000, ModuleAdmin::parse('x', ['admin' => $page(['kinds' => ['image', 'xml'], 'max_kb' => 20000])])[0]['upload']['max_kb']);
         $this->assertSame(2048, ModuleAdmin::parse('x', ['admin' => $page(['kinds' => ['csv']])])[0]['upload']['max_kb'], 'other pages keep their default');
-        $this->assertThrows(AgeCMSException::class, fn() => ModuleAdmin::parse('x', ['admin' => $page(['kinds' => ['xml'], 'max_kb' => ModuleUpload::EXPORT_MAX_KB + 1])]));
-        $this->assertThrows(AgeCMSException::class, fn() => ModuleAdmin::parse('x', ['admin' => $page(['kinds' => ['pdf'], 'max_kb' => 20000])]));
+        $this->assertThrows(Bot_aicmsException::class, fn() => ModuleAdmin::parse('x', ['admin' => $page(['kinds' => ['xml'], 'max_kb' => ModuleUpload::EXPORT_MAX_KB + 1])]));
+        $this->assertThrows(Bot_aicmsException::class, fn() => ModuleAdmin::parse('x', ['admin' => $page(['kinds' => ['pdf'], 'max_kb' => 20000])]));
     }
 
     public function testAnExportFileNeverGoesToTheMediaLibrary(): void
@@ -144,11 +144,11 @@ final class ModuleUploadExportTest extends HttpCase
         $tmp = TEST_TMP . '/export.xml';
         file_put_contents($tmp, self::WXR);
         $upload = new ModuleUpload('ad_x', 'export.xml', 'xml', 'application/xml', strlen(self::WXR), $tmp);
-        $this->assertThrows(AgeCMSException::class, fn() => $upload->toMedia(), 'Only an image');
+        $this->assertThrows(Bot_aicmsException::class, fn() => $upload->toMedia(), 'Only an image');
         $this->assertSame(null, ModuleUpload::stored('ad_x', str_repeat('a', 24) . '.php'));
         $name = $upload->store();
         $this->assertTrue(preg_match('/^[a-f0-9]{24}\.xml$/', $name) === 1, $name);
-        $this->assertSame(AGECMS_DATA . '/module_files/ad_x/' . $name, ModuleUpload::stored('ad_x', $name));
+        $this->assertSame(BOT_AICMS_DATA . '/module_files/ad_x/' . $name, ModuleUpload::stored('ad_x', $name));
         $this->assertSame('600', substr(sprintf('%o', fileperms((string)ModuleUpload::stored('ad_x', $name))), -3));
     }
 }

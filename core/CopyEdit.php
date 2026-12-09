@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Editing the text of a copied page (CopyPage) on the page itself. The body of a copy is foreign markup stored as it is, so the
  * edit never goes through a block editor: the markup is scanned, the elements a person can change are numbered, and a change is
  * written back into the exact place of the stored markup.
  *
- *  - mark() puts data-ag-e="N" on the elements that can be edited: headings, paragraphs, list items, links, buttons, table cells,
+ *  - mark() puts data-ba-e="N" on the elements that can be edited: headings, paragraphs, list items, links, buttons, table cells,
  *    inline text (span, b, i...) that have text of their own, links (their address) and pictures (their file).
  *  - apply() takes the changes of the page in the form {n, from, to, href, src, alt}. "from" is what the person saw: it is compared with
  *    what the markup holds, so a page changed by its own scripts or by another editor is refused, not corrupted. "to" are the new
@@ -148,7 +148,7 @@ final class CopyEdit
         }
     }
 
-    /** The markup with data-ag-e="N" on every element a person can edit. */
+    /** The markup with data-ba-e="N" on every element a person can edit. */
     public static function mark(string $html): string
     {
         $els = array_reverse(array_filter(self::scan($html)['els'], static fn(array $e): bool => $e['n'] > 0));
@@ -157,7 +157,7 @@ final class CopyEdit
             if ($at > 0 && $html[$at - 1] === '/') {
                 $at--;
             }
-            $html = substr($html, 0, $at) . ' data-ag-e="' . $el['n'] . '"' . substr($html, $at);
+            $html = substr($html, 0, $at) . ' data-ba-e="' . $el['n'] . '"' . substr($html, $at);
         }
         return $html;
     }

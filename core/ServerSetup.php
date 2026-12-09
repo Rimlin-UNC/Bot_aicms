@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Installs missing PHP extensions from the admin, where the server lets PHP do it: the web user is root or has
@@ -40,17 +40,17 @@ final class ServerSetup
 
     private static function root(): string
     {
-        return defined('AGECMS_ROOT') ? (string)AGECMS_ROOT : dirname(__DIR__);
+        return defined('BOT_AICMS_ROOT') ? (string)BOT_AICMS_ROOT : dirname(__DIR__);
     }
 
     public static function captureLog(): string
     {
-        return AGECMS_DATA . '/logs/install-capture.log';
+        return BOT_AICMS_DATA . '/logs/install-capture.log';
     }
 
     public static function captureStatusFile(): string
     {
-        return AGECMS_DATA . '/logs/install-capture.status';
+        return BOT_AICMS_DATA . '/logs/install-capture.status';
     }
 
     /**
@@ -186,7 +186,7 @@ final class ServerSetup
         $php = array_values(array_filter($missing, static fn(array $c): bool => isset(self::PACKAGES[$c['label']])));
         $phpNames = implode(', ', array_column($php, 'label'));
         $capture = array_values(array_filter($missing, static fn(array $c): bool => self::isCapture($c['label'])));
-        $lines = ["Не хватает для AgeCMS: {$names}.", ''];
+        $lines = ["Не хватает для Bot_aicms: {$names}.", ''];
         if ($php !== []) {
             foreach ([['apt', 'Debian/Ubuntu'], ['dnf', 'RHEL/Remi'], ['apk', 'Alpine']] as [$manager, $title]) {
                 $cmd = self::command(array_column($php, 'label'), $manager, false, $v);
@@ -202,7 +202,7 @@ final class ServerSetup
         if ($capture !== []) {
             $lines[] = 'Node.js и Chrome (режим «Точная копия» импорта по адресу сайта), Debian/Ubuntu: ' . 'sudo bash ' . self::root() . '/bin/install-capture.sh --dir=' . self::root() . ' (несколько минут, около 1 ГБ на диске; ставит Node.js из NodeSource, Google Chrome или Chromium, шрифты, зависимости tools/capture и сам записывает пути в настройки сайта)';
             $lines[] = 'Другая система: Node.js 20+ и Chrome или Chromium поставить самим, затем в каталоге сайта php bin/config.php set capture.node /usr/bin/node и php bin/config.php set capture.chrome /usr/bin/google-chrome-stable. Нужны также шрифты с кириллицей и эмодзи, а PHP-FPM должен уметь запускать программы (proc_open не в disable_functions).';
-            $lines[] = 'Без них сайт работает: импорт по адресу делает обычные страницы AgeCMS, а пакет «Точной копии» можно сделать на другом компьютере и загрузить файлом.';
+            $lines[] = 'Без них сайт работает: импорт по адресу делает обычные страницы Bot_aicms, а пакет «Точной копии» можно сделать на другом компьютере и загрузить файлом.';
             $lines[] = '';
         }
         if ($php !== []) {

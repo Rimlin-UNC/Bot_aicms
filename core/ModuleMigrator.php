@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 use Throwable;
@@ -33,7 +33,7 @@ final class ModuleMigrator
 
         $failed = Database::row('SELECT manifest_sha, reason FROM module_state WHERE module = ?', [$module]);
         if ($failed !== null && $failed['manifest_sha'] === $manifestHash) {
-            throw new AgeCMSException('migration failed earlier: ' . $failed['reason']);
+            throw new Bot_aicmsException('migration failed earlier: ' . $failed['reason']);
         }
 
         try {
@@ -41,9 +41,9 @@ final class ModuleMigrator
         } catch (Throwable $e) {
             $reason = mb_substr($e->getMessage(), 0, 500);
             Database::write(static fn(PDO $pdo) => $pdo->prepare('INSERT OR REPLACE INTO module_state (module, manifest_sha, reason, failed_at) VALUES (?, ?, ?, ?)')
-                ->execute([$module, $manifestHash, $reason, ag_now()]));
+                ->execute([$module, $manifestHash, $reason, ba_now()]));
             Logger::log('error', 'module.migration_failed', ['module' => $module, 'error' => $reason]);
-            throw new AgeCMSException('migration failed: ' . $reason);
+            throw new Bot_aicmsException('migration failed: ' . $reason);
         }
         if ($applied > 0) {
             Logger::log('info', 'module.migrated', ['module' => $module, 'files' => $applied]);
@@ -87,7 +87,7 @@ final class ModuleMigrator
             $hash = hash_file('sha256', $dir . '/' . $file);
             if (isset($done[$file])) {
                 if ($done[$file] !== $hash) {
-                    throw new AgeCMSException("applied migration {$file} was changed afterwards");
+                    throw new Bot_aicmsException("applied migration {$file} was changed afterwards");
                 }
                 continue;
             }
@@ -106,24 +106,24 @@ final class ModuleMigrator
                     $pdo->exec($sql);
                 }
             } catch (Throwable $e) {
-                throw new AgeCMSException("{$file}: " . $e->getMessage());
+                throw new Bot_aicmsException("{$file}: " . $e->getMessage());
             }
         }
         $after = self::objects($pdo);
         foreach ($before as $key => $sql) {
             if (($after[$key] ?? null) !== $sql && !str_starts_with(explode(':', $key, 2)[1], $prefix)) {
-                throw new AgeCMSException("the migration changed the core object {$key}");
+                throw new Bot_aicmsException("the migration changed the core object {$key}");
             }
         }
         foreach ($after as $key => $sql) {
             if (!isset($before[$key]) && !str_starts_with(explode(':', $key, 2)[1], $prefix)) {
-                throw new AgeCMSException("the migration created {$key}: names must start with {$prefix}");
+                throw new Bot_aicmsException("the migration created {$key}: names must start with {$prefix}");
             }
         }
 
         $insert = $pdo->prepare('INSERT INTO module_migrations (module, file, sha256, applied_at) VALUES (?, ?, ?, ?)');
         foreach ($pending as $file => $item) {
-            $insert->execute([$module, $file, $item['hash'], ag_now()]);
+            $insert->execute([$module, $file, $item['hash'], ba_now()]);
         }
         Audit::record(Audit::MODULES, "Миграции модуля {$module}: применено " . count($pending) . ' (' . implode(', ', array_keys($pending)) . ')', 'system:миграции модулей');
         return count($pending);
@@ -159,7 +159,7 @@ final class ModuleMigrator
             } elseif ($c === '/' && $next === '*') {
                 $end = strpos($sql, '*/', $i + 2);
                 if ($end === false) {
-                    throw new AgeCMSException('unterminated comment');
+                    throw new Bot_aicmsException('unterminated comment');
                 }
                 $i = $end + 1;
                 $current .= ' ';
@@ -177,7 +177,7 @@ final class ModuleMigrator
                     }
                 }
                 if ($i >= $length) {
-                    throw new AgeCMSException('unterminated quote');
+                    throw new Bot_aicmsException('unterminated quote');
                 }
             } elseif ($c === ';') {
                 if (trim($current) !== '') {
@@ -219,12 +219,12 @@ final class ModuleMigrator
                 // Each identifier takes four capture groups (one per quoting style); a rule with two names checks both.
                 for ($n = 0; $n < $names; $n++) {
                     if (!$own($m, 1 + $n * 4)) {
-                        throw new AgeCMSException('statement touches a table that is not the module\'s own (names start with ' . $prefix . '): ' . mb_substr($statement, 0, 80));
+                        throw new Bot_aicmsException('statement touches a table that is not the module\'s own (names start with ' . $prefix . '): ' . mb_substr($statement, 0, 80));
                     }
                 }
                 return;
             }
         }
-        throw new AgeCMSException('statement is not allowed in a module migration: ' . mb_substr($statement, 0, 80));
+        throw new Bot_aicmsException('statement is not allowed in a module migration: ' . mb_substr($statement, 0, 80));
     }
 }

@@ -3,9 +3,9 @@
  * @var string $csrf
  * @var bool $canWrite
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Pages, SchemaValidator};
+use Bot_aicms\{Pages, SchemaValidator};
 
 $pages = Pages::listing();
 ?>

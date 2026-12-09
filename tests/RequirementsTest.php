@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\Installer;
+use Bot_aicms\Installer;
 
 final class RequirementsTest extends TestCase
 {

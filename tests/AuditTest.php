@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Api, Audit, Auth, CircuitBreaker, Database, Revisions};
+use Bot_aicms\{Actor, Api, Audit, Auth, CircuitBreaker, Database, Revisions};
 
 final class AuditTest extends TestCase
 {
@@ -74,13 +74,13 @@ final class AuditTest extends TestCase
     public function testCoreUpdateDoneByAnOlderCoreIsAddedLater(): void
     {
         $this->freshSite();
-        file_put_contents(AGECMS_DATA . '/update-last.json', json_encode(['ok' => true, 'from' => '1.1.1', 'to' => '1.2.0', 'by' => 'lerk', 'error' => '', 'at' => 1793000000]));
+        file_put_contents(BOT_AICMS_DATA . '/update-last.json', json_encode(['ok' => true, 'from' => '1.1.1', 'to' => '1.2.0', 'by' => 'admin', 'error' => '', 'at' => 1793000000]));
         Audit::catchUp();
         Audit::catchUp();
         $rows = $this->entries(Audit::CORE);
         $this->assertSame(1, count($rows), 'once only');
         $this->assertContains('1.1.1 -> 1.2.0', $rows[0]['action_desc']);
-        $this->assertSame('lerk', $rows[0]['actor_name']);
+        $this->assertSame('admin', $rows[0]['actor_name']);
     }
 
     public function testManyEntriesDoNotTripTheCircuitBreakerAndTheChainHolds(): void

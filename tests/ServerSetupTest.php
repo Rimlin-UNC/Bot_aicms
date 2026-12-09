@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Installer, ServerSetup};
+use Bot_aicms\{Installer, ServerSetup};
 
 final class ServerSetupTest extends TestCase
 {

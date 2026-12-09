@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\Modules\Importer\Importer;
-use AgeCMS\Modules\Importer\Extract\Gutenberg;
-use AgeCMS\Modules\Importer\Net\ArrayFetcher;
+use Bot_aicms\Modules\Importer\Importer;
+use Bot_aicms\Modules\Importer\Extract\Gutenberg;
+use Bot_aicms\Modules\Importer\Net\ArrayFetcher;
 
 require_once dirname(__DIR__) . '/src/autoload.php';
 
