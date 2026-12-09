@@ -12,8 +12,8 @@ if (preg_match('~^/admin/(index|api|mcp|install|upload)\.php$~', $path) === 1) {
     require $root . $path;
     return true;
 }
-// Uploads live outside the repository when AGECMS_UPLOADS_DIR is set (tests, the dev instance).
-$uploads = getenv('AGECMS_UPLOADS_DIR');
+// Uploads live outside the repository when BOT_AICMS_UPLOADS_DIR is set (tests, the dev instance).
+$uploads = getenv('BOT_AICMS_UPLOADS_DIR');
 if ($uploads !== false && $uploads !== '' && preg_match('~^/assets/uploads/((?:r/|m/[a-z0-9_]+/)?[a-f0-9]{20}(?:-\d+)?\.(webp|avif))$~', $path, $m) === 1 && is_file($uploads . '/' . $m[1])) {
     header('Content-Type: image/' . $m[2]);
     readfile($uploads . '/' . $m[1]);

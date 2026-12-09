@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
 /**
  * A source of pages in the neutral format. Work goes in steps so that a shared hosting request (30 seconds) or a

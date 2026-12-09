@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
-use AgeCMS\Modules\Importer\Html\Dom;
-use AgeCMS\Modules\Importer\Html\ElementParser;
-use AgeCMS\Modules\Importer\Html\Sanitizer;
-use AgeCMS\Modules\Importer\Neutral;
-use AgeCMS\Modules\Importer\Url;
+use Bot_aicms\Modules\Importer\Html\Dom;
+use Bot_aicms\Modules\Importer\Html\ElementParser;
+use Bot_aicms\Modules\Importer\Html\Sanitizer;
+use Bot_aicms\Modules\Importer\Neutral;
+use Bot_aicms\Modules\Importer\Url;
 use DOMElement;
 
 /**

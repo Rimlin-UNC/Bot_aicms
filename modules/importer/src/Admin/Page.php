@@ -1,28 +1,28 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Admin;
+namespace Bot_aicms\Modules\Importer\Admin;
 
-use AgeCMS\Actor;
-use AgeCMS\AgeCMSException;
-use AgeCMS\ModuleRequest;
-use AgeCMS\ModuleResponse;
-use AgeCMS\ModuleUpload;
-use AgeCMS\NotFoundException;
-use AgeCMS\Modules\Importer\Compat;
-use AgeCMS\Modules\Importer\Copy\CaptureFlow;
-use AgeCMS\Modules\Importer\Copy\CaptureJob;
-use AgeCMS\Modules\Importer\Copy\CaptureRunner;
-use AgeCMS\Modules\Importer\Detect\Detector;
-use AgeCMS\Modules\Importer\Jobs;
-use AgeCMS\Modules\Importer\Module;
-use AgeCMS\Modules\Importer\Report;
-use AgeCMS\Modules\Importer\Runner;
+use Bot_aicms\Actor;
+use Bot_aicms\Bot_aicmsException;
+use Bot_aicms\ModuleRequest;
+use Bot_aicms\ModuleResponse;
+use Bot_aicms\ModuleUpload;
+use Bot_aicms\NotFoundException;
+use Bot_aicms\Modules\Importer\Compat;
+use Bot_aicms\Modules\Importer\Copy\CaptureFlow;
+use Bot_aicms\Modules\Importer\Copy\CaptureJob;
+use Bot_aicms\Modules\Importer\Copy\CaptureRunner;
+use Bot_aicms\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\Jobs;
+use Bot_aicms\Modules\Importer\Module;
+use Bot_aicms\Modules\Importer\Report;
+use Bot_aicms\Modules\Importer\Runner;
 
 /**
  * «Импорт сайта» in the admin: the form (site address, an uploaded export file or a file from the data/import folder), the
  * list of jobs, the preview with checkboxes, the progress, the report and the rollback. Admin pages of modules cannot bring
- * their own scripts: the progress uses data-ag-step of the core's admin.js (POST with the CSRF token, each request does one
+ * their own scripts: the progress uses data-ba-step of the core's admin.js (POST with the CSRF token, each request does one
  * more step and returns the new progress fragment). Without JavaScript the page refreshes itself and every refresh does a step.
  */
 final class Page
@@ -59,14 +59,14 @@ final class Page
     private static function missing(int $id): ModuleResponse
     {
         $text = $id > 0 ? 'Задания импорта № ' . $id . ' нет: его удалили или адрес набран неверно.' : 'Задание импорта не выбрано.';
-        return ModuleResponse::html('Задание импорта', '<div class="notice warn">' . ag_e($text) . '</div><p><a href="' . self::BASE . '/">Все задания и новый импорт</a></p>');
+        return ModuleResponse::html('Задание импорта', '<div class="notice warn">' . ba_e($text) . '</div><p><a href="' . self::BASE . '/">Все задания и новый импорт</a></p>');
     }
 
     // ---- start ---------------------------------------------------------------------------------------------------
 
     private static function index(string $error = '', array $old = [], string $notice = ''): ModuleResponse
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $caps = Compat::capabilities();
         $body = $error !== '' ? '<div class="notice error">' . $e($error) . '</div>' : '';
         $body .= $notice !== '' ? '<div class="notice ok">' . $e($notice) . '</div>' : '';
@@ -92,13 +92,13 @@ final class Page
             $coreGaps[] = 'форматированный текст';
         }
         if ($coreGaps !== []) {
-            $body .= '<div class="notice warn">Эта версия AgeCMS не умеет: ' . $e(implode(', ', $coreGaps)) . '. Импорт работает, но без этого. Обновите ядро в разделе «Система».</div>';
+            $body .= '<div class="notice warn">Эта версия Bot_aicms не умеет: ' . $e(implode(', ', $coreGaps)) . '. Импорт работает, но без этого. Обновите ядро в разделе «Система».</div>';
         }
         $files = self::inboxFiles();
         $max = self::uploadMax();
         // The form goes to /upload, the page that takes files (the core checks them); without a file it works the same as /.
         $action = $max > 0 ? self::BASE . '/upload' : self::BASE . '/';
-        $body .= '<section class="panel"><div class="panel-h"><h2>Перенести сайт</h2></div><form method="post" action="' . $action . '"' . ($max > 0 ? ' enctype="multipart/form-data"' : '') . ' class="panel-b">' . ag_admin_csrf_field()
+        $body .= '<section class="panel"><div class="panel-h"><h2>Перенести сайт</h2></div><form method="post" action="' . $action . '"' . ($max > 0 ? ' enctype="multipart/form-data"' : '') . ' class="panel-b">' . ba_admin_csrf_field()
             . '<p class="muted">Введите адрес и нажмите «Импорт»: сервер осмотрит сайт, покажет, сколько на нём страниц и сколько это займёт, и после вашего согласия перенесёт его. Старые адреса получат переход на новые, заголовки и описания для поисковиков переносятся в обоих режимах. Перенос можно отменить одной кнопкой.</p>'
             . '<fieldset class="f"><legend>Как переносить</legend>'
             . '<label class="chk"><input type="radio" name="mode" value="exact"' . (($old['mode'] ?? 'exact') !== 'blocks' ? ' checked' : '') . '> <span><b>Точная копия</b>: страница выглядит и работает как на старом сайте (и на компьютере, и на телефоне), но не собрана из блоков темы. Сервер открывает сайт в Chrome в фоновом режиме, это занимает несколько минут.' . ($capProblem === null ? '' : ' <span class="muted">Сейчас недоступно (см. ниже), можно загрузить готовый пакет захвата.</span>') . '</span></label>'
@@ -124,7 +124,7 @@ final class Page
             . '<label class="chk"><input type="checkbox" name="replace_home" value="1"' . (!empty($old['replace_home']) ? ' checked' : '') . '> Заменить главную страницу содержимым старой главной</label>'
             . '<label class="chk"><input type="checkbox" name="menus" value="1"' . (($old['menus'] ?? '1') !== '' ? ' checked' : '') . '> Заменить меню шапки и подвала меню старого сайта</label>'
             . '<p><button class="btn primary" type="submit">Импорт</button></p></form>'
-            . '<form method="post" action="' . self::BASE . '/" class="panel-b inline">' . ag_admin_csrf_field() . '<input type="hidden" name="action" value="selftest"><button class="btn sm ghost" type="submit">Проверить захват на сервере</button> <span class="muted">запускает Chrome и открывает пустую страницу</span></form></section>';
+            . '<form method="post" action="' . self::BASE . '/" class="panel-b inline">' . ba_admin_csrf_field() . '<input type="hidden" name="action" value="selftest"><button class="btn sm ghost" type="submit">Проверить захват на сервере</button> <span class="muted">запускает Chrome и открывает пустую страницу</span></form></section>';
 
         $jobs = Jobs::recent(20);
         if ($jobs !== []) {
@@ -175,7 +175,7 @@ final class Page
         $options = Module::options($args);
         try {
             $id = Runner::create($input, $options, $actor, $upload !== null ? $upload->name : ($input === $url ? null : $file), $input !== $url);
-        } catch (AgeCMSException $e) {
+        } catch (Bot_aicmsException $e) {
             return self::index($e->getMessage(), $b);
         } finally {
             if ($stored !== null) {
@@ -218,14 +218,14 @@ final class Page
             $job = (new Runner())->step($id, microtime(true) + $budget);
         }
         $r = Report::job($id);
-        $e = 'ag_e';
+        $e = 'ba_e';
         $body = '<p><a href="' . self::BASE . '/">Все задания</a></p>';
         $body .= self::summary($r, $job);
         if (in_array($job['status'], Jobs::ACTIVE, true)) {
             $next = self::BASE . '/job?id=' . $id . '&run=' . $job['token'];
             // With JavaScript: admin.js posts to the step address until the job is no longer active, then opens the report.
             // Without it: the page refreshes itself (the refresh with run= does a step).
-            $body .= '<div data-ag-step="' . $e(self::BASE . '/job?id=' . $id . '&action=step') . '" data-ag-step-interval="' . (in_array($job['status'], Jobs::CAPTURING, true) ? '1500' : '600') . '">' . self::live($id, $job, $r) . '</div>';
+            $body .= '<div data-ba-step="' . $e(self::BASE . '/job?id=' . $id . '&action=step') . '" data-ba-step-interval="' . (in_array($job['status'], Jobs::CAPTURING, true) ? '1500' : '600') . '">' . self::live($id, $job, $r) . '</div>';
             $body .= '<noscript><meta http-equiv="refresh" content="1;url=' . $e($next) . '"></noscript>';
             $body .= in_array($job['status'], Jobs::CAPTURING, true)
                 ? '<p class="muted">Захват идёт на сервере сам, страницу можно закрыть и вернуться позже: задание останется в списке. Если прогресс не двигается, <a href="' . $e($next) . '">обновить</a>.</p>'
@@ -250,22 +250,22 @@ final class Page
 
     /**
      * The part of the job page that changes while the job works: the progress (and the stop button of the analysis). Once
-     * the job is no longer active it carries data-ag-done with the job address: admin.js stops and opens the report.
+     * the job is no longer active it carries data-ba-done with the job address: admin.js stops and opens the report.
      *
      * @param array<string,mixed> $job @param array<string,mixed> $r
      */
     private static function live(int $id, array $job, array $r): string
     {
         if (!in_array($job['status'], Jobs::ACTIVE, true)) {
-            return '<section class="panel"><div class="panel-b"><p>' . ag_e(Runner::statusText((string)$job['status'])) . ': открываю отчёт.</p></div></section>'
-                . '<span data-ag-done="' . ag_e(self::BASE . '/job?id=' . $id) . '" hidden></span>';
+            return '<section class="panel"><div class="panel-b"><p>' . ba_e(Runner::statusText((string)$job['status'])) . ': открываю отчёт.</p></div></section>'
+                . '<span data-ba-done="' . ba_e(self::BASE . '/job?id=' . $id) . '" hidden></span>';
         }
         $html = self::progress($r, $job);
         if (in_array($job['status'], Jobs::CAPTURING, true)) {
-            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Остановить захват?" data-confirm-text="Chrome будет закрыт, то, что успело скачаться, удалится. На вашем сайте ничего не изменилось." data-confirm-ok="Остановить" data-danger>' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="cancel"><button class="btn sm" type="submit">Остановить захват</button></form>';
+            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Остановить захват?" data-confirm-text="Chrome будет закрыт, то, что успело скачаться, удалится. На вашем сайте ничего не изменилось." data-confirm-ok="Остановить" data-danger>' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="cancel"><button class="btn sm" type="submit">Остановить захват</button></form>';
         }
         if ($job['status'] === 'analyzing') {
-            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline">' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="stop"><button class="btn sm" type="submit">Остановить анализ</button></form>';
+            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline">' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="stop"><button class="btn sm" type="submit">Остановить анализ</button></form>';
         }
         return $html;
     }
@@ -275,7 +275,7 @@ final class Page
         $job = Jobs::get($id) ?? throw new NotFoundException('Задание не найдено');
         $action = (string)($request->body['action'] ?? $request->query['action'] ?? '');
         if ($action === 'step') {
-            // One portion of work for data-ag-step (admin.js); a short budget keeps the progress moving on the screen.
+            // One portion of work for data-ba-step (admin.js); a short budget keeps the progress moving on the screen.
             if (in_array($job['status'], Jobs::ACTIVE, true)) {
                 $limit = (int)ini_get('max_execution_time');
                 $budget = $limit > 0 ? max(3, min(8, $limit - 8)) : 8;
@@ -311,20 +311,20 @@ final class Page
                     break;
                 case 'delete':
                     if (!in_array($job['status'], ['ready', 'failed', 'rolled_back', 'scouted', 'cancelled'], true)) {
-                        throw new \AgeCMS\Modules\Importer\ImportException('Удалить можно задание, которое не применено или уже отменено.');
+                        throw new \Bot_aicms\Modules\Importer\ImportException('Удалить можно задание, которое не применено или уже отменено.');
                     }
                     $copyKey = (string)($job['result']['copy']['key'] ?? '');
                     Jobs::delete($id);
                     self::removeDir(Runner::dir($id));
-                    if ($copyKey !== '' && \AgeCMS\CopyPage::keyValid($copyKey) && !\AgeCMS\CopyPage::keyInUse($copyKey)) {
-                        \AgeCMS\CopyPage::removeFiles($copyKey);
+                    if ($copyKey !== '' && \Bot_aicms\CopyPage::keyValid($copyKey) && !\Bot_aicms\CopyPage::keyInUse($copyKey)) {
+                        \Bot_aicms\CopyPage::removeFiles($copyKey);
                     }
                     return ModuleResponse::redirect(self::BASE . '/');
                 default:
                     throw new NotFoundException('Неизвестное действие');
             }
-        } catch (\AgeCMS\Modules\Importer\ImportException $e) {
-            return ModuleResponse::html('Импорт', '<div class="notice error">' . ag_e($e->getMessage()) . '</div><p><a href="' . self::BASE . '/job?id=' . $id . '">Вернуться к заданию</a></p>', 422);
+        } catch (\Bot_aicms\Modules\Importer\ImportException $e) {
+            return ModuleResponse::html('Импорт', '<div class="notice error">' . ba_e($e->getMessage()) . '</div><p><a href="' . self::BASE . '/job?id=' . $id . '">Вернуться к заданию</a></p>', 422);
         }
         return ModuleResponse::redirect(self::BASE . '/job?id=' . $id . (in_array($action, ['apply', 'rollback', 'capture'], true) ? '&run=' . (Jobs::get($id)['token'] ?? '') : ''));
     }
@@ -332,7 +332,7 @@ final class Page
     /** @param array<string,mixed> $r @param array<string,mixed> $job */
     private static function summary(array $r, array $job): string
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $p = $r['platform'];
         $shown = (string)($job['result']['captured_from'] ?? '') !== '' ? (string)$job['result']['captured_from'] : Runner::sourceLabel($job);
         $html = '<section class="panel"><div class="panel-h"><h2 class="imp-cur">' . $e($shown) . '</h2>' . self::statusTag((string)$job['status']) . '</div><div class="panel-b">';
@@ -410,7 +410,7 @@ final class Page
     /** The live panel of a running capture: phase, pages, volume, time, the page being opened. @param array<string,mixed> $job */
     private static function captureProgress(array $job): string
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $c = (array)($job['result']['capture'] ?? []);
         $scout = $job['status'] === 'scouting';
         $phase = self::PHASES[(string)($c['phase'] ?? 'start')] ?? (string)($c['message'] ?? '');
@@ -442,7 +442,7 @@ final class Page
     /** What a capture brought, as stats; also for a failed one (what it managed to do). @param array<string,mixed> $job */
     private static function captureNumbers(array $job, bool $line = false): string
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $c = (array)($job['result']['capture'] ?? []);
         if ($c === [] || ((int)($c['pages'] ?? 0) === 0 && (int)($c['files'] ?? 0) === 0)) {
             return '';
@@ -458,7 +458,7 @@ final class Page
     /** The owner has seen the site: what is there and a button to start. @param array<string,mixed> $job */
     private static function scouted(array $job): string
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $id = (int)$job['id'];
         $s = (array)($job['result']['scout'] ?? []);
         $lim = CaptureJob::limits($job['options']);
@@ -479,11 +479,11 @@ final class Page
             $html .= '<p class="muted">Страниц на сайте больше предела: перенесутся первые ' . $lim['pages'] . '. Предел можно поменять ниже или в настройках модуля.</p>';
         }
         $html .= '<p class="muted">Захват откроет страницы в Chrome на этом сервере: сайт-источник читается только запросами GET и с паузами. Предел объёма ' . $lim['mb'] . ' МБ, времени ' . $lim['minutes'] . ' мин: при превышении захват остановится. Ваш сайт до конца захвата не меняется.</p>';
-        $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="panel-b">' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="capture">'
+        $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="panel-b">' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="capture">'
             . '<label class="f"><span>Сколько страниц брать</span><input class="in" type="number" name="limit" min="1" max="2000" value="' . $planned . '"></label>'
             . '<label class="chk"><input type="checkbox" name="auto_apply" value="1" checked> Когда захват закончится, сразу перенести страницы на сайт (отчёт и кнопка «Отменить импорт» останутся)</label>'
             . '<p><button class="btn primary" type="submit">Начать перенос</button></p></form></div></section>';
-        $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
+        $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
         return $html;
     }
 
@@ -493,17 +493,17 @@ final class Page
         $id = (int)$job['id'];
         $html = '';
         if ($job['source_type'] === 'url') {
-            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline">' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="capture"><input type="hidden" name="auto_apply" value="1"><button class="btn primary" type="submit">Повторить захват</button></form> ';
+            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline">' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="capture"><input type="hidden" name="auto_apply" value="1"><button class="btn primary" type="submit">Повторить захват</button></form> ';
         }
-        return $html . '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
+        return $html . '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
     }
 
     /** @param array<string,mixed> $r */
     private static function preview(array $r, int $id): string
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $html = '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" data-confirm="Перенести выбранные страницы?" data-confirm-text="Страницы появятся на сайте сразу. Импорт можно отменить кнопкой «Отменить импорт»." data-confirm-ok="Импортировать">'
-            . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="apply">';
+            . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="apply">';
         $html .= '<section class="panel"><div class="panel-h"><h2>Что будет перенесено</h2><span class="muted">снимите галочку, чтобы не переносить страницу</span></div><div class="tbl-scroll"><table class="tbl imp-tbl"><thead><tr><th></th><th>Было</th><th>Станет</th><th>Страница</th><th>' . (($r['mode'] ?? '') === 'exact' ? 'Копия' : 'Блоки') . '</th><th class="imp-loss">Потери</th></tr></thead><tbody>';
         $rows = $r['pages'];
         usort($rows, static fn(array $a, array $b): int => [$a['slug'] === 'index' ? 0 : 1, $a['slug']] <=> [$b['slug'] === 'index' ? 0 : 1, $b['slug']]);
@@ -519,7 +519,7 @@ final class Page
             $blocks = '';
             if ($row['blocks'] !== []) {
                 $blocks = '<details><summary>' . count($row['blocks']) . ' ' . self::plural(count($row['blocks']), 'блок', 'блока', 'блоков') . '</summary><small>'
-                    . implode('<br>', array_map(static fn(array $b): string => ag_e($b['type'] . ($b['summary'] !== '' ? ': ' . $b['summary'] : '')), $row['blocks'])) . '</small></details>';
+                    . implode('<br>', array_map(static fn(array $b): string => ba_e($b['type'] . ($b['summary'] !== '' ? ': ' . $b['summary'] : '')), $row['blocks'])) . '</small></details>';
             }
             if (is_array($row['copy'] ?? null)) {
                 $c = $row['copy'];
@@ -530,26 +530,26 @@ final class Page
                     . ($c['phone'] ? '<br><small class="muted">отдельная версия для телефона</small>' : '');
             }
             $losses = $row['losses'] === [] ? '<span class="muted">нет</span>' : '<details><summary>' . count($row['losses']) . '</summary><small>'
-                . implode('<br>', array_map(static fn(array $l): string => ag_e($l['what'] . ': ' . $l['why']), $row['losses'])) . '</small></details>';
+                . implode('<br>', array_map(static fn(array $l): string => ba_e($l['what'] . ': ' . $l['why']), $row['losses'])) . '</small></details>';
             $html .= '<tr><td>' . $box . '</td><td class="mono imp-old">' . ($row['new'] ? '<span class="muted">новый раздел</span>' : $e(mb_substr($row['old_path'], 0, 70))) . '</td><td class="imp-old">' . $new . $note . '</td><td class="imp-title">' . $e(mb_substr($row['title'], 0, 80))
                 . ($row['kind'] === 'post' ? '<br><small class="muted">запись' . ($row['published_at'] !== '' ? ' от ' . $e($row['published_at']) : '') . '</small>' : '') . '</td><td>' . $blocks . '</td><td class="imp-loss">' . $losses . '</td></tr>';
         }
         $html .= '</tbody></table></div></section>';
         $html .= self::menusAndRedirects($r);
         $html .= '<p class="actions-row"><button class="btn primary" type="submit">Импортировать</button></p></form>';
-        $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
+        $html .= '<form method="post" action="' . self::BASE . '/job?id=' . $id . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
         return $html;
     }
 
     /** @param array<string,mixed> $r */
     private static function menusAndRedirects(array $r): string
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $html = '';
         foreach (['header' => 'Меню шапки', 'footer' => 'Меню подвала'] as $name => $label) {
             $items = (array)($r['menus'][$name] ?? []);
             if ($items !== []) {
-                $html .= '<p><b>' . $label . ':</b> ' . implode(', ', array_map(static fn(array $i): string => ag_e($i['title']) . ' <span class="muted mono">' . ag_e($i['url']) . '</span>', $items)) . '</p>';
+                $html .= '<p><b>' . $label . ':</b> ' . implode(', ', array_map(static fn(array $i): string => ba_e($i['title']) . ' <span class="muted mono">' . ba_e($i['url']) . '</span>', $items)) . '</p>';
             }
         }
         if ($r['redirects'] !== []) {
@@ -565,7 +565,7 @@ final class Page
     /** @param array<string,mixed> $r @param array<string,mixed> $job */
     private static function result(array $r, array $job): string
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $c = $r['counts'];
         $res = $r['result'];
         $html = '<section class="panel"><div class="panel-h"><h2>Отчёт</h2></div><div class="panel-b">';
@@ -584,7 +584,7 @@ final class Page
                 $html .= '<p class="muted">' . $e($res['redirects']['note']) . '</p>';
             }
             if (($res['redirects']['refused'] ?? []) !== []) {
-                $html .= '<details><summary>Не принятые переходы</summary><small>' . implode('<br>', array_map(static fn(array $x): string => ag_e($x['from'] . ' -> ' . $x['to'] . ': ' . Compat::redirectWhy((string)$x['why'])), array_slice($res['redirects']['refused'], 0, 300))) . '</small></details>';
+                $html .= '<details><summary>Не принятые переходы</summary><small>' . implode('<br>', array_map(static fn(array $x): string => ba_e($x['from'] . ' -> ' . $x['to'] . ': ' . Compat::redirectWhy((string)$x['why'])), array_slice($res['redirects']['refused'], 0, 300))) . '</small></details>';
             }
         }
         foreach ((array)($res['menus'] ?? []) as $name => $m) {
@@ -610,16 +610,16 @@ final class Page
             };
             $edit = $row['status'] === 'done' && is_array($row['copy'] ?? null) ? ' <a class="muted" href="' . self::BASE . '/copy?slug=' . rawurlencode((string)$row['slug']) . '">править код</a>' : '';
             $link = $row['status'] === 'done' ? '<a class="mono" href="/' . $e($row['slug'] === 'index' ? '' : $row['slug']) . '" target="_blank" rel="noopener">/' . $e($row['slug'] === 'index' ? '' : $row['slug']) . '</a>' . $edit : '<span class="mono">/' . $e($row['slug'] === 'index' ? '' : $row['slug']) . '</span>';
-            $losses = $row['losses'] === [] ? '<span class="muted">нет</span>' : '<details><summary>' . count($row['losses']) . '</summary><small>' . implode('<br>', array_map(static fn(array $l): string => ag_e($l['what'] . ': ' . $l['why']), $row['losses'])) . '</small></details>';
+            $losses = $row['losses'] === [] ? '<span class="muted">нет</span>' : '<details><summary>' . count($row['losses']) . '</summary><small>' . implode('<br>', array_map(static fn(array $l): string => ba_e($l['what'] . ': ' . $l['why']), $row['losses'])) . '</small></details>';
             $html .= '<tr><td class="mono imp-old">' . ($row['new'] ? '<span class="muted">новый раздел</span>' : $e(mb_substr($row['old_path'], 0, 70))) . '</td><td class="imp-old">' . $link . '</td><td>' . $state . '</td><td class="imp-loss">' . $losses . '</td></tr>';
         }
         $html .= '</tbody></table></div></section>';
         if (in_array($job['status'], ['done', 'failed'], true) && $c['done'] > 0) {
             $html .= '<form method="post" action="' . self::BASE . '/job?id=' . (int)$job['id'] . '" data-confirm="Отменить импорт?" data-confirm-text="Созданные импортом страницы уйдут в корзину (кроме изменённых после импорта), переходы со старых адресов удалятся, меню вернётся прежнее. Удаляются только страницы этого импорта, остальной сайт не затрагивается." data-confirm-ok="Отменить импорт" data-danger>'
-                . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="rollback"><button class="btn danger" type="submit">Отменить импорт</button></form>';
+                . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="rollback"><button class="btn danger" type="submit">Отменить импорт</button></form>';
         }
         if (in_array($job['status'], ['failed', 'rolled_back'], true)) {
-            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . (int)$job['id'] . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ag_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
+            $html .= '<form method="post" action="' . self::BASE . '/job?id=' . (int)$job['id'] . '" class="inline" data-confirm="Удалить задание?" data-confirm-ok="Удалить">' . ba_admin_csrf_field() . '<input type="hidden" name="id" value="' . (int)($job['id'] ?? $id) . '"><input type="hidden" name="action" value="delete"><button class="btn sm ghost" type="submit">Удалить задание</button></form>';
         }
         return $html;
     }
@@ -632,7 +632,7 @@ final class Page
             'analyzing', 'applying', 'rolling_back', 'scouting', 'capturing', 'scouted', 'cancelled' => 'warn',
             default => 'plain',
         };
-        return '<span class="tag ' . $kind . '">' . ag_e(Runner::statusText($status)) . '</span>';
+        return '<span class="tag ' . $kind . '">' . ba_e(Runner::statusText($status)) . '</span>';
     }
 
     private static function mb(int $bytes): string

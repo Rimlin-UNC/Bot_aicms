@@ -15,7 +15,7 @@ export async function selfTest({ chrome = null, sandbox = 'auto' } = {}) {
     proxy = await startGuardProxy({});
     const chromePath = findChrome(typeof chrome === 'string' ? chrome : null);
     browser = await launch({
-      chromePath, explicit: typeof chrome === 'string' || !!process.env.AGECMS_CHROME, headless: true, sandbox,
+      chromePath, explicit: typeof chrome === 'string' || !!process.env.BOT_AICMS_CHROME, headless: true, sandbox,
       proxy: { server: proxy.server, username: proxy.user, password: proxy.pass },
     });
     const ctx = await browser.newContext({ acceptDownloads: false });
@@ -32,7 +32,7 @@ export async function selfTest({ chrome = null, sandbox = 'auto' } = {}) {
       blocked = !resp || resp.status() === 403 || resp.status() === 407;
     } catch { blocked = true; }
     if (!blocked || hits > 0) throw new Error('защита адресов не остановила запрос к этому компьютеру: захват небезопасен, запускать его нельзя');
-    const info = browser.agInfo;
+    const info = browser.baInfo;
     process.stderr.write(`Chrome ${browser.version()}, запуск: ${info.via}, песочница: ${info.sandbox ? 'включена' : 'выключена'}\n`);
     for (const w of info.warnings) process.stderr.write('Предупреждение: ' + w + '\n');
     process.stdout.write('ok\n');

@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Admin;
+namespace Bot_aicms\Modules\Importer\Admin;
 
-use AgeCMS\Actor;
-use AgeCMS\AgeCMSException;
-use AgeCMS\Content;
-use AgeCMS\CopyPage;
-use AgeCMS\ModuleRequest;
-use AgeCMS\ModuleResponse;
-use AgeCMS\Pages;
-use AgeCMS\Theme;
-use AgeCMS\ValidationException;
-use AgeCMS\Modules\Importer\Copy\CopyBuilder;
+use Bot_aicms\Actor;
+use Bot_aicms\Bot_aicmsException;
+use Bot_aicms\Content;
+use Bot_aicms\CopyPage;
+use Bot_aicms\ModuleRequest;
+use Bot_aicms\ModuleResponse;
+use Bot_aicms\Pages;
+use Bot_aicms\Theme;
+use Bot_aicms\ValidationException;
+use Bot_aicms\Modules\Importer\Copy\CopyBuilder;
 
 /**
  * The editor of a page that is an exact copy (/admin/m/importer/copy?slug=...): title, description for search engines, the
@@ -29,15 +29,15 @@ final class CopyEditor
         $slug = (string)($request->body['slug'] ?? $request->query['slug'] ?? '');
         $doc = Pages::slugValid($slug) ? Pages::doc($slug) : null;
         if ($slug === '') {
-            return ModuleResponse::html('Копия страницы', '<p>' . ag_e('Правка кода открывается со страницы, перенесённой как точная копия: на странице редактирования есть ссылка «править код».') . '</p><p><a href="/admin/pages">Все страницы</a></p>');
+            return ModuleResponse::html('Копия страницы', '<p>' . ba_e('Правка кода открывается со страницы, перенесённой как точная копия: на странице редактирования есть ссылка «править код».') . '</p><p><a href="/admin/pages">Все страницы</a></p>');
         }
         if ($doc === null || !CopyPage::is($doc)) {
-            return ModuleResponse::html('Копия страницы', '<div class="notice warn">' . ag_e('Страницы «' . $slug . '» нет или она не является точной копией.') . '</div><p><a href="/admin/pages">Все страницы</a></p>', 404);
+            return ModuleResponse::html('Копия страницы', '<div class="notice warn">' . ba_e('Страницы «' . $slug . '» нет или она не является точной копией.') . '</div><p><a href="/admin/pages">Все страницы</a></p>', 404);
         }
         if ($request->method === 'POST') {
             try {
                 self::save($slug, $doc, $request->body, $actor);
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 return self::form($slug, $doc, $e->getMessage(), '', $request->body);
             }
             return self::form($slug, Pages::doc($slug) ?? $doc, '', 'Сохранено. Прежняя версия лежит в истории страницы.');
@@ -76,21 +76,21 @@ final class CopyEditor
     /** @param array<string,mixed> $doc @param array<string,mixed> $old values to show instead of the saved ones (after a refused save) */
     private static function form(string $slug, array $doc, string $error, string $ok, array $old = []): ModuleResponse
     {
-        $e = 'ag_e';
+        $e = 'ba_e';
         $d = CopyPage::data($doc);
         $v = static fn(string $k, string $fallback = ''): string => (string)($old[$k] ?? $fallback);
         $url = '/' . ($slug === 'index' ? '' : $slug);
         $body = ($error !== '' ? '<div class="notice error">' . $e($error) . '</div>' : '') . ($ok !== '' ? '<div class="notice ok">' . $e($ok) . '</div>' : '');
         $body .= '<p><a href="/admin/pages">Все страницы</a> · <a href="' . $e($url) . '" target="_blank" rel="noopener">Открыть на сайте</a> · <a href="/admin/history?slug=' . rawurlencode($slug) . '">История</a></p>';
         $body .= '<div class="notice warn"><div>Это точная копия страницы другого сайта. Её код (HTML, стили и скрипты) выполняется у посетителей как есть. Правьте код только если понимаете, что делаете: чужой скрипт может получить данные посетителя. Файлы копии лежат в <span class="mono">' . $e(CopyPage::url((string)($d['copy_key'] ?? ''))) . '</span>.</div></div>';
-        $body .= '<form method="post" action="' . self::BASE . '/copy?slug=' . rawurlencode($slug) . '" class="panel"><div class="panel-b">' . ag_admin_csrf_field() . '<input type="hidden" name="slug" value="' . $e($slug) . '">';
+        $body .= '<form method="post" action="' . self::BASE . '/copy?slug=' . rawurlencode($slug) . '" class="panel"><div class="panel-b">' . ba_admin_csrf_field() . '<input type="hidden" name="slug" value="' . $e($slug) . '">';
         $body .= '<label class="f"><span>Заголовок страницы</span><input class="in" type="text" name="title" maxlength="200" value="' . $e($v('title', (string)$doc['title'])) . '"></label>';
         $body .= '<label class="f"><span>Заголовок для поисковиков</span><input class="in" type="text" name="meta_title" maxlength="200" value="' . $e($v('meta_title', (string)($doc['meta_title'] ?? ''))) . '"></label>';
         $body .= '<label class="f"><span>Описание для поисковиков</span><textarea class="in" name="meta_description" rows="3" maxlength="500">' . $e($v('meta_description', (string)($doc['meta_description'] ?? ''))) . '</textarea></label>';
         $body .= '<label class="chk"><input type="checkbox" name="is_noindex" value="1"' . ((int)($old['is_noindex'] ?? $doc['is_noindex'] ?? 0) === 1 ? ' checked' : '') . '> Не показывать страницу в поисковиках (noindex)</label>';
         $evalOn = $old !== [] ? !empty($old['copy_eval']) : !empty($d['copy_eval']);
         $body .= '<label class="chk"><input type="checkbox" name="copy_eval" value="1"' . ($evalOn ? ' checked' : '') . '> Разрешить скриптам страницы eval() (нужно редким старым скриптам; снижает защиту этой страницы)</label>';
-        $area = static fn(string $name, string $label, string $value, int $rows): string => '<label class="f"><span>' . $label . '</span><textarea class="in mono" name="' . $name . '" rows="' . $rows . '" spellcheck="false" style="width:100%;font-size:12px;white-space:pre;overflow:auto">' . ag_e($value) . '</textarea></label>';
+        $area = static fn(string $name, string $label, string $value, int $rows): string => '<label class="f"><span>' . $label . '</span><textarea class="in mono" name="' . $name . '" rows="' . $rows . '" spellcheck="false" style="width:100%;font-size:12px;white-space:pre;overflow:auto">' . ba_e($value) . '</textarea></label>';
         $body .= $area('copy_head', 'Код в &lt;head&gt; (стили, скрипты, подключения)', $v('copy_head', (string)($d['copy_head'] ?? '')), 12);
         $body .= $area('copy_body', 'Код страницы (&lt;body&gt;)', $v('copy_body', (string)($d['copy_body'] ?? '')), 24);
         if ((string)($d['copy_m_body'] ?? '') !== '') {

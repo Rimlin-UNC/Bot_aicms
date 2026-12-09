@@ -4,9 +4,9 @@
  * @var string $csrf
  * @var bool $isAdmin
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\Auth;
+use Bot_aicms\Auth;
 
 // Two roles for people: an administrator and everyone else. The read-only role stays for agent tokens and old accounts.
 $roles = ['admin' => 'Администратор', 'editor' => 'Редактор'];

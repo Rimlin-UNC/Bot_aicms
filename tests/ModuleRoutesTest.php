@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Content, Database, ModuleResponse, ModuleSigner, ModuleSitemap, Security, SkillRegistry, ValidationException};
+use Bot_aicms\{Content, Database, ModuleResponse, ModuleSigner, ModuleSitemap, Security, SkillRegistry, ValidationException};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -23,7 +23,7 @@ final class ModuleRoutesTest extends HttpCase
 
     private function log(): string
     {
-        return (string)@file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        return (string)@file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
     }
 
     // 1. Only modules with a verified signature get addresses.
@@ -35,8 +35,8 @@ final class ModuleRoutesTest extends HttpCase
         ModuleFixture::make('rt_signed', ModuleFixture::routes('rt_signed'));
         ModuleFixture::make('rt_tampered', ModuleFixture::routes('rt_tampered'), $sql);
         ModuleFixture::make('rt_unsigned', ModuleFixture::routes('rt_unsigned'));
-        file_put_contents(AGECMS_MODULES . '/rt_tampered/Module.php', "<?php // changed after signing\n");
-        unlink(AGECMS_MODULES . '/rt_unsigned/manifest.json.sig');
+        file_put_contents(BOT_AICMS_MODULES . '/rt_tampered/Module.php', "<?php // changed after signing\n");
+        unlink(BOT_AICMS_MODULES . '/rt_unsigned/manifest.json.sig');
 
         $ok = $this->http('GET', '/rt_signed/hello?x=1');
         $this->assertSame(200, $ok['status']);
@@ -208,7 +208,7 @@ final class ModuleRoutesTest extends HttpCase
         $this->assertContains('rt_one_sid=abc123', $cookie, 'the module prefix is added');
         $this->assertContains('HttpOnly', $cookie);
         $this->assertContains('SameSite=Lax', $cookie);
-        $who = json_decode($this->http('GET', '/rt_one/whoami', null, ['Cookie' => 'rt_one_sid=abc123; agecms_admin=stolen; other_sid=zzz'])['body'], true);
+        $who = json_decode($this->http('GET', '/rt_one/whoami', null, ['Cookie' => 'rt_one_sid=abc123; bot_aicms_admin=stolen; other_sid=zzz'])['body'], true);
         $this->assertSame('abc123', $who['sid']);
         $this->assertSame(['sid'], $who['all'], 'the module sees its own cookies only, never the admin session');
         $this->assertContains('item 42', $this->http('GET', '/rt_one/item/42')['body'], 'placeholder values reach the module');
@@ -224,19 +224,19 @@ final class ModuleRoutesTest extends HttpCase
 
         $this->http('GET', '/');
         $page = $this->http('GET', '/rt_priv/hello');
-        $this->assertContains('<header class="site-header" data-ag-region="header">', $page['body'], 'drawn inside the theme');
+        $this->assertContains('<header class="site-header" data-ba-region="header">', $page['body'], 'drawn inside the theme');
         $this->assertContains('mod-hello', $page['body']);
         $this->assertSame('private, no-store', $page['headers']['cache-control']);
-        $this->assertSame('bypass', $page['headers']['x-agecms-cache']);
+        $this->assertSame('bypass', $page['headers']['x-bot-aicms-cache']);
         $this->http('GET', '/rt_priv/hello');
-        $this->assertSame(false, is_file(AGECMS_CACHE . '/rt_priv/hello.html'), 'not written to the shadow cache');
-        $this->assertSame(false, is_dir(AGECMS_CACHE . '/rt_priv'));
+        $this->assertSame(false, is_file(BOT_AICMS_CACHE . '/rt_priv/hello.html'), 'not written to the shadow cache');
+        $this->assertSame(false, is_dir(BOT_AICMS_CACHE . '/rt_priv'));
         $this->assertSame('private, no-store', $this->http('GET', '/rt_priv/item/7')['headers']['cache-control']);
         $this->assertSame('private, no-store', $this->http('GET', '/rt_priv/boom')['headers']['cache-control'], 'errors are not stored either');
 
         $pub = $this->http('GET', '/rt_priv/pub');
         $this->assertSame('public, max-age=120', $pub['headers']['cache-control'], 'only when the manifest says so');
-        $this->assertSame(false, is_file(AGECMS_CACHE . '/rt_priv/pub.html'), 'even a public page stays out of the shadow cache');
+        $this->assertSame(false, is_file(BOT_AICMS_CACHE . '/rt_priv/pub.html'), 'even a public page stays out of the shadow cache');
         $this->assertSame(500, $this->http('GET', '/rt_priv/pubcookie')['status'], 'a public page cannot set cookies');
         $this->assertContains('content="noindex, nofollow"', $pub['body'], 'a public page is still noindex unless the route says indexable');
     }
@@ -383,7 +383,7 @@ final class ModuleRoutesTest extends HttpCase
     {
         $this->boot();
         ModuleFixture::make('sm_fail', [['path' => '/sm-fail/{id}', 'cache' => 'public', 'indexable' => true]], [], [], true, [['path' => '/sm-fail/1']]);
-        $dir = AGECMS_MODULES . '/sm_fail';
+        $dir = BOT_AICMS_MODULES . '/sm_fail';
         file_put_contents($dir . '/Module.php', str_replace('return array (', 'throw new \RuntimeException("boom"); return array (', file_get_contents($dir . '/Module.php')));
         ModuleFixture::resign('sm_fail');
         $res = $this->http('GET', '/sitemap.xml');

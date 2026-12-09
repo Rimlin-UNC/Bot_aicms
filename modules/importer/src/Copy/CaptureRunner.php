@@ -1,20 +1,20 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Copy;
+namespace Bot_aicms\Modules\Importer\Copy;
 
-use AgeCMS\CaptureEnv;
-use AgeCMS\Config;
-use AgeCMS\Http;
-use AgeCMS\Modules\Importer\ImportException;
+use Bot_aicms\CaptureEnv;
+use Bot_aicms\Config;
+use Bot_aicms\Http;
+use Bot_aicms\Modules\Importer\ImportException;
 
 /**
  * Finds and runs the capture tool (tools/capture: Node.js and Chrome). Two ways:
  *  - run(): the command line of the importer waits for the tool and reads the package it made;
  *  - CaptureJob: the admin starts the tool as a background process that does not belong to the web request.
  *
- * Where the programs are is told by the site configuration (capture.node, capture.chrome), then the environment (AGECMS_NODE,
- * AGECMS_CHROME), then PATH and the usual places; without a path for Chrome the tool looks for it itself (the usual places,
+ * Where the programs are is told by the site configuration (capture.node, capture.chrome), then the environment (BOT_AICMS_NODE,
+ * BOT_AICMS_CHROME), then PATH and the usual places; without a path for Chrome the tool looks for it itself (the usual places,
  * the "chrome" channel of Playwright, Chromium in PLAYWRIGHT_BROWSERS_PATH). The tool is started with a list of arguments (no shell)
  * and a short, clean environment: nothing of the site (database passwords, keys, tokens) reaches the browser.
  */
@@ -29,7 +29,7 @@ final class CaptureRunner
 
     public static function root(): string
     {
-        return defined('AGECMS_ROOT') ? (string)AGECMS_ROOT : dirname(__DIR__, 4);
+        return defined('BOT_AICMS_ROOT') ? (string)BOT_AICMS_ROOT : dirname(__DIR__, 4);
     }
 
     public static function script(): string
@@ -47,7 +47,7 @@ final class CaptureRunner
         return is_string($v) ? trim($v) : '';
     }
 
-    /** Path of Node.js or null: capture.node, AGECMS_NODE, PATH, the usual places (the core's CaptureEnv looks, the same as the installer). */
+    /** Path of Node.js or null: capture.node, BOT_AICMS_NODE, PATH, the usual places (the core's CaptureEnv looks, the same as the installer). */
     public static function node(): ?string
     {
         return self::found()['node']['path'];
@@ -62,11 +62,11 @@ final class CaptureRunner
     private static function found(): array
     {
         static $memo = [];
-        $key = implode('|', [self::setting('node'), self::setting('chrome'), (string)getenv('AGECMS_NODE'), (string)getenv('AGECMS_CHROME'), (string)getenv('PATH')]);
+        $key = implode('|', [self::setting('node'), self::setting('chrome'), (string)getenv('BOT_AICMS_NODE'), (string)getenv('BOT_AICMS_CHROME'), (string)getenv('PATH')]);
         return $memo[$key] ??= ['node' => CaptureEnv::node(), 'browser' => CaptureEnv::browser()];
     }
 
-    /** Path of Chrome or Chromium (capture.chrome, AGECMS_CHROME, the usual places, /opt/agecms/browsers), or null: then the tool looks itself. */
+    /** Path of Chrome or Chromium (capture.chrome, BOT_AICMS_CHROME, the usual places, /opt/bot_aicms/browsers), or null: then the tool looks itself. */
     public static function chrome(): ?string
     {
         return self::found()['browser']['path'];
@@ -86,7 +86,7 @@ final class CaptureRunner
     /** Whether a source on localhost is allowed: the command line (--allow-private) or the development server, never a real web server. */
     public static function allowPrivate(): bool
     {
-        return \AgeCMS\Modules\Importer\Net\HttpFetcher::privateAllowed();
+        return \Bot_aicms\Modules\Importer\Net\HttpFetcher::privateAllowed();
     }
 
     /** Why the tool cannot run here, or null when it can (fast checks, no browser is started). */
@@ -117,7 +117,7 @@ final class CaptureRunner
     /** @return string path of the file with the last result of the browser check */
     private static function selfTestFile(): string
     {
-        return AGECMS_DATA . '/importer/capture-selftest.json';
+        return BOT_AICMS_DATA . '/importer/capture-selftest.json';
     }
 
     /**
@@ -221,9 +221,9 @@ final class CaptureRunner
     public static function diskProblem(int $mb): ?string
     {
         $need = (int)ceil($mb * 1.15) + 150;
-        $dirs = [AGECMS_DATA => 'для данных сайта'];
-        if (defined('AGECMS_UPLOADS')) {
-            $dirs[(string)AGECMS_UPLOADS] = 'для файлов копии';
+        $dirs = [BOT_AICMS_DATA => 'для данных сайта'];
+        if (defined('BOT_AICMS_UPLOADS')) {
+            $dirs[(string)BOT_AICMS_UPLOADS] = 'для файлов копии';
         }
         $seen = [];
         foreach ($dirs as $dir => $what) {
@@ -259,10 +259,10 @@ final class CaptureRunner
         }
         $env = ['PATH' => $path !== '' ? $path : '/usr/local/bin:/usr/bin:/bin', 'HOME' => $home, 'TMPDIR' => $tmp, 'TMP' => $tmp, 'TEMP' => $tmp, 'LANG' => 'C.UTF-8', 'TZ' => 'UTC'];
         if (self::chrome() !== null) {
-            $env['AGECMS_CHROME'] = (string)self::chrome();
+            $env['BOT_AICMS_CHROME'] = (string)self::chrome();
         }
         if (self::node() !== null) {
-            $env['AGECMS_NODE'] = (string)self::node();
+            $env['BOT_AICMS_NODE'] = (string)self::node();
         }
         if (self::browsersPath() !== null) {
             $env['PLAYWRIGHT_BROWSERS_PATH'] = (string)self::browsersPath();
@@ -327,7 +327,7 @@ final class CaptureRunner
             throw new ImportException('Режим «Точная копия» для адреса сайта запускает захват в Chrome, но ' . $problem . '. Можно сделать пакет на другом компьютере (см. tools/capture/README.md) и указать его вместо адреса.');
         }
         if ($out === '') {
-            $out = sys_get_temp_dir() . '/agecms-capture-' . bin2hex(random_bytes(4));
+            $out = sys_get_temp_dir() . '/bot_aicms-capture-' . bin2hex(random_bytes(4));
         }
         $args = [(string)self::node(), self::script(), $input, '--out=' . $out, '--limit=' . (int)($options['limit'] ?? 50), '--delay=' . (int)($options['delay_ms'] ?? 800)];
         if (($options['robots'] ?? true) === false) {

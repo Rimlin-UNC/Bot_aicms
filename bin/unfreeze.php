@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\CircuitBreaker;
+use Bot_aicms\CircuitBreaker;
 
 $info = CircuitBreaker::frozenInfo();
 if ($info === null) {

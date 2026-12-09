@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Api, Auth, Cache, Database, Media, NotFoundException, Pages, Queue, Revisions, ValidationException, ForbiddenException};
+use Bot_aicms\{Actor, Api, Auth, Cache, Database, Media, NotFoundException, Pages, Queue, Revisions, ValidationException, ForbiddenException};
 
 final class PageLifecycleTest extends TestCase
 {

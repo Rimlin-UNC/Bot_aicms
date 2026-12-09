@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/support/ModuleFixture.php';
 
-use AgeCMS\{Database, ModuleMigrator, SkillRegistry};
+use Bot_aicms\{Database, ModuleMigrator, SkillRegistry};
 
 /** Module migrations (E1): once, atomic, signed, only on the module's own tables. */
 final class ModuleMigrationsTest extends TestCase
@@ -23,7 +23,7 @@ final class ModuleMigrationsTest extends TestCase
 
     private function log(): string
     {
-        return (string)@file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        return (string)@file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
     }
 
     public function testMigrationsRunOnceAndNewFilesRunLater(): void
@@ -42,7 +42,7 @@ final class ModuleMigrationsTest extends TestCase
         $this->assertSame(1, (int)Database::value('SELECT COUNT(*) FROM mod_mg_once_items'));
         $this->assertSame(1, ModuleMigrator::version('mg_once'));
 
-        file_put_contents(AGECMS_MODULES . '/mg_once/migrations/002_more.sql', 'ALTER TABLE mod_mg_once_items ADD COLUMN note TEXT NOT NULL DEFAULT "";');
+        file_put_contents(BOT_AICMS_MODULES . '/mg_once/migrations/002_more.sql', 'ALTER TABLE mod_mg_once_items ADD COLUMN note TEXT NOT NULL DEFAULT "";');
         ModuleFixture::resign('mg_once');
         $this->assertSame('ok', $this->boot('mg_once')['status']);
         $this->assertSame(2, ModuleMigrator::version('mg_once'));
@@ -72,7 +72,7 @@ final class ModuleMigrationsTest extends TestCase
         $this->assertSame(1, substr_count($this->log(), 'module.migration_failed'), 'not tried again on every request');
 
         // A fixed module is signed again: the new manifest allows a new attempt.
-        file_put_contents(AGECMS_MODULES . '/mg_fail/migrations/002_b.sql', 'CREATE TABLE mod_mg_fail_b (id INTEGER PRIMARY KEY);');
+        file_put_contents(BOT_AICMS_MODULES . '/mg_fail/migrations/002_b.sql', 'CREATE TABLE mod_mg_fail_b (id INTEGER PRIMARY KEY);');
         ModuleFixture::resign('mg_fail');
         $this->assertSame('ok', $this->boot('mg_fail')['status']);
         $this->assertTrue($this->has('mod_mg_fail_a') && $this->has('mod_mg_fail_b'));
@@ -123,7 +123,7 @@ final class ModuleMigrationsTest extends TestCase
         ModuleFixture::make('mg_edit', [], ['migrations/001_t.sql' => 'CREATE TABLE mod_mg_edit_t (id INTEGER PRIMARY KEY);']);
         $this->assertSame('ok', $this->boot('mg_edit')['status']);
 
-        file_put_contents(AGECMS_MODULES . '/mg_edit/migrations/001_t.sql', 'CREATE TABLE mod_mg_edit_t (id INTEGER PRIMARY KEY, extra TEXT);');
+        file_put_contents(BOT_AICMS_MODULES . '/mg_edit/migrations/001_t.sql', 'CREATE TABLE mod_mg_edit_t (id INTEGER PRIMARY KEY, extra TEXT);');
         ModuleFixture::resign('mg_edit');
         $info = $this->boot('mg_edit');
         $this->assertSame('blocked', $info['status']);
@@ -135,7 +135,7 @@ final class ModuleMigrationsTest extends TestCase
         $this->freshSite();
         ModuleFixture::make('mg_sig', [], ['migrations/001_t.sql' => 'CREATE TABLE mod_mg_sig_t (id INTEGER PRIMARY KEY);']);
         // Dropped in after signing: not listed in the manifest, so it never runs.
-        file_put_contents(AGECMS_MODULES . '/mg_sig/migrations/002_extra.sql', 'CREATE TABLE mod_mg_sig_extra (id INTEGER PRIMARY KEY);');
+        file_put_contents(BOT_AICMS_MODULES . '/mg_sig/migrations/002_extra.sql', 'CREATE TABLE mod_mg_sig_extra (id INTEGER PRIMARY KEY);');
         $this->assertSame('ok', $this->boot('mg_sig')['status']);
         $this->assertTrue($this->has('mod_mg_sig_t'));
         $this->assertSame(false, $this->has('mod_mg_sig_extra'));
@@ -143,7 +143,7 @@ final class ModuleMigrationsTest extends TestCase
 
         // A listed file that changed after signing blocks the module before anything runs.
         ModuleFixture::make('mg_tamper', [], ['migrations/001_t.sql' => 'CREATE TABLE mod_mg_tamper_t (id INTEGER PRIMARY KEY);']);
-        file_put_contents(AGECMS_MODULES . '/mg_tamper/migrations/001_t.sql', 'DROP TABLE pages;');
+        file_put_contents(BOT_AICMS_MODULES . '/mg_tamper/migrations/001_t.sql', 'DROP TABLE pages;');
         $info = $this->boot('mg_tamper');
         $this->assertSame('blocked', $info['status']);
         $this->assertContains('File changed after signing', $info['reason']);
@@ -152,9 +152,9 @@ final class ModuleMigrationsTest extends TestCase
 
         // A manifest that lists a migration outside migrations/ or without a hash is refused.
         ModuleFixture::make('mg_path', [], [], ['migrations' => ['Module.php']]);
-        $manifest = json_decode((string)file_get_contents(AGECMS_MODULES . '/mg_path/manifest.json'), true);
+        $manifest = json_decode((string)file_get_contents(BOT_AICMS_MODULES . '/mg_path/manifest.json'), true);
         $manifest['migrations'] = ['Module.php'];
-        file_put_contents(AGECMS_MODULES . '/mg_path/manifest.json', json_encode($manifest));
+        file_put_contents(BOT_AICMS_MODULES . '/mg_path/manifest.json', json_encode($manifest));
         $this->assertSame('blocked', $this->boot('mg_path')['status'], 'the signature no longer matches the edited manifest');
     }
 

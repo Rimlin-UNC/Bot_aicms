@@ -1,21 +1,21 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Turns a page document into HTML with the theme's layout and block templates. */
 final class Renderer
 {
-    /** Read by ag_edit() while a block template is being rendered. @var array{editing:bool,slug:string,block:string,csrf:string} */
+    /** Read by ba_edit() while a block template is being rendered. @var array{editing:bool,slug:string,block:string,csrf:string} */
     public static array $context = ['editing' => false, 'slug' => '', 'block' => '', 'csrf' => ''];
 
-    /** Settings of the page being rendered, for ag_setting() in block templates. @var array<string,string> */
+    /** Settings of the page being rendered, for ba_setting() in block templates. @var array<string,string> */
     public static array $settings = [];
 
-    /** Extra cache tags a block template asked for while the page is rendered (ag_cache_tag, ag_child_pages). @var list<string> */
+    /** Extra cache tags a block template asked for while the page is rendered (ba_cache_tag, ba_child_pages). @var list<string> */
     public static array $tags = [];
 
-    /** Lines for the <head> that a block template asked for while the page is rendered (the preload of the main picture, see ag_img). @var list<string> */
+    /** Lines for the <head> that a block template asked for while the page is rendered (the preload of the main picture, see ba_img). @var list<string> */
     public static array $hints = [];
 
     /**
@@ -64,12 +64,12 @@ final class Renderer
             // In edit mode every block sits in a wrapper, so editor.js knows where a block starts and ends. The script makes it
             // display: contents (the page policy forbids inline style attributes), so the theme looks the same.
             $content .= $editing
-                ? '<div data-ag-wrap="' . ag_e($block['id']) . '" data-ag-type="' . ag_e($block['type']) . '">' . $html . '</div>'
+                ? '<div data-ba-wrap="' . ba_e($block['id']) . '" data-ba-type="' . ba_e($block['type']) . '">' . $html . '</div>'
                 : $html;
         }
         self::$context['block'] = '';
         if ($editing) {
-            $content .= '<div data-ag-end></div>' . BlockEditor::payload($slug, $theme, $doc, $csrf);
+            $content .= '<div data-ba-end></div>' . BlockEditor::payload($slug, $theme, $doc, $csrf);
         }
 
         $tags = ['page:' . $slug, 'settings', 'theme:' . $theme, 'menu:header', 'menu:footer'];
@@ -118,7 +118,7 @@ final class Renderer
             $doc['meta'] = (array)($seo['meta'] ?? []);
             $head = Seo::head($seo['slug'], $doc, $settings);
         } else {
-            $head = '<title>' . ag_e($title . ($settings['site_name'] ?? '' ? ' - ' . $settings['site_name'] : '')) . '</title>' . "\n    " . '<meta name="robots" content="noindex, nofollow">';
+            $head = '<title>' . ba_e($title . ($settings['site_name'] ?? '' ? ' - ' . $settings['site_name'] : '')) . '</title>' . "\n    " . '<meta name="robots" content="noindex, nofollow">';
         }
         return self::layout($theme, [
             'doc' => $doc,
@@ -170,7 +170,7 @@ final class Renderer
 
     /**
      * The notice about cookies at the bottom of every page, unless the owner switched it off (tab «Сайт») or the theme shows
-     * its own (an element with data-ag-cookie). It is in the cached page, hidden; assets/cookie.js shows it to whoever has
+     * its own (an element with data-ba-cookie). It is in the cached page, hidden; assets/cookie.js shows it to whoever has
      * not closed it yet and fetches cookie.css for them, so the page has no render-blocking stylesheet for it. No inline script
      * or style: the page policy allows only files of the site.
      *
@@ -178,15 +178,15 @@ final class Renderer
      */
     public static function withCookieNotice(string $html, array $settings): string
     {
-        if (!SiteSettings::cookieOn($settings) || str_contains($html, 'data-ag-cookie') || ($body = strripos($html, '</body>')) === false) {
+        if (!SiteSettings::cookieOn($settings) || str_contains($html, 'data-ba-cookie') || ($body = strripos($html, '</body>')) === false) {
             return $html;
         }
         $text = trim($settings['cookie_text'] ?? '') !== '' ? $settings['cookie_text'] : SiteSettings::COOKIE_TEXT;
         $policy = trim($settings['cookie_policy_url'] ?? '');
-        $asset = static fn(string $file): string => ag_e($file . '?v=' . (is_file(AGECMS_ROOT . $file) ? filemtime(AGECMS_ROOT . $file) : 1));
-        $notice = '<div class="ag-cookie" data-ag-cookie hidden role="region" aria-label="Файлы cookie"><p>' . ag_e($text)
-            . ($policy !== '' ? ' <a href="' . ag_e($policy) . '">Подробнее</a>' : '') . '</p>'
-            . '<button type="button" data-ag-cookie-ok>Понятно</button></div>'
+        $asset = static fn(string $file): string => ba_e($file . '?v=' . (is_file(BOT_AICMS_ROOT . $file) ? filemtime(BOT_AICMS_ROOT . $file) : 1));
+        $notice = '<div class="ba-cookie" data-ba-cookie hidden role="region" aria-label="Файлы cookie"><p>' . ba_e($text)
+            . ($policy !== '' ? ' <a href="' . ba_e($policy) . '">Подробнее</a>' : '') . '</p>'
+            . '<button type="button" data-ba-cookie-ok>Понятно</button></div>'
             . '<script src="' . $asset('/assets/cookie.js') . '" defer></script>';
         return substr($html, 0, $body) . $notice . "\n" . substr($html, $body);
     }

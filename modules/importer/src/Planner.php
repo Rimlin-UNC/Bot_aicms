@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Slug;
+use Bot_aicms\Slug;
 
 /**
  * New addresses for imported pages, their parents, blog sections, conflicts with what the site already has, 301
@@ -34,8 +34,8 @@ final class Planner
 
     public static function slugValid(string $slug): bool
     {
-        if (class_exists('AgeCMS\\Pages')) {
-            return \AgeCMS\Pages::slugValid($slug);
+        if (class_exists('Bot_aicms\\Pages')) {
+            return \Bot_aicms\Pages::slugValid($slug);
         }
         return $slug !== '' && strlen($slug) <= 120 && preg_match('~^[a-z0-9]([a-z0-9_-]*[a-z0-9])?(/[a-z0-9]([a-z0-9_-]*[a-z0-9])?)*$~', $slug) === 1;
     }
@@ -43,7 +43,7 @@ final class Planner
     /** "Ремонт квартир" to "remont-kvartir" with the core's transliteration. */
     public static function translit(string $s, int $max = 60): string
     {
-        if (class_exists('AgeCMS\\Slug')) {
+        if (class_exists('Bot_aicms\\Slug')) {
             return Slug::fromTitle($s, $max);
         }
         $s = mb_strtolower($s);

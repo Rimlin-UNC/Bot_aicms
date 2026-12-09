@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Auth, Database, Queue};
+use Bot_aicms\{Actor, Auth, Database, Queue};
 
 require_once __DIR__ . '/support/HttpCase.php';
 
@@ -25,12 +25,12 @@ final class HttpIntegrationTest extends HttpCase
         $this->boot();
         $first = $this->http('GET', '/');
         $this->assertSame(200, $first['status']);
-        $this->assertSame('miss', $first['headers']['x-agecms-cache']);
+        $this->assertSame('miss', $first['headers']['x-bot-aicms-cache']);
         $this->assertContains('Добро пожаловать', $first['body']);
-        $this->assertTrue(is_file(AGECMS_CACHE . '/index.html'));
+        $this->assertTrue(is_file(BOT_AICMS_CACHE . '/index.html'));
 
         $second = $this->http('GET', '/');
-        $this->assertSame('hit', $second['headers']['x-agecms-cache']);
+        $this->assertSame('hit', $second['headers']['x-bot-aicms-cache']);
         $this->assertSame($first['body'], $second['body']);
         $this->assertSame('nosniff', $second['headers']['x-content-type-options']);
         $this->assertContains("default-src 'self'", $second['headers']['content-security-policy']);
@@ -42,7 +42,7 @@ final class HttpIntegrationTest extends HttpCase
 
         $missing = $this->http('GET', '/no-such-page');
         $this->assertSame(404, $missing['status']);
-        $this->assertSame(false, is_file(AGECMS_CACHE . '/no-such-page.html'), '404 is never cached');
+        $this->assertSame(false, is_file(BOT_AICMS_CACHE . '/no-such-page.html'), '404 is never cached');
         foreach (['/../etc/passwd', '/.env', '/data/config.php', '/admin/../data/data.sqlite'] as $path) {
             $this->assertTrue(in_array($this->http('GET', $path)['status'], [301, 400, 404], true), $path);
         }
@@ -61,7 +61,7 @@ final class HttpIntegrationTest extends HttpCase
     {
         $this->boot();
         $this->http('GET', '/');
-        $this->assertTrue(is_file(AGECMS_CACHE . '/index.html'));
+        $this->assertTrue(is_file(BOT_AICMS_CACHE . '/index.html'));
 
         $this->assertSame(401, $this->http('POST', '/admin/api.php', json_encode(['action' => 'get_site_structure']))['status'], 'anonymous');
 
@@ -72,29 +72,29 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertSame(302, $login['status']);
 
         $view = $this->http('GET', '/', null, [], true);
-        $this->assertNotContains('data-ag-field', $view['body'], 'a signed-in user first sees the plain page');
-        $this->assertContains('class="ag-fab"', $view['body'], 'with the pencil button');
+        $this->assertNotContains('data-ba-field', $view['body'], 'a signed-in user first sees the plain page');
+        $this->assertContains('class="ba-fab"', $view['body'], 'with the pencil button');
         $this->assertContains('/_/edit?to=%2F', $view['body']);
         $this->assertSame('private, no-store', $view['headers']['cache-control']);
-        $this->assertNotContains('ag-fab', $this->http('GET', '/')['body'], 'visitors never get the button');
-        $this->assertSame('hit', $this->http('GET', '/')['headers']['x-agecms-cache'], 'and the cached page stays clean');
+        $this->assertNotContains('ba-fab', $this->http('GET', '/')['body'], 'visitors never get the button');
+        $this->assertSame('hit', $this->http('GET', '/')['headers']['x-bot-aicms-cache'], 'and the cached page stays clean');
 
         $toggle = $this->http('GET', '/_/edit?to=%2F', null, [], true);
         $this->assertSame(302, $toggle['status']);
         $this->assertSame('/', $toggle['headers']['location']);
         $page = $this->http('GET', '/', null, [], true);
-        $this->assertContains('data-ag-field="h1"', $page['body'], 'editing markup after the pencil');
+        $this->assertContains('data-ba-field="h1"', $page['body'], 'editing markup after the pencil');
         $this->assertContains('Выйти из режима редактирования', $page['body']);
         $this->assertSame('private, no-store', $page['headers']['cache-control']);
-        $this->assertSame(1, substr_count($page['body'], 'class="ag-bar"'), 'one editing strip, drawn by the core');
-        $this->assertTrue(preg_match('~<body[^>]*>\s*<div class="ag-bar" data-ag-bar~', $page['body']) === 1, 'right after <body>');
-        $this->assertContains('class="ag-bar-admin" href="/admin/?s=pages"', $page['body']);
+        $this->assertSame(1, substr_count($page['body'], 'class="ba-bar"'), 'one editing strip, drawn by the core');
+        $this->assertTrue(preg_match('~<body[^>]*>\s*<div class="ba-bar" data-ba-bar~', $page['body']) === 1, 'right after <body>');
+        $this->assertContains('class="ba-bar-admin" href="/admin/?s=pages"', $page['body']);
         $this->assertTrue(preg_match('~edit-button\.css\?v=\d+">\s*</head>~', $page['body']) === 1, 'its styles are in <head>');
         $this->assertSame(1, substr_count($this->http('GET', '/', null, [], true)['body'], 'edit-button.css'));
         $this->http('GET', '/_/edit?on=1&to=%2F', null, [], true);
-        $this->assertContains('data-ag-bar', $this->http('GET', '/', null, [], true)['body'], '?on=1 keeps the editor on instead of switching it');
-        $this->assertNotContains('data-ag-bar', $this->http('GET', '/', null, [], false)['body']);
-        preg_match('/name="ag-csrf" content="([^"]+)"/', $page['body'], $m);
+        $this->assertContains('data-ba-bar', $this->http('GET', '/', null, [], true)['body'], '?on=1 keeps the editor on instead of switching it');
+        $this->assertNotContains('data-ba-bar', $this->http('GET', '/', null, [], false)['body']);
+        preg_match('/name="ba-csrf" content="([^"]+)"/', $page['body'], $m);
         $csrf = $m[1] ?? '';
         $this->assertTrue($csrf !== '');
 
@@ -107,8 +107,8 @@ final class HttpIntegrationTest extends HttpCase
 
         $anon = $this->http('GET', '/');
         $this->assertContains('Новый заголовок', $anon['body']);
-        $this->assertSame('hit', $anon['headers']['x-agecms-cache'], 'the save re-cached the page itself, no cron needed');
-        $this->assertSame('hit', $this->http('GET', '/')['headers']['x-agecms-cache']);
+        $this->assertSame('hit', $anon['headers']['x-bot-aicms-cache'], 'the save re-cached the page itself, no cron needed');
+        $this->assertSame('hit', $this->http('GET', '/')['headers']['x-bot-aicms-cache']);
 
         $bad = $this->http('POST', '/admin/api.php', json_encode(['action' => 'update_block_field', 'slug' => 'index', 'block_id' => 'hero_1', 'field_path' => 'nope', 'value' => 'x']), ['Content-Type' => 'application/json', 'X-CSRF-Token' => $csrf], true);
         $this->assertSame(422, $bad['status'], 'unknown field is rejected by the schema');
@@ -121,12 +121,12 @@ final class HttpIntegrationTest extends HttpCase
         $editor = Auth::createToken('editor-bot', 'editor');
 
         $this->assertSame(401, $this->http('POST', '/admin/mcp.php', '{}', ['Content-Type' => 'application/json'])['status']);
-        $this->assertSame(401, $this->rpc('agc_bogus', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])['status']);
+        $this->assertSame(401, $this->rpc('bac_bogus', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])['status']);
         $this->assertSame(405, $this->http('GET', '/admin/mcp.php')['status']);
 
         $init = $this->rpc($editor, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => []]);
-        $this->assertSame('agecms', $init['json']['result']['serverInfo']['name']);
-        $this->assertSame(\AgeCMS\Updates::version(), $init['json']['result']['serverInfo']['version'], 'the server reports the version of the core');
+        $this->assertSame('bot_aicms', $init['json']['result']['serverInfo']['name']);
+        $this->assertSame(\Bot_aicms\Updates::version(), $init['json']['result']['serverInfo']['version'], 'the server reports the version of the core');
         $this->assertTrue(preg_match('/^\d+\.\d+\.\d+$/', $init['json']['result']['serverInfo']['version']) === 1);
 
         $names = fn(string $t) => array_column($this->rpc($t, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'])['json']['result']['tools'], 'name');
@@ -275,9 +275,9 @@ final class HttpIntegrationTest extends HttpCase
     public function testUnsignedModuleBannerSaysWhatToDo(): void
     {
         $this->boot();
-        \AgeCMS\ModuleInstaller::install([
-            'manifest.json' => json_encode(['name' => 'hi_unsigned', 'entry' => 'Module.php', 'class' => 'AgeCMS\\Modules\\HiUnsigned\\Module']),
-            'Module.php' => "<?php\nnamespace AgeCMS\\Modules\\HiUnsigned;\nuse AgeCMS\\ModuleInterface;\nfinal class Module implements ModuleInterface\n{\n    public function register(): void {}\n    public function callSkill(string \$skill, array \$args, \\AgeCMS\\Actor \$actor): array { return []; }\n}\n",
+        \Bot_aicms\ModuleInstaller::install([
+            'manifest.json' => json_encode(['name' => 'hi_unsigned', 'entry' => 'Module.php', 'class' => 'Bot_aicms\\Modules\\HiUnsigned\\Module']),
+            'Module.php' => "<?php\nnamespace Bot_aicms\\Modules\\HiUnsigned;\nuse Bot_aicms\\ModuleInterface;\nfinal class Module implements ModuleInterface\n{\n    public function register(): void {}\n    public function callSkill(string \$skill, array \$args, \\Bot_aicms\\Actor \$actor): array { return []; }\n}\n",
         ], false, 'test');
         $this->adminLogin();
         $page = $this->http('GET', '/admin/?s=system', null, [], true)['body'];
@@ -294,23 +294,23 @@ final class HttpIntegrationTest extends HttpCase
             preg_match('~<title>(.*?)</title>~s', $this->http('GET', '/admin/' . $query, null, [], true)['body'], $m);
             return html_entity_decode($m[1] ?? '', ENT_QUOTES | ENT_HTML5);
         };
-        $site = (string)\AgeCMS\Seo::settings()['site_name'];
-        $this->assertTrue($site !== '' && $site !== 'AgeCMS');
+        $site = (string)\Bot_aicms\Seo::settings()['site_name'];
+        $this->assertTrue($site !== '' && $site !== 'Bot_aicms');
         $this->assertSame("Вход - {$site}", $title(''));
         $this->assertSame("Восстановление пароля - {$site}", $title('?s=forgot'));
 
         $this->adminLogin();
         foreach (['' => 'Обзор', '?s=pages' => 'Страницы', '?s=media' => 'Медиа', '?s=trash' => 'Корзина', '?s=history' => 'История', '?s=leads' => 'Заявки', '?s=users' => 'Пользователи', '?s=agents' => 'ИИ-агенты', '?s=settings' => 'Настройки', '?s=system' => 'Система', '?s=module_settings&m=none' => 'Настройки модуля', '?s=edit&slug=no-such-page' => 'Редактор страницы'] as $query => $label) {
-            $this->assertSame("{$label} - {$site} - AgeCMS", $title($query), $query);
+            $this->assertSame("{$label} - {$site} - Bot_aicms", $title($query), $query);
         }
-        $about = (string)\AgeCMS\Pages::doc('about')['title'];
-        $this->assertSame("{$about} - {$site} - AgeCMS", $title('?s=edit&slug=about'), 'editor tabs differ by the page');
+        $about = (string)\Bot_aicms\Pages::doc('about')['title'];
+        $this->assertSame("{$about} - {$site} - Bot_aicms", $title('?s=edit&slug=about'), 'editor tabs differ by the page');
 
         $rename = static fn(string $name) => Database::write(static fn(\PDO $db) => $db->prepare("UPDATE settings SET value = ? WHERE key = 'site_name'")->execute([$name]));
         $rename('Автобусы <"Юг"> & Ко');
-        $this->assertSame('Обзор - Автобусы <"Юг"> & Ко - AgeCMS', $title(''), 'the name is escaped');
+        $this->assertSame('Обзор - Автобусы <"Юг"> & Ко - Bot_aicms', $title(''), 'the name is escaped');
         $rename('');
-        $this->assertSame('Обзор - AgeCMS', $title(''));
+        $this->assertSame('Обзор - Bot_aicms', $title(''));
     }
 
     public function testAdminSectionsPageCreationAndSettings(): void
@@ -319,7 +319,7 @@ final class HttpIntegrationTest extends HttpCase
         $csrf = $this->adminLogin();
         $this->assertTrue($csrf !== '');
 
-        foreach (['pages' => 'Новая страница', 'settings&tab=menu' => 'ag-editor-data', 'history' => 'История изменений', 'overview' => 'Просмотры по дням', 'leads' => 'Посещаемость', 'settings' => 'Название сайта', 'settings&tab=site' => 'Картинка для соцсетей по умолчанию', 'system' => 'Открыть «ИИ-агенты»', 'agents' => 'Заморозить всех агентов'] as $section => $marker) {
+        foreach (['pages' => 'Новая страница', 'settings&tab=menu' => 'ba-editor-data', 'history' => 'История изменений', 'overview' => 'Просмотры по дням', 'leads' => 'Посещаемость', 'settings' => 'Название сайта', 'settings&tab=site' => 'Картинка для соцсетей по умолчанию', 'system' => 'Открыть «ИИ-агенты»', 'agents' => 'Заморозить всех агентов'] as $section => $marker) {
             $r = $this->http('GET', '/admin/?s=' . $section, null, [], true);
             $this->assertSame(200, $r['status'], $section);
             $this->assertContains($marker, $r['body'], $section);
@@ -390,9 +390,9 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertNotContains('class="phone"', $home, 'the switched off phone is not in the header');
         $this->assertContains('"taxID": "7701234567"', $home, 'JSON-LD of the organisation');
 
-        $this->assertContains('data-ag-cookie hidden', $home, 'the cookie notice is on by default');
+        $this->assertContains('data-ba-cookie hidden', $home, 'the cookie notice is on by default');
         $this->form(['action' => 'cookie_save', 'tab' => 'site', 'cookie_text' => 'Мы используем cookie.', 'cookie_policy_url' => '/privacy'], $csrf);
-        $this->assertNotContains('data-ag-cookie', $this->http('GET', '/')['body'], 'switched off in «Сайт»');
+        $this->assertNotContains('data-ba-cookie', $this->http('GET', '/')['body'], 'switched off in «Сайт»');
         $this->form(['action' => 'cookie_save', 'tab' => 'site', 'cookie_banner' => '1', 'cookie_text' => 'Мы используем cookie.', 'cookie_policy_url' => '/privacy'], $csrf);
         $home = $this->http('GET', '/')['body'];
         $this->assertContains('Мы используем cookie. <a href="/privacy">Подробнее</a>', $home);
@@ -414,7 +414,7 @@ final class HttpIntegrationTest extends HttpCase
         $this->http('POST', '/admin/index.php', http_build_query(['action' => 'logout', 'csrf' => $csrf]), ['Content-Type' => 'application/x-www-form-urlencoded'], true);
         $this->http('POST', '/admin/index.php', http_build_query(['action' => 'login', 'username' => 'editor1', 'password' => 'Passw0rd-editor-1']), ['Content-Type' => 'application/x-www-form-urlencoded'], true);
         $editor = $this->http('GET', '/admin/?s=settings&tab=main', null, [], true)['body'];
-        $this->assertContains('ag-editor-data', $editor, 'an editor gets the menus');
+        $this->assertContains('ba-editor-data', $editor, 'an editor gets the menus');
         $this->assertNotContains('name="org_inn"', $editor, 'but not the settings of the administrator');
         $this->assertContains('меняет администратор', $editor);
     }
@@ -425,13 +425,13 @@ final class HttpIntegrationTest extends HttpCase
         $this->port = (int)substr(strrchr((string)stream_socket_get_name($sock, false), ':'), 1);
         fclose($sock);
         TestEnv::wipe();
-        \AgeCMS\Config::reset();
-        \AgeCMS\Database::reset();
+        \Bot_aicms\Config::reset();
+        \Bot_aicms\Database::reset();
         TestEnv::copyModules();
-        mkdir(AGECMS_DATA, 0700, true);
+        mkdir(BOT_AICMS_DATA, 0700, true);
         $this->jar = TEST_TMP . '/cookies.txt';
         $root = dirname(__DIR__);
-        $env = ['AGECMS_DATA_DIR' => AGECMS_DATA, 'AGECMS_CACHE_DIR' => AGECMS_CACHE, 'AGECMS_MODULES_DIR' => AGECMS_MODULES, 'AGECMS_UPLOADS_DIR' => AGECMS_UPLOADS, 'PATH' => (string)getenv('PATH')];
+        $env = ['BOT_AICMS_DATA_DIR' => BOT_AICMS_DATA, 'BOT_AICMS_CACHE_DIR' => BOT_AICMS_CACHE, 'BOT_AICMS_MODULES_DIR' => BOT_AICMS_MODULES, 'BOT_AICMS_UPLOADS_DIR' => BOT_AICMS_UPLOADS, 'PATH' => (string)getenv('PATH')];
         $this->proc = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$this->port}", '-t', $root, $root . '/tests/support/router.php'], [['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']], $pipes, $root, $env);
         for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $this->port, $e, $s, 0.1); $i++) {
             usleep(100000);
@@ -440,9 +440,9 @@ final class HttpIntegrationTest extends HttpCase
 
         $this->assertSame(404, $this->http('GET', "/admin/install.php?key={$key}")['status'], 'closed without data/install.key');
         $this->assertSame(503, $this->http('GET', '/')['status'], 'nothing is installed by a plain visit');
-        $this->assertSame(false, is_file(AGECMS_DATA . '/data.sqlite'));
+        $this->assertSame(false, is_file(BOT_AICMS_DATA . '/data.sqlite'));
 
-        file_put_contents(AGECMS_DATA . '/install.key', $key);
+        file_put_contents(BOT_AICMS_DATA . '/install.key', $key);
         $this->assertSame(404, $this->http('GET', '/admin/install.php?key=wrong')['status']);
         $step1 = $this->http('GET', "/admin/install.php?key={$key}");
         $this->assertSame(200, $step1['status']);
@@ -457,15 +457,15 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertContains('Подтвердите адрес', $form(array_diff_key($base, ['confirm_url' => 1]))['body']);
         $this->assertContains('at least 10', $form(['password_mode' => 'own', 'admin_password' => 'short'] + $base)['body']);
         $this->assertContains('Username must be', $form(['admin_user' => 'a b'] + $base)['body']);
-        $this->assertSame(false, is_file(AGECMS_DATA . '/data.sqlite'), 'failed attempts leave nothing behind');
+        $this->assertSame(false, is_file(BOT_AICMS_DATA . '/data.sqlite'), 'failed attempts leave nothing behind');
 
         $done = $form($base + ['demo' => '1']);
-        $this->assertContains('AgeCMS установлена', $done['body']);
+        $this->assertContains('Bot_aicms установлена', $done['body']);
         $this->assertContains('cron не требуется', $done['body']);
         $this->assertNotContains('* * * * *', $done['body']);
         preg_match('~id="c-pass">([A-Za-z0-9]{16})</dd>~', $done['body'], $m);
         $this->assertTrue(isset($m[1]), 'generated password is shown once');
-        $this->assertSame(false, is_file(AGECMS_DATA . '/install.key'), 'key file is removed');
+        $this->assertSame(false, is_file(BOT_AICMS_DATA . '/install.key'), 'key file is removed');
         $this->assertSame(404, $this->http('GET', "/admin/install.php?key={$key}")['status'], 'closed for good');
         $this->assertSame(404, $form($base)['status']);
 
@@ -477,10 +477,10 @@ final class HttpIntegrationTest extends HttpCase
     public function testPasswordRecoveryByEmailOverHttp(): void
     {
         $this->boot();
-        \AgeCMS\Config::set('mail', ['transport' => 'log', 'from' => 'noreply@example.test', 'from_name' => '', 'smtp' => ['host' => '', 'port' => 465, 'secure' => 'ssl', 'user' => '', 'pass' => '']]);
+        \Bot_aicms\Config::set('mail', ['transport' => 'log', 'from' => 'noreply@example.test', 'from_name' => '', 'smtp' => ['host' => '', 'port' => 465, 'secure' => 'ssl', 'user' => '', 'pass' => '']]);
         $csrf = $this->adminLogin();
         $this->assertTrue($csrf !== '');
-        $adminId = (int)\AgeCMS\Database::value("SELECT id FROM users WHERE username = 'admin'");
+        $adminId = (int)\Bot_aicms\Database::value("SELECT id FROM users WHERE username = 'admin'");
 
         // two roles for people, the address is set through the admin
         $users = $this->http('GET', '/admin/?s=users', null, [], true)['body'];
@@ -488,9 +488,9 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertContains('Почта для восстановления', $users);
         $this->assertContains('Почта сохранена', $this->form(['action' => 'user_email', 'id' => (string)$adminId, 'email' => 'boss@example.test'], $csrf)['body']);
         $this->assertContains('Настройки почты сохранены', $this->form(['action' => 'mail_save', 'mail_transport' => 'mail', 'mail_from' => 'noreply@example.test', 'smtp_host' => '', 'smtp_port' => '465', 'smtp_secure' => 'ssl'], $csrf)['body']);
-        \AgeCMS\Config::set('mail.transport', 'log');
+        \Bot_aicms\Config::set('mail.transport', 'log');
         $this->assertContains('Тестовое письмо отправлено', $this->form(['action' => 'mail_test'], $csrf)['body']);
-        foreach (glob(AGECMS_DATA . '/outbox/*.eml') ?: [] as $f) {
+        foreach (glob(BOT_AICMS_DATA . '/outbox/*.eml') ?: [] as $f) {
             unlink($f);
         }
 
@@ -499,10 +499,10 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertContains('Восстановление пароля', $this->http('GET', '/admin/?s=forgot')['body']);
         $ghost = $this->http('POST', '/admin/index.php', http_build_query(['action' => 'forgot', 'identifier' => 'ghost']), ['Content-Type' => 'application/x-www-form-urlencoded']);
         $this->assertContains('Если такой пользователь есть', $ghost['body']);
-        $this->assertSame([], glob(AGECMS_DATA . '/outbox/*.eml') ?: [], 'an unknown login gets nothing');
+        $this->assertSame([], glob(BOT_AICMS_DATA . '/outbox/*.eml') ?: [], 'an unknown login gets nothing');
         $real = $this->http('POST', '/admin/index.php', http_build_query(['action' => 'forgot', 'identifier' => 'admin']), ['Content-Type' => 'application/x-www-form-urlencoded']);
         $this->assertContains('Если такой пользователь есть', $real['body'], 'the answer does not reveal whether the account exists');
-        $files = glob(AGECMS_DATA . '/outbox/*.eml') ?: [];
+        $files = glob(BOT_AICMS_DATA . '/outbox/*.eml') ?: [];
         $this->assertSame(1, count($files));
         $raw = (string)file_get_contents($files[0]);
         $text = (string)base64_decode(str_replace("\r\n", '', explode("\r\n\r\n", $raw, 2)[1]));
@@ -543,7 +543,7 @@ final class HttpIntegrationTest extends HttpCase
         $csrf = $this->adminLogin();
         $page = $this->form(['action' => 'env_install', 'which' => '*'], $csrf);
         $this->assertSame(200, $page['status']);
-        $missing = array_filter(\AgeCMS\Installer::checks(), static fn(array $c): bool => !$c['ok'] && \AgeCMS\ServerSetup::installable($c['label']));
+        $missing = array_filter(\Bot_aicms\Installer::checks(), static fn(array $c): bool => !$c['ok'] && \Bot_aicms\ServerSetup::installable($c['label']));
         if ($missing === []) {
             $this->assertContains('Нечего ставить', $page['body']);
         }
@@ -553,8 +553,8 @@ final class HttpIntegrationTest extends HttpCase
     public function testTheHistoryPageShowsAdminActionsNextToPageEdits(): void
     {
         $this->boot();
-        \AgeCMS\Auth::createUser('helper', 'Helper-Passw0rd-1', 'editor');
-        \AgeCMS\Audit::record(\AgeCMS\Audit::CORE, 'Обновление ядра: 1.1.1 -> 1.2.0 (файлов: 3)', 'human:admin');
+        \Bot_aicms\Auth::createUser('helper', 'Helper-Passw0rd-1', 'editor');
+        \Bot_aicms\Audit::record(\Bot_aicms\Audit::CORE, 'Обновление ядра: 1.1.1 -> 1.2.0 (файлов: 3)', 'human:admin');
         $this->adminLogin();
         $page = $this->http('GET', '/admin/?s=history', null, [], true);
         $this->assertSame(200, $page['status']);
@@ -644,11 +644,11 @@ final class HttpIntegrationTest extends HttpCase
 
         $off = $this->form(['action' => 'agent_access_save', 'token_days' => '90', 'before_agent' => '1'], $csrf);
         $this->assertContains('Настройки доступа для агентов сохранены', $off['body']);
-        \AgeCMS\Config::reset();
-        $this->assertSame(false, \AgeCMS\Config::get('agent_access.self_issue'));
+        \Bot_aicms\Config::reset();
+        $this->assertSame(false, \Bot_aicms\Config::get('agent_access.self_issue'));
         $this->form(['action' => 'agent_access_save', 'self_issue' => '1', 'token_days' => '90', 'before_agent' => '1'], $csrf);
-        \AgeCMS\Config::reset();
-        $this->assertSame(true, \AgeCMS\Config::get('agent_access.self_issue'));
+        \Bot_aicms\Config::reset();
+        $this->assertSame(true, \Bot_aicms\Config::get('agent_access.self_issue'));
         $this->assertContains('/AGENT.md', $this->http('GET', '/admin/', null, [], false)['body'], 'the login page points agents to the instructions');
     }
 
@@ -657,13 +657,13 @@ final class HttpIntegrationTest extends HttpCase
         $this->boot();
         $csrf = $this->adminLogin();
         $made = $this->form(['action' => 'invite_create', 'role' => 'editor', 'token_days' => '30', 'note' => 'seo'], $csrf)['body'];
-        $this->assertContains('Код подключения: agi_', $made, 'the owner gets a ready text for the chat');
+        $this->assertContains('Код подключения: bai_', $made, 'the owner gets a ready text for the chat');
         $this->assertContains('/AGENT.md', $made);
-        preg_match('/agi_[A-Za-z0-9_-]+/', $made, $m);
+        preg_match('/bai_[A-Za-z0-9_-]+/', $made, $m);
         $code = $m[0] ?? '';
         $this->assertSame(false, str_contains((string)Database::value('SELECT code_hash FROM agent_invites LIMIT 1'), $code), 'only the hash of the code is stored');
 
-        $this->assertSame(422, $this->issue(['action' => 'redeem_invite', 'code' => 'agi_wrong', 'name' => 'inv-agent'])['status'], 'a wrong code');
+        $this->assertSame(422, $this->issue(['action' => 'redeem_invite', 'code' => 'bai_wrong', 'name' => 'inv-agent'])['status'], 'a wrong code');
         $ok = $this->issue(['action' => 'redeem_invite', 'code' => $code, 'name' => 'inv-agent']);
         $this->assertSame(200, $ok['status']);
         $token = $ok['json']['result']['token'];
@@ -691,7 +691,7 @@ final class HttpIntegrationTest extends HttpCase
 
         // wrong codes are counted
         for ($i = 0; $i < 10; $i++) {
-            $this->issue(['action' => 'redeem_invite', 'code' => 'agi_guess' . $i, 'name' => 'g' . $i . 'x']);
+            $this->issue(['action' => 'redeem_invite', 'code' => 'bai_guess' . $i, 'name' => 'g' . $i . 'x']);
         }
         $fresh = Auth::createInvite('editor', 0, '', 'admin');
         $this->assertSame(403, $this->issue(['action' => 'redeem_invite', 'code' => $fresh, 'name' => 'after-guess'])['status'], 'the address is locked after ten misses');
@@ -729,7 +729,7 @@ final class HttpIntegrationTest extends HttpCase
         $this->boot();
         $base = "http://127.0.0.1:{$this->port}";
         $home = $this->http('GET', '/')['body'];
-        $this->assertContains('<meta name="generator" content="AgeCMS">', $home);
+        $this->assertContains('<meta name="generator" content="Bot_aicms">', $home);
         $this->assertContains('<link rel="help" type="text/markdown" href="' . $base . '/AGENT.md"', $home, 'a public page points to the instructions');
         $this->assertContains($base . '/AGENT.md', $this->http('GET', '/robots.txt')['body']);
 
@@ -780,14 +780,14 @@ final class HttpIntegrationTest extends HttpCase
         $this->boot();
         $csrf = $this->adminLogin();
         $token = Auth::createToken('copy-agent', 'editor', 30);
-        $before = count(glob(AGECMS_DATA . '/backups/agecms-auto-*') ?: []);
+        $before = count(glob(BOT_AICMS_DATA . '/backups/bot_aicms-auto-*') ?: []);
         $r = $this->rpc($token, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'create_page', 'params' => ['slug' => 'copy-test', 'fields' => ['title' => 'Копия']]]);
         $this->assertSame(200, $r['status']);
         clearstatcache();
-        $this->assertSame($before + 1, count(glob(AGECMS_DATA . '/backups/agecms-auto-*') ?: []), 'a copy is made before the first agent edit');
+        $this->assertSame($before + 1, count(glob(BOT_AICMS_DATA . '/backups/bot_aicms-auto-*') ?: []), 'a copy is made before the first agent edit');
         $this->rpc($token, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'create_page', 'params' => ['slug' => 'copy-test-2', 'fields' => ['title' => 'Копия 2']]]);
         clearstatcache();
-        $this->assertSame($before + 1, count(glob(AGECMS_DATA . '/backups/agecms-auto-*') ?: []), 'one copy per session, not per edit');
+        $this->assertSame($before + 1, count(glob(BOT_AICMS_DATA . '/backups/bot_aicms-auto-*') ?: []), 'one copy per session, not per edit');
         // a page field next to the slug is refused, not silently dropped (it once published a page meant to stay hidden)
         $bad = $this->http('POST', '/admin/api.php', json_encode(['action' => 'create_page', 'slug' => 'misplaced', 'is_published' => false, 'fields' => ['title' => 'X']]), ['Authorization' => "Bearer {$token}", 'Content-Type' => 'application/json']);
         $this->assertSame(422, $bad['status']);
@@ -810,22 +810,22 @@ final class HttpIntegrationTest extends HttpCase
         $this->boot();
         $editor = Auth::createToken('cache-bot', 'editor');
         $this->http('GET', '/about');
-        $this->assertTrue(is_file(AGECMS_CACHE . '/about.html'));
+        $this->assertTrue(is_file(BOT_AICMS_CACHE . '/about.html'));
 
         // a save through the API: the changed page is cached again right after the answer, without a worker
         $args = ['name' => 'update_block_field', 'arguments' => ['slug' => 'about', 'block_id' => 'text_1', 'field_path' => 'heading', 'value' => 'Сразу в кэше']];
         $this->assertSame(false, $this->rpc($editor, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => $args])['json']['result']['isError']);
-        $this->assertTrue(is_file(AGECMS_CACHE . '/about.html'), 'cached again by the save');
-        $this->assertContains('Сразу в кэше', (string)file_get_contents(AGECMS_CACHE . '/about.html'));
-        $this->assertSame([], glob(AGECMS_DATA . '/queue/rebuild/*.json') ?: [], 'nothing left to rebuild');
+        $this->assertTrue(is_file(BOT_AICMS_CACHE . '/about.html'), 'cached again by the save');
+        $this->assertContains('Сразу в кэше', (string)file_get_contents(BOT_AICMS_CACHE . '/about.html'));
+        $this->assertSame([], glob(BOT_AICMS_DATA . '/queue/rebuild/*.json') ?: [], 'nothing left to rebuild');
 
         // work left behind (a crash, a failed ping) is picked up by an ordinary visit that reaches PHP
-        \AgeCMS\Cache::invalidate(['all']);
-        $this->assertSame(false, is_file(AGECMS_CACHE . '/about.html'));
-        @unlink(AGECMS_DATA . '/queue/.tick');
+        \Bot_aicms\Cache::invalidate(['all']);
+        $this->assertSame(false, is_file(BOT_AICMS_CACHE . '/about.html'));
+        @unlink(BOT_AICMS_DATA . '/queue/.tick');
         $this->http('GET', '/no-such-page');
-        $this->assertSame([], glob(AGECMS_DATA . '/queue/rebuild/*.json') ?: [], 'a visit finished the leftovers');
-        $this->assertTrue(is_file(AGECMS_CACHE . '/about.html'), 'about was re-rendered in the background');
+        $this->assertSame([], glob(BOT_AICMS_DATA . '/queue/rebuild/*.json') ?: [], 'a visit finished the leftovers');
+        $this->assertTrue(is_file(BOT_AICMS_CACHE . '/about.html'), 'about was re-rendered in the background');
     }
 
     public function testNewPageGetsItsAddressFromTheTitle(): void
@@ -851,7 +851,7 @@ final class HttpIntegrationTest extends HttpCase
         $this->boot();
         $csrf = $this->adminLogin();
         $this->assertSame(200, $this->http('GET', '/about')['status']);
-        $this->assertTrue(is_file(AGECMS_CACHE . '/about.html'));
+        $this->assertTrue(is_file(BOT_AICMS_CACHE . '/about.html'));
         $this->assertContains('Изменить адрес страницы', $this->http('GET', '/admin/?s=edit&slug=about', null, [], true)['body']);
         $this->assertNotContains('Изменить адрес страницы', $this->http('GET', '/admin/?s=edit&slug=index', null, [], true)['body'], 'the home page keeps its address');
 
@@ -864,7 +864,7 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertSame(301, $old['status']);
         $this->assertSame('/o-kompanii?utm=1', $old['headers']['location'], 'the redirect keeps the query');
         clearstatcache();
-        $this->assertSame(false, is_file(AGECMS_CACHE . '/about.html'), 'no stale copy of the old address is left for the web server');
+        $this->assertSame(false, is_file(BOT_AICMS_CACHE . '/about.html'), 'no stale copy of the old address is left for the web server');
         $this->assertSame(200, $this->http('GET', '/o-kompanii')['status']);
         $sitemap = $this->http('GET', '/sitemap.xml')['body'];
         $this->assertContains('/o-kompanii', $sitemap);
@@ -900,11 +900,11 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertContains('restored=1', $restored['headers']['location']);
         $this->assertContains('Страница восстановлена', $this->http('GET', '/admin/?s=edit&slug=temp-page&restored=1', null, [], true)['body']);
         $this->assertContains('Удалить страницу', $this->http('GET', '/admin/?s=edit&slug=temp-page', null, [], true)['body']);
-        $this->assertNotContains('ag-delete-form', $this->http('GET', '/admin/?s=edit&slug=index', null, [], true)['body'], 'the home page has no delete button');
+        $this->assertNotContains('ba-delete-form', $this->http('GET', '/admin/?s=edit&slug=index', null, [], true)['body'], 'the home page has no delete button');
         $this->assertContains('home page cannot be deleted', $this->form(['action' => 'page_delete', 'slug' => 'index'], $csrf)['body'], 'home page deletion is refused');
 
         // image upload, media page, use in a block, delete protection
-        if (\AgeCMS\Media::available()) {
+        if (\Bot_aicms\Media::available()) {
             $png = TEST_TMP . '/up.png';
             $im = imagecreatetruecolor(64, 48);
             imagepng($im, $png);
@@ -963,10 +963,10 @@ final class HttpIntegrationTest extends HttpCase
         $this->assertTrue(isset($pm[1]), 'a generated password is shown once');
         $this->assertNotContains($pm[1], $this->http('GET', '/admin/?s=users', null, [], true)['body']);
         $this->assertContains('at least 10', $this->form(['action' => 'user_create', 'username' => 'bob', 'role' => 'editor', 'password_mode' => 'own', 'password' => 'short'], $csrf)['body']);
-        $annaId = (int)\AgeCMS\Database::value("SELECT id FROM users WHERE username = 'anna'");
+        $annaId = (int)\Bot_aicms\Database::value("SELECT id FROM users WHERE username = 'anna'");
         $this->assertContains('Роль изменена', $this->form(['action' => 'user_role', 'id' => (string)$annaId, 'role' => 'viewer'], $csrf)['body']);
         $this->assertContains('Новый пароль для anna', $this->form(['action' => 'user_reset', 'id' => (string)$annaId], $csrf)['body']);
-        $adminId = (int)\AgeCMS\Database::value("SELECT id FROM users WHERE username = 'admin'");
+        $adminId = (int)\Bot_aicms\Database::value("SELECT id FROM users WHERE username = 'admin'");
         $this->assertContains('own account', $this->form(['action' => 'user_delete', 'id' => (string)$adminId], $csrf)['body']);
         $this->assertContains('не совпадают', $this->form(['action' => 'password_change', 'current_password' => 'Passw0rd-test-1', 'new_password' => 'another-long-pw', 'new_password2' => 'different-long-pw'], $csrf)['body']);
         $this->assertContains('Пароль изменён', $this->form(['action' => 'password_change', 'current_password' => 'Passw0rd-test-1', 'new_password' => 'another-long-pw', 'new_password2' => 'another-long-pw'], $csrf)['body']);

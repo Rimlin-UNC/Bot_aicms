@@ -4,9 +4,9 @@
  *
  * @var string $csrf
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Config, Cron, Scheduler};
+use Bot_aicms\{Config, Cron, Scheduler};
 
 $cronStatus = Cron::status();
 $cronState = Cron::state();

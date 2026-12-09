@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\ModuleSigner;
+use Bot_aicms\ModuleSigner;
 
 $opts = [];
 $positional = [];

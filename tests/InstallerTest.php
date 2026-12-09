@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{AgeCMSException, Auth, Config, Database, Installer, NotInstalledException, Pages, Security, ValidationException};
+use Bot_aicms\{Bot_aicmsException, Auth, Config, Database, Installer, NotInstalledException, Pages, Security, ValidationException};
 
 final class InstallerTest extends TestCase
 {
@@ -12,8 +12,8 @@ final class InstallerTest extends TestCase
         $this->assertSame(3, Pages::count());
         $this->assertSame(0600, fileperms(Config::file()) & 0777, 'config with secrets is private');
         $this->assertSame(64, strlen((string)Config::get('secret')));
-        $this->assertContains('Require all denied', (string)file_get_contents(AGECMS_DATA . '/.htaccess'));
-        $this->assertThrows(AgeCMSException::class, fn() => Installer::install(['site_url' => 'https://other.test']), 'Already installed');
+        $this->assertContains('Require all denied', (string)file_get_contents(BOT_AICMS_DATA . '/.htaccess'));
+        $this->assertThrows(Bot_aicmsException::class, fn() => Installer::install(['site_url' => 'https://other.test']), 'Already installed');
     }
 
     public function testNoInstallationHappensOnFirstRequest(): void
@@ -22,7 +22,7 @@ final class InstallerTest extends TestCase
         Config::reset();
         Database::reset();
         $this->assertThrows(NotInstalledException::class, fn() => Database::pdo());
-        $this->assertSame(false, is_file(AGECMS_DATA . '/data.sqlite'), 'opening the database does not create it');
+        $this->assertSame(false, is_file(BOT_AICMS_DATA . '/data.sqlite'), 'opening the database does not create it');
     }
 
     public function testInputIsValidated(): void
@@ -61,10 +61,10 @@ final class InstallerTest extends TestCase
     {
         TestEnv::wipe();
         $this->assertSame(null, Installer::webKey(), 'no key file, web installer stays closed');
-        mkdir(AGECMS_DATA, 0700, true);
-        file_put_contents(AGECMS_DATA . '/install.key', 'too-short');
+        mkdir(BOT_AICMS_DATA, 0700, true);
+        file_put_contents(BOT_AICMS_DATA . '/install.key', 'too-short');
         $this->assertSame(null, Installer::webKey());
-        file_put_contents(AGECMS_DATA . '/install.key', str_repeat('k', 32) . "\n");
+        file_put_contents(BOT_AICMS_DATA . '/install.key', str_repeat('k', 32) . "\n");
         $this->assertSame(str_repeat('k', 32), Installer::webKey());
     }
 
@@ -74,17 +74,17 @@ final class InstallerTest extends TestCase
         Config::reset();
         Database::reset();
         TestEnv::copyModules();
-        mkdir(AGECMS_DATA, 0700, true);
-        file_put_contents(AGECMS_DATA . '/install.key', str_repeat('k', 40));
+        mkdir(BOT_AICMS_DATA, 0700, true);
+        file_put_contents(BOT_AICMS_DATA . '/install.key', str_repeat('k', 40));
         Installer::install(['site_url' => 'https://example.test', 'admin_password' => 'Passw0rd-test-1', 'demo' => false]);
-        $this->assertSame(false, is_file(AGECMS_DATA . '/install.key'));
+        $this->assertSame(false, is_file(BOT_AICMS_DATA . '/install.key'));
     }
 
     public function testApiTokensAreStoredHashedAndRevocable(): void
     {
         $this->freshSite();
         $token = Auth::createToken('seo-agent', 'editor');
-        $this->assertTrue(str_starts_with($token, 'agc_'));
+        $this->assertTrue(str_starts_with($token, 'bac_'));
         $this->assertSame(null, Database::value('SELECT 1 FROM api_tokens WHERE token_hash = ?', [$token]), 'plain token is not stored');
         $this->assertSame(Security::hashToken($token), Database::value('SELECT token_hash FROM api_tokens'));
 

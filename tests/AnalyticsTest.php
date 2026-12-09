@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Analytics, Database, ForbiddenException, Pages, Queue, Seo, ValidationException};
-use AgeCMS\Actor;
+use Bot_aicms\{Analytics, Database, ForbiddenException, Pages, Queue, Seo, ValidationException};
+use Bot_aicms\Actor;
 
 final class AnalyticsTest extends TestCase
 {
@@ -58,7 +58,7 @@ final class AnalyticsTest extends TestCase
         $this->assertNotContains('analytics.js', $head, 'private and noindex pages are not counted');
         $this->assertContains('yandex-verification', $head);
 
-        $shell = \AgeCMS\Renderer::shell('Кабинет', '<p>личные данные</p>');
+        $shell = \Bot_aicms\Renderer::shell('Кабинет', '<p>личные данные</p>');
         $this->assertNotContains('analytics.js', $shell, 'the cabinet-like shell page gets no counter');
     }
 

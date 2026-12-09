@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Content, Database, Pages, SkillRegistry};
-use AgeCMS\Modules\Importer\{Compat, Importer, Jobs, Mapper, Neutral, Planner, Report, Runner, Url};
-use AgeCMS\Modules\Importer\Detect\Detector;
-use AgeCMS\Modules\Importer\Extract\{Generic, Gutenberg, Tilda};
-use AgeCMS\Modules\Importer\Html\Sanitizer;
-use AgeCMS\Modules\Importer\Net\{ArrayFetcher, Network, Response, Robots};
+use Bot_aicms\{Actor, Content, Database, Pages, SkillRegistry};
+use Bot_aicms\Modules\Importer\{Compat, Importer, Jobs, Mapper, Neutral, Planner, Report, Runner, Url};
+use Bot_aicms\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\Extract\{Generic, Gutenberg, Tilda};
+use Bot_aicms\Modules\Importer\Html\Sanitizer;
+use Bot_aicms\Modules\Importer\Net\{ArrayFetcher, Network, Response, Robots};
 
 require_once dirname(__DIR__, 3) . '/tests/support/HttpCase.php';
 require_once dirname(__DIR__) . '/src/autoload.php';
@@ -362,7 +362,7 @@ final class ImporterTest extends HttpCase
             'image' => ['fields' => ['src' => ['type' => 'url', 'media' => true, 'required' => true], 'alt' => ['type' => 'string', 'max' => 200, 'required' => true]]],
             'faq' => ['fields' => ['items' => ['type' => 'list', 'max' => 2, 'of' => ['q' => ['type' => 'string', 'max' => 200, 'required' => true], 'a' => ['type' => 'text', 'max' => 1500, 'required' => true]]]]],
         ];
-        $page = \AgeCMS\Modules\Importer\Neutral::page(['title' => 'Очень длинное название страницы', 'elements' => [
+        $page = \Bot_aicms\Modules\Importer\Neutral::page(['title' => 'Очень длинное название страницы', 'elements' => [
             ['type' => 'heading', 'level' => 2, 'text' => 'Раздел', 'source' => 'h2'],
             ['type' => 'paragraph', 'html' => 'Текст со <a href="https://x.test/a">ссылкой</a>.', 'source' => 'p'],
             ['type' => 'image', 'src' => 'https://x.test/i.jpg', 'alt' => '', 'caption' => '', 'source' => 'img'],
@@ -396,7 +396,7 @@ final class ImporterTest extends HttpCase
         ];
         $m = new Mapper($theme);
         $this->assertSame('promo', $m->roles()['hero'], 'the hint wins over the name');
-        $out = $m->map(\AgeCMS\Modules\Importer\Neutral::page(['title' => 'Т', 'elements' => [
+        $out = $m->map(\Bot_aicms\Modules\Importer\Neutral::page(['title' => 'Т', 'elements' => [
             ['type' => 'hero', 'h1' => 'Привет', 'subtitle' => 'Мир', 'cta_text' => '', 'cta_url' => '', 'image' => '', 'source' => ''],
             ['type' => 'paragraph', 'html' => 'Текст', 'source' => ''],
             ['type' => 'faq', 'items' => [['q' => 'Вопрос', 'a' => '<p>Ответ <strong>жирно</strong></p>']], 'source' => ''],
@@ -536,7 +536,7 @@ final class ImporterTest extends HttpCase
             . '</div><blockquote><p>Очень довольны лечением.</p><cite>Анна, ул. Ленина</cite></blockquote>'
             . '<div class="footer_phone">+7 000 000-00-00</div><p>© 2004 - 2026 Клиника</p></main>'
             . '<div class="site-footer"><p>Адрес клиники и реквизиты</p></div></body></html>';
-        $page = \AgeCMS\Modules\Importer\Extract\HtmlPage::parse($html, 'https://wp.test/tseny/', \AgeCMS\Modules\Importer\Extract\Profile::for('wordpress'));
+        $page = \Bot_aicms\Modules\Importer\Extract\HtmlPage::parse($html, 'https://wp.test/tseny/', \Bot_aicms\Modules\Importer\Extract\Profile::for('wordpress'));
         $this->assertSame('page', $page['kind'], 'the body class of WordPress says page, whatever og:type says');
         $tables = array_values(array_filter($page['elements'], static fn(array $e): bool => $e['type'] === 'table'));
         $this->assertSame(2, count($tables));
@@ -548,7 +548,7 @@ final class ImporterTest extends HttpCase
         $all = json_encode($page['elements'], JSON_UNESCAPED_UNICODE);
         $this->assertNotContains('реквизиты', $all, 'a footer drawn with divs is the frame');
         $this->assertNotContains('2004 - 2026', $all);
-        $post = \AgeCMS\Modules\Importer\Extract\HtmlPage::parse(str_replace('page-template-default page page-id-5', 'post-template-default single single-post postid-9', $html), 'https://wp.test/tseny/', \AgeCMS\Modules\Importer\Extract\Profile::for('wordpress'));
+        $post = \Bot_aicms\Modules\Importer\Extract\HtmlPage::parse(str_replace('page-template-default page page-id-5', 'post-template-default single single-post postid-9', $html), 'https://wp.test/tseny/', \Bot_aicms\Modules\Importer\Extract\Profile::for('wordpress'));
         $this->assertSame('post', $post['kind']);
     }
 
@@ -618,7 +618,7 @@ final class ImporterTest extends HttpCase
         $names = array_map(static fn(array $s): string => $s['module'] . '/' . $s['name'], array_filter(SkillRegistry::skills(), static fn(array $s): bool => $s['module'] === 'importer'));
         sort($names);
         $this->assertSame(['importer/import_apply', 'importer/import_detect', 'importer/import_preview', 'importer/import_rollback', 'importer/import_status'], $names);
-        $this->assertThrows(\AgeCMS\ForbiddenException::class, fn() => SkillRegistry::call('importer', 'import_status', ['job_id' => 1], Actor::agent('e', 'editor')));
+        $this->assertThrows(\Bot_aicms\ForbiddenException::class, fn() => SkillRegistry::call('importer', 'import_status', ['job_id' => 1], Actor::agent('e', 'editor')));
     }
 
     public function testJobAppliesInPortionsWithImagesRedirectsMenusAndRollsBack(): void
@@ -674,7 +674,7 @@ final class ImporterTest extends HttpCase
             if (Compat::redirects()) {
                 $this->assertSame(null, Database::value('SELECT to_slug FROM redirects WHERE from_slug = ?', ['/about.html']));
             }
-            $this->assertSame(null, \AgeCMS\CircuitBreaker::frozenInfo(), 'the circuit breaker did not trip');
+            $this->assertSame(null, \Bot_aicms\CircuitBreaker::frozenInfo(), 'the circuit breaker did not trip');
 
             // The address of a rolled back page can be used again by a new import.
             $again = Runner::create('https://bread.example.net/', ['delay_ms' => 0], $actor);
@@ -709,10 +709,10 @@ final class ImporterTest extends HttpCase
             $this->assertContains('cup.jpg', json_encode(Pages::doc('o-nas')), 'a picture that could not be downloaded stays at its https address');
 
             $agent = Actor::agent('bot', 'admin', 'tok-1');
-            $this->assertThrows(\AgeCMS\ForbiddenException::class, fn() => SkillRegistry::call('importer', 'import_preview', ['url' => 'https://bread.example.net/'], Actor::agent('bot', 'editor')));
+            $this->assertThrows(\Bot_aicms\ForbiddenException::class, fn() => SkillRegistry::call('importer', 'import_preview', ['url' => 'https://bread.example.net/'], Actor::agent('bot', 'editor')));
             $d = SkillRegistry::call('importer', 'import_detect', ['url' => 'https://bread.example.net/'], $agent);
             $this->assertSame('generic', $d['platform'], 'nothing answers: still a result, not a crash');
-        } catch (\AgeCMS\AgeCMSException $e) {
+        } catch (\Bot_aicms\Bot_aicmsException $e) {
             if (!str_contains($e->getMessage(), 'не открылся')) {
                 throw $e;
             }
@@ -725,7 +725,7 @@ final class ImporterTest extends HttpCase
         Network::override(new ArrayFetcher(self::staticSite()));
         try {
             $id = Runner::create('https://bread.example.net/', ['delay_ms' => 0], Actor::cli());
-            \AgeCMS\EventBus::trigger(\AgeCMS\Background::TICK_EVENT, ['time' => time(), 'deadline' => microtime(true) + 10]);
+            \Bot_aicms\EventBus::trigger(\Bot_aicms\Background::TICK_EVENT, ['time' => time(), 'deadline' => microtime(true) + 10]);
             $this->assertSame('ready', Jobs::get($id)['status']);
         } finally {
             Network::override(null);
@@ -735,10 +735,10 @@ final class ImporterTest extends HttpCase
     public function testAdminPageFlowOverHttp(): void
     {
         $this->boot();
-        @mkdir(AGECMS_DATA . '/import', 0700, true);
+        @mkdir(BOT_AICMS_DATA . '/import', 0700, true);
         $wxr = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="http://wordpress.org/export/1.2/"><channel><title>Тест</title><wp:base_site_url>https://site.invalid</wp:base_site_url>'
             . '<item><title>Цены</title><link>https://site.invalid/ceny/</link><content:encoded><![CDATA[<!-- wp:paragraph --><p>Прайс.</p><!-- /wp:paragraph -->]]></content:encoded><wp:post_id>3</wp:post_id><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item></channel></rss>';
-        file_put_contents(AGECMS_DATA . '/import/site.xml', $wxr);
+        file_put_contents(BOT_AICMS_DATA . '/import/site.xml', $wxr);
         $this->http('POST', '/admin/index.php', http_build_query(['action' => 'login', 'username' => 'admin', 'password' => 'Passw0rd-test-1']), ['Content-Type' => 'application/x-www-form-urlencoded'], true);
         $page = $this->http('GET', '/admin/m/importer/', null, [], true);
         $this->assertSame(200, $page['status']);

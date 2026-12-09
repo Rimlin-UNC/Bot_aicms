@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Net;
+namespace Bot_aicms\Modules\Importer\Net;
 
 /**
  * Fetcher over a fixed map of URL => response, for tests and for files already on disk. A value is the body string,
@@ -45,7 +45,7 @@ final class ArrayFetcher implements Fetcher
         }
         $headers = array_change_key_case($value[2] ?? [], CASE_LOWER);
         if (in_array($value[0], [301, 302], true) && isset($headers['location'])) {
-            return $this->get(\AgeCMS\Modules\Importer\Url::resolve($url, $headers['location']), $maxBytes);
+            return $this->get(\Bot_aicms\Modules\Importer\Url::resolve($url, $headers['location']), $maxBytes);
         }
         return new Response($value[0], $value[1], $headers + ['content-type' => 'text/html; charset=utf-8'], $url);
     }

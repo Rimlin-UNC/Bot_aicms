@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\TelegramLeads;
+namespace Bot_aicms\Modules\TelegramLeads;
 
-use AgeCMS\Actor;
-use AgeCMS\AgeCMSException;
-use AgeCMS\Config;
-use AgeCMS\EventBus;
-use AgeCMS\Http;
-use AgeCMS\ModuleInterface;
+use Bot_aicms\Actor;
+use Bot_aicms\Bot_aicmsException;
+use Bot_aicms\Config;
+use Bot_aicms\EventBus;
+use Bot_aicms\Http;
+use Bot_aicms\ModuleInterface;
 
 /**
  * Sends new leads and circuit breaker alerts to a Telegram chat.
@@ -35,9 +35,9 @@ final class Module implements ModuleInterface
     public function callSkill(string $skill, array $args, Actor $actor): array
     {
         return match ($skill) {
-            'send_test_message' => ['sent' => $this->send('Проверка связи: AgeCMS подключена к этому чату.', true)],
+            'send_test_message' => ['sent' => $this->send('Проверка связи: Bot_aicms подключена к этому чату.', true)],
             'status' => ['configured' => $this->configured()],
-            default => throw new AgeCMSException("Unknown skill {$skill}"),
+            default => throw new Bot_aicmsException("Unknown skill {$skill}"),
         };
     }
 
@@ -50,7 +50,7 @@ final class Module implements ModuleInterface
     {
         if (!$this->configured()) {
             if ($throw) {
-                throw new AgeCMSException('Telegram is not configured: set secrets.telegram_bot_token and secrets.telegram_chat_id with bin/config.php');
+                throw new Bot_aicmsException('Telegram is not configured: set secrets.telegram_bot_token and secrets.telegram_chat_id with bin/config.php');
             }
             return false;
         }
@@ -62,7 +62,7 @@ final class Module implements ModuleInterface
         ]);
         $ok = $result !== null && $result['status'] === 200;
         if (!$ok && $throw) {
-            throw new AgeCMSException('Telegram rejected the message (HTTP ' . ($result['status'] ?? 'no response') . ')');
+            throw new Bot_aicmsException('Telegram rejected the message (HTTP ' . ($result['status'] ?? 'no response') . ')');
         }
         return $ok;
     }

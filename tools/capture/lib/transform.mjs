@@ -288,7 +288,7 @@ export function transform(args) {
       f.querySelectorAll('input').forEach((inp) => { if (/^(s|q|search|query|searchword)$/i.test(inp.getAttribute('name') || '')) inp.setAttribute('name', 'q'); });
       f.removeAttribute('onsubmit');
     } else if (!hidden && (f.querySelector('input:not([type=hidden]):not([type=submit]):not([type=button]), textarea') || f.querySelector('button, input[type=submit]'))) {
-      f.setAttribute('data-ag-form', '1');
+      f.setAttribute('data-ba-form', '1');
       f.removeAttribute('action');
       f.removeAttribute('onsubmit');
       f.setAttribute('method', 'post');

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Modules\Importer\Html\Sanitizer;
+use Bot_aicms\Modules\Importer\Html\Sanitizer;
 
 /**
  * Neutral elements into blocks of the active theme, read from its theme.json (nothing about the default theme is hard
@@ -987,8 +987,8 @@ final class Mapper
         if ($url === '' || str_starts_with($url, 'local:')) {
             return $url !== '';
         }
-        if (class_exists('AgeCMS\\SchemaValidator') && method_exists('AgeCMS\\SchemaValidator', 'urlValid')) {
-            return \AgeCMS\SchemaValidator::urlValid($url);
+        if (class_exists('Bot_aicms\\SchemaValidator') && method_exists('Bot_aicms\\SchemaValidator', 'urlValid')) {
+            return \Bot_aicms\SchemaValidator::urlValid($url);
         }
         return preg_match('~^(https?://[^\s<>"\'\\\\]+|/(?![/\\\\])[^\s<>"\'\\\\]*|#[^\s<>"\'\\\\]*|mailto:[^\s<>"\'\\\\]+|tel:[+0-9()\-]+)$~u', $url) === 1;
     }

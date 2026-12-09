@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{AdminTabs, AgeCMSException, Api, Database, Queue, Renderer, SiteSettings, Theme, ValidationException};
+use Bot_aicms\{AdminTabs, Bot_aicmsException, Api, Database, Queue, Renderer, SiteSettings, Theme, ValidationException};
 
 /** Settings of the site in the table "settings": contacts, the cookie notice, fields of the theme; and the tabs of admin pages. */
 final class SiteSettingsTest extends TestCase
@@ -26,7 +26,7 @@ final class SiteSettingsTest extends TestCase
         $this->assertSame(['header', 'footer'], array_keys($structure['theme_settings']), 'the fields of the theme are listed for agents');
         $this->assertSame('bool', $structure['theme_settings']['header']['fields']['show_phone']['type']);
 
-        $ld = \AgeCMS\Seo::jsonLd('index', ['title' => 'Главная', 'meta_description' => '', 'schema_type' => 'WebPage', 'blocks' => []], \AgeCMS\Seo::settings())['@graph'][0];
+        $ld = \Bot_aicms\Seo::jsonLd('index', ['title' => 'Главная', 'meta_description' => '', 'schema_type' => 'WebPage', 'blocks' => []], \Bot_aicms\Seo::settings())['@graph'][0];
         $this->assertSame('434500000000', $ld['taxID']);
         $this->assertSame('info@example.test', $ld['email']);
         $this->assertSame('https://example.test/assets/uploads/logo.webp', $ld['logo']);
@@ -38,7 +38,7 @@ final class SiteSettingsTest extends TestCase
         $this->freshSite();
         Queue::submit($this->admin(), 'set_settings', ['values' => ['theme.footer.note' => "Строка 1\nСтрока 2", 'theme.header.show_phone' => false]]);
         $this->assertSame('0', (string)Database::value("SELECT value FROM settings WHERE key = 'theme.header.show_phone'"), 'bool is kept as 0/1');
-        $values = Theme::settingValues('default', \AgeCMS\Seo::settings());
+        $values = Theme::settingValues('default', \Bot_aicms\Seo::settings());
         $this->assertSame(false, $values['header']['show_phone']);
         $this->assertSame('', $values['header']['tagline'], 'a string never saved is empty');
         $this->assertSame(true, $values['footer']['show_contacts'], 'default from theme.json');
@@ -49,8 +49,8 @@ final class SiteSettingsTest extends TestCase
         $this->assertThrows(ValidationException::class, fn() => Queue::submit($this->admin(), 'set_settings', ['values' => ['theme.header.logo' => '/x.png']]), 'not declared by theme');
         $this->assertThrows(ValidationException::class, fn() => Queue::submit($this->admin(), 'set_settings', ['values' => ['theme.header.tagline' => "две\nстроки"]]), 'control characters');
 
-        $editor = \AgeCMS\Actor::agent('ed', 'editor');
-        $this->assertThrows(AgeCMSException::class, fn() => Queue::submit($editor, 'set_settings', ['values' => ['theme.footer.note' => 'x']]));
+        $editor = \Bot_aicms\Actor::agent('ed', 'editor');
+        $this->assertThrows(Bot_aicmsException::class, fn() => Queue::submit($editor, 'set_settings', ['values' => ['theme.footer.note' => 'x']]));
         $this->assertSame(1, (int)Database::value("SELECT COUNT(*) FROM revisions WHERE page_slug = '@settings' AND action_desc LIKE '%theme.footer.note%'"), 'the change is in the history');
     }
 
@@ -76,23 +76,23 @@ final class SiteSettingsTest extends TestCase
         $this->freshSite();
         $this->createPage('cookie-probe', ['title' => 'Проба', 'blocks' => [['id' => 't', 'type' => 'text', 'data' => ['body' => 'Текст']]]]);
         $page = Renderer::renderSlug('cookie-probe', false)['html'];
-        $this->assertSame(1, substr_count($page, 'data-ag-cookie '));
+        $this->assertSame(1, substr_count($page, 'data-ba-cookie '));
         $this->assertContains(SiteSettings::COOKIE_TEXT, $page);
         $this->assertNotContains('Подробнее', $page, 'no link without a policy');
         $this->assertNotContains('/assets/cookie.css', $page, 'the styles are fetched by cookie.js, no render-blocking stylesheet');
         $this->assertTrue(strpos($page, '/assets/cookie.js') > strpos($page, '<main>'));
-        $this->assertNotContains('data-ag-cookie', Renderer::renderSlug('cookie-probe', true, 'csrf')['html'], 'not in the editor');
-        $this->assertContains('data-ag-cookie', Renderer::shell('Не найдено', '<p>404</p>'), 'module pages and errors have it too');
+        $this->assertNotContains('data-ba-cookie', Renderer::renderSlug('cookie-probe', true, 'csrf')['html'], 'not in the editor');
+        $this->assertContains('data-ba-cookie', Renderer::shell('Не найдено', '<p>404</p>'), 'module pages and errors have it too');
 
         Queue::submit($this->admin(), 'set_settings', ['values' => ['cookie_text' => 'Свой <текст>', 'cookie_policy_url' => '/privacy']]);
         $page = Renderer::renderSlug('cookie-probe', false)['html'];
         $this->assertContains('Свой &lt;текст&gt; <a href="/privacy">Подробнее</a>', $page);
 
-        $own = Renderer::withCookieNotice('<html><head></head><body><div data-ag-cookie>своя</div></body></html>', ['cookie_banner' => '1']);
-        $this->assertSame(1, substr_count($own, 'data-ag-cookie'), 'the theme draws its own, the core does not add a second one');
+        $own = Renderer::withCookieNotice('<html><head></head><body><div data-ba-cookie>своя</div></body></html>', ['cookie_banner' => '1']);
+        $this->assertSame(1, substr_count($own, 'data-ba-cookie'), 'the theme draws its own, the core does not add a second one');
 
         Queue::submit($this->admin(), 'set_settings', ['values' => ['cookie_banner' => '0']]);
-        $this->assertNotContains('data-ag-cookie', Renderer::renderSlug('cookie-probe', false)['html'], 'switched off');
+        $this->assertNotContains('data-ba-cookie', Renderer::renderSlug('cookie-probe', false)['html'], 'switched off');
     }
 
     public function testTabsAreLinksAndAnUnknownTabIsTheFirst(): void
@@ -107,6 +107,6 @@ final class SiteSettingsTest extends TestCase
         $this->assertContains('<a href="/admin/m/lk/settings?tab=login" aria-current="page">Вход &lt;b&gt;</a>', $nav);
         $this->assertContains('href="/admin/?s=settings&amp;tab=key"', AdminTabs::nav($tabs, 'key', '/admin/?s=settings'));
         $this->assertSame('<input type="hidden" name="tab" value="login">', AdminTabs::field('login'));
-        $this->assertThrows(AgeCMSException::class, fn() => AdminTabs::current([], 'x'));
+        $this->assertThrows(Bot_aicmsException::class, fn() => AdminTabs::current([], 'x'));
     }
 }

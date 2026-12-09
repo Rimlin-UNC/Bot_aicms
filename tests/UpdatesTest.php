@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Background, Config, Updates};
+use Bot_aicms\{Background, Config, Updates};
 
 final class UpdatesTest extends TestCase
 {
@@ -21,7 +21,7 @@ final class UpdatesTest extends TestCase
     public function testReleaseFileOfThisCopyIsValid(): void
     {
         Updates::reset();
-        $release = Updates::parse((string)file_get_contents(AGECMS_ROOT . '/core/release.json'));
+        $release = Updates::parse((string)file_get_contents(BOT_AICMS_ROOT . '/core/release.json'));
         $this->assertTrue($release !== null, 'core/release.json parses');
         $this->assertSame($release['version'], Updates::version());
     }
@@ -41,7 +41,7 @@ final class UpdatesTest extends TestCase
         $config = require Config::file();
         unset($config['updates']);
         Config::save($config);
-        $this->assertSame('https://raw.githubusercontent.com/likvp/AgeCMS/releases/release.json', Updates::sourceUrl());
+        $this->assertSame('https://raw.githubusercontent.com/Rimlin-UNC/Bot_aicms/releases/release.json', Updates::sourceUrl());
         $this->assertSame(false, Config::get('updates.auto'), 'installing by itself stays off');
     }
 

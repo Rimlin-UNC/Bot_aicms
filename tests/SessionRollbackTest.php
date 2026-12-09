@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, CircuitBreaker, CircuitBreakerException, Content, Database, ForbiddenException, FrozenException, Pages, Schema};
+use Bot_aicms\{Actor, CircuitBreaker, CircuitBreakerException, Content, Database, ForbiddenException, FrozenException, Pages, Schema};
 
 /**
  * Undoing what one session created (CircuitBreaker::claimSession, allowRollback, Content::rollbackSession): a big import can
@@ -90,8 +90,8 @@ final class SessionRollbackTest extends TestCase
         CircuitBreaker::unfreeze();
 
         $this->assertThrows(ForbiddenException::class, fn() => CircuitBreaker::allowRollback(Actor::human('ed', 'editor'), 'imp-1', 'нет права'), 'system.manage');
-        $this->assertThrows(\AgeCMS\ValidationException::class, fn() => CircuitBreaker::allowRollback(Actor::cli('owner'), 'imp-1', '  '), 'reason');
-        $this->assertThrows(\AgeCMS\ValidationException::class, fn() => CircuitBreaker::allowRollback(Actor::cli('owner'), "imp 1'", 'x'), 'session id');
+        $this->assertThrows(\Bot_aicms\ValidationException::class, fn() => CircuitBreaker::allowRollback(Actor::cli('owner'), 'imp-1', '  '), 'reason');
+        $this->assertThrows(\Bot_aicms\ValidationException::class, fn() => CircuitBreaker::allowRollback(Actor::cli('owner'), "imp 1'", 'x'), 'session id');
 
         // Somebody else, outside the session and not the one who asked, cannot use a permission given to another.
         CircuitBreaker::allowRollback(Actor::cli('owner'), 'imp-1', 'отмена');

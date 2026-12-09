@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Detect;
+namespace Bot_aicms\Modules\Importer\Detect;
 
-use AgeCMS\Modules\Importer\Net\Response;
+use Bot_aicms\Modules\Importer\Net\Response;
 
 /**
  * Guesses the CMS of a site from its home page: meta generator, typical paths and class names, headers and cookies.

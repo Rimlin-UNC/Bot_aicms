@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Net;
+namespace Bot_aicms\Modules\Importer\Net;
 
-use AgeCMS\Http;
-use AgeCMS\Logger;
-use AgeCMS\Seo;
+use Bot_aicms\Http;
+use Bot_aicms\Logger;
+use Bot_aicms\Seo;
 
 /**
  * Network fetcher on top of the core's SSRF guard (Http::guard): every hop, redirects included, must resolve to a public
@@ -42,12 +42,12 @@ final class HttpFetcher implements Fetcher
 
     /**
      * Whether a source on this machine or in the local network is allowed right now: the command line with --allow-private, or the
-     * built-in development server (php -S) started by a developer with AGECMS_IMPORT_ALLOW_PRIVATE=1. A server of a real site
+     * built-in development server (php -S) started by a developer with BOT_AICMS_IMPORT_ALLOW_PRIVATE=1. A server of a real site
      * (php-fpm, Apache) never allows it, whatever the environment says.
      */
     public static function privateAllowed(): bool
     {
-        return self::$allowPrivate || (PHP_SAPI === 'cli-server' && getenv('AGECMS_IMPORT_ALLOW_PRIVATE') === '1');
+        return self::$allowPrivate || (PHP_SAPI === 'cli-server' && getenv('BOT_AICMS_IMPORT_ALLOW_PRIVATE') === '1');
     }
 
     /** @return array{host:string,port:int,ip:string,url:string}|null */
@@ -77,7 +77,7 @@ final class HttpFetcher implements Fetcher
         } catch (\Throwable) {
             $site = '';
         }
-        return 'AgeCMS-Importer/1.0 (+' . ($site !== '' ? $site : 'https://github.com/likvp/AgeCMS') . ')';
+        return 'Bot_aicms-Importer/1.0 (+' . ($site !== '' ? $site : 'https://github.com/Rimlin-UNC/Bot_aicms') . ')';
     }
 
     public function count(): int
@@ -136,7 +136,7 @@ final class HttpFetcher implements Fetcher
                 return null;
             }
             if (in_array($status, [301, 302, 303, 307, 308], true) && ($headers['location'] ?? '') !== '') {
-                $url = \AgeCMS\Modules\Importer\Url::resolve($url, $headers['location']);
+                $url = \Bot_aicms\Modules\Importer\Url::resolve($url, $headers['location']);
                 if ($url === '') {
                     return null;
                 }

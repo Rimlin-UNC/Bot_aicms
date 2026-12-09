@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Request helpers and an outbound HTTP client that refuses to talk to private networks (SSRF guard). */
 final class Http
@@ -199,7 +199,7 @@ final class Http
                 return strlen($line);
             },
             CURLOPT_RESOLVE => ["{$target['host']}:{$target['port']}:{$target['ip']}"],
-            CURLOPT_USERAGENT => 'AgeCMS/1.0',
+            CURLOPT_USERAGENT => 'Bot_aicms/1.0',
             CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$body, $maxBytes): int {
                 $body .= $chunk;
                 return strlen($body) > $maxBytes ? 0 : strlen($chunk);

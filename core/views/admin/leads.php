@@ -1,7 +1,7 @@
 <?php
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\Database;
+use Bot_aicms\Database;
 
 $leads = Database::rows('SELECT created_at, page_slug, name, phone, message, consent_at, consent_ip FROM leads ORDER BY id DESC LIMIT 50');
 $stats = Database::rows('SELECT date, views, unique_visitors, leads_count FROM analytics_daily ORDER BY date DESC LIMIT 7');

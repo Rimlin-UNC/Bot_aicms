@@ -36,7 +36,7 @@ h3 { font-size: 1.2rem; }
 .narrow { max-width: 760px; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
-.site-header { position: sticky; top: var(--ag-bar-h, 0); z-index: 20; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.site-header { position: sticky; top: var(--ba-bar-h, 0); z-index: 20; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .site-header .bar { min-height: 64px; }
 .brand { font-weight: 800; text-decoration: none; letter-spacing: -0.02em; }
 .nav { display: flex; gap: 20px; flex-wrap: wrap; }
@@ -80,10 +80,10 @@ h3 { font-size: 1.2rem; }
 .results li { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .results p { margin: 4px 0 0; color: var(--muted); }
 
-.is-editing [data-ag-field] { outline: 1px dashed rgba(232, 89, 12, 0.5); outline-offset: 3px; cursor: text; min-height: 1em; }
-.is-editing [data-ag-field]:hover, .is-editing [data-ag-field]:focus { outline: 2px solid var(--accent); }
-.is-editing [data-ag-field].ag-saving { outline-color: #f1c40f; }
-.is-editing [data-ag-field].ag-error { outline-color: #d63031; }
+.is-editing [data-ba-field] { outline: 1px dashed rgba(232, 89, 12, 0.5); outline-offset: 3px; cursor: text; min-height: 1em; }
+.is-editing [data-ba-field]:hover, .is-editing [data-ba-field]:focus { outline: 2px solid var(--accent); }
+.is-editing [data-ba-field].ba-saving { outline-color: #f1c40f; }
+.is-editing [data-ba-field].ba-error { outline-color: #d63031; }
 
 .figure { margin: 0; }
 .figure picture { display: contents; }
@@ -108,7 +108,7 @@ h3 { font-size: 1.2rem; }
 .rich table { display: block; overflow-x: auto; border-collapse: collapse; max-width: 100%; }
 .rich th, .rich td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
 .rich th { background: var(--surface); }
-.is-editing .rich[data-ag-field] { min-height: 3em; }
+.is-editing .rich[data-ba-field] { min-height: 3em; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 .card { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: inherit; text-decoration: none; transition: border-color 0.15s; }

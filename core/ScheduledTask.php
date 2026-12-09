@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** What a handler registered with Scheduler::on() receives: one run of one task. */
 final class ScheduledTask

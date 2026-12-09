@@ -1,6 +1,6 @@
 /*
  * Text editor of a copied page. Loaded only for a signed-in person who may write pages and has switched editing on.
- * The server marks every editable element with data-ag-e="N" (CopyEdit::mark). A click on one makes its own text editable in place;
+ * The server marks every editable element with data-ba-e="N" (CopyEdit::mark). A click on one makes its own text editable in place;
  * a link gets an address field, a picture can be replaced by a file. "Сохранить" sends only what changed, and the server writes it
  * into the stored markup (modules/importer/src/Admin/TextEdit.php). Nothing but text, addresses and picture files can change.
  */
@@ -24,9 +24,9 @@
     return out;
   }
   function textsOf(el) { return textNodes(el).map(function (n) { return n.nodeValue; }); }
-  function numberOf(el) { return Number(el.getAttribute('data-ag-e')); }
+  function numberOf(el) { return Number(el.getAttribute('data-ba-e')); }
   function inBar(t) { return bar && bar.contains(t); }
-  function say(text, bad) { status.textContent = text || ''; status.className = 'ag-ce-status' + (bad ? ' err' : ''); status.hidden = !text; }
+  function say(text, bad) { status.textContent = text || ''; status.className = 'ba-ce-status' + (bad ? ' err' : ''); status.hidden = !text; }
 
   function snapshot(el) {
     var n = numberOf(el);
@@ -50,7 +50,7 @@
     var count = 0;
     Object.keys(state).forEach(function (n) {
       var d = changed(n);
-      state[n].el.classList.toggle('ag-ce-dirty', d);
+      state[n].el.classList.toggle('ba-ce-dirty', d);
       if (d) count++;
     });
     saveBtn.disabled = count === 0;
@@ -62,7 +62,7 @@
   function stopEditing() {
     if (current) {
       current.removeAttribute('contenteditable');
-      current.classList.remove('ag-ce-on');
+      current.classList.remove('ba-ce-on');
       current = null;
     }
   }
@@ -72,7 +72,7 @@
     var s = snapshot(el);
     linkRow.hidden = true;
     imgRow.hidden = true;
-    var link = el.tagName === 'A' ? el : (el.closest ? el.closest('a[data-ag-e]') : null);
+    var link = el.tagName === 'A' ? el : (el.closest ? el.closest('a[data-ba-e]') : null);
     if (link) {
       snapshot(link);
       linkInput.value = link.getAttribute('href') || '';
@@ -84,12 +84,12 @@
       imgRow.dataset.n = String(numberOf(el));
       imgRow.hidden = false;
       current = el;
-      el.classList.add('ag-ce-on');
+      el.classList.add('ba-ce-on');
       return;
     }
     if (s.orig.length === 0) return; // a link around a picture: only its address
     current = el;
-    el.classList.add('ag-ce-on');
+    el.classList.add('ba-ce-on');
     el.setAttribute('contenteditable', 'true');
     el.focus();
     try {
@@ -100,7 +100,7 @@
 
   function onClick(e) {
     if (inBar(e.target) || e.target === me) return;
-    var el = e.target.closest ? e.target.closest('[data-ag-e]') : null;
+    var el = e.target.closest ? e.target.closest('[data-ba-e]') : null;
     // A link or a button around the text must not be followed while editing.
     var a = e.target.closest ? e.target.closest('a,button,[onclick]') : null;
     if (el || a) { e.preventDefault(); e.stopPropagation(); }
@@ -109,7 +109,7 @@
   }
   function swallow(e) {
     if (inBar(e.target)) return;
-    var t = e.target.closest ? e.target.closest('[data-ag-e]') : null;
+    var t = e.target.closest ? e.target.closest('[data-ba-e]') : null;
     if (t && t !== current && (e.type === 'submit' || e.type === 'mousedown' || e.type === 'dblclick')) {
       if (e.type !== 'mousedown') { e.preventDefault(); e.stopPropagation(); }
     }
@@ -235,30 +235,30 @@
   }
 
   function hot(e) {
-    var t = e.target.closest ? e.target.closest('[data-ag-e]') : null;
-    document.querySelectorAll('.ag-ce-hot').forEach(function (x) { x.classList.remove('ag-ce-hot'); });
-    if (t && !inBar(t)) t.classList.add('ag-ce-hot');
+    var t = e.target.closest ? e.target.closest('[data-ba-e]') : null;
+    document.querySelectorAll('.ba-ce-hot').forEach(function (x) { x.classList.remove('ba-ce-hot'); });
+    if (t && !inBar(t)) t.classList.add('ba-ce-hot');
   }
 
   function build() {
     bar = document.createElement('div');
-    bar.className = 'ag-ce-bar';
-    bar.innerHTML = '<b>Правка текста</b><span class="ag-ce-tip">Нажмите на текст, ссылку или картинку на странице и измените. Enter и вставка форматирования отключены.</span>'
-      + '<label class="ag-ce-link" hidden>Адрес ссылки <input type="text" maxlength="2000" placeholder="https://..."></label>'
-      + '<span class="ag-ce-img" hidden><label>Описание картинки <input type="text" maxlength="500" class="ag-ce-alt"></label> <button type="button" class="ag-ce-pick">Заменить картинку...</button></span>'
-      + '<button type="button" class="primary ag-ce-save" disabled>Сохранить</button><button type="button" class="ag-ce-undo" disabled>Отменить правки</button><a class="ag-ce-exit" href="">Выйти из правки</a>'
-      + '<span class="ag-ce-status" hidden></span><input type="file" accept="image/*" hidden>';
+    bar.className = 'ba-ce-bar';
+    bar.innerHTML = '<b>Правка текста</b><span class="ba-ce-tip">Нажмите на текст, ссылку или картинку на странице и измените. Enter и вставка форматирования отключены.</span>'
+      + '<label class="ba-ce-link" hidden>Адрес ссылки <input type="text" maxlength="2000" placeholder="https://..."></label>'
+      + '<span class="ba-ce-img" hidden><label>Описание картинки <input type="text" maxlength="500" class="ba-ce-alt"></label> <button type="button" class="ba-ce-pick">Заменить картинку...</button></span>'
+      + '<button type="button" class="primary ba-ce-save" disabled>Сохранить</button><button type="button" class="ba-ce-undo" disabled>Отменить правки</button><a class="ba-ce-exit" href="">Выйти из правки</a>'
+      + '<span class="ba-ce-status" hidden></span><input type="file" accept="image/*" hidden>';
     document.body.appendChild(bar);
-    status = bar.querySelector('.ag-ce-status');
-    saveBtn = bar.querySelector('.ag-ce-save');
-    undoBtn = bar.querySelector('.ag-ce-undo');
-    linkRow = bar.querySelector('.ag-ce-link');
+    status = bar.querySelector('.ba-ce-status');
+    saveBtn = bar.querySelector('.ba-ce-save');
+    undoBtn = bar.querySelector('.ba-ce-undo');
+    linkRow = bar.querySelector('.ba-ce-link');
     linkInput = linkRow.querySelector('input');
-    imgRow = bar.querySelector('.ag-ce-img');
-    altInput = bar.querySelector('.ag-ce-alt');
-    pickBtn = bar.querySelector('.ag-ce-pick');
+    imgRow = bar.querySelector('.ba-ce-img');
+    altInput = bar.querySelector('.ba-ce-alt');
+    pickBtn = bar.querySelector('.ba-ce-pick');
     fileInput = bar.querySelector('input[type=file]');
-    bar.querySelector('.ag-ce-exit').href = cfg.exit;
+    bar.querySelector('.ba-ce-exit').href = cfg.exit;
     saveBtn.addEventListener('click', save);
     undoBtn.addEventListener('click', undoAll);
     linkInput.addEventListener('input', setLink);
@@ -277,7 +277,7 @@
     document.addEventListener('input', function (e) { if (e.target === current) refresh(); }, true);
     document.addEventListener('mouseover', hot, true);
     window.addEventListener('beforeunload', function (e) { if (refresh() > 0) { e.preventDefault(); e.returnValue = ''; } });
-    window.agCopyEdit = { collect: collect, save: save };
+    window.baCopyEdit = { collect: collect, save: save };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

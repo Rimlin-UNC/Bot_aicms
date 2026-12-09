@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// AgeCMS capture: opens a site in Chrome like a visitor, saves every page with all its files and writes a package
-// (folder and, with --zip, a zip) that the importer of AgeCMS turns into pages that look exactly like the source.
+// Bot_aicms capture: opens a site in Chrome like a visitor, saves every page with all its files and writes a package
+// (folder and, with --zip, a zip) that the importer of Bot_aicms turns into pages that look exactly like the source.
 // Run on your own computer; the site on the server does not need a browser. See README.md.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,13 +17,13 @@ import { Progress, CaptureError, EXIT, startWatchdog } from './lib/runtime.mjs';
 import { serveFolder, servePackage } from './lib/serve.mjs';
 import { zipFolder } from './lib/zip.mjs';
 
-const HELP = `AgeCMS capture ${TOOL_VERSION}
+const HELP = `Bot_aicms capture ${TOOL_VERSION}
 
 Использование:
   node capture.mjs <адрес сайта | папка | zip> [параметры]
 
   --out=ПАПКА          куда положить пакет (по умолчанию ./capture-<сайт>)
-  --zip[=ФАЙЛ]         упаковать пакет в zip (для загрузки в админку AgeCMS)
+  --zip[=ФАЙЛ]         упаковать пакет в zip (для загрузки в админку Bot_aicms)
   --limit=N            сколько страниц взять (по умолчанию 50)
   --delay=МС           пауза между страницами (по умолчанию 800, не меньше 500 для чужих сайтов)
   --mode=auto|source|dom  что сохранять: исходный HTML со скриптами (source) или итоговый DOM без скриптов (dom); auto выбирает сам
@@ -35,11 +35,11 @@ const HELP = `AgeCMS capture ${TOOL_VERSION}
   --no-phone-variant   не делать отдельный файл для телефона у страниц, которые скрипты собирают под ширину экрана
   --max-file-mb=N      самый большой файл (по умолчанию 30)
   --max-total-mb=N     предел размера пакета (по умолчанию 500)
-  --chrome=ПУТЬ        Chrome или Chromium (иначе: переменная AGECMS_CHROME, затем обычные места, затем канал chrome Playwright
+  --chrome=ПУТЬ        Chrome или Chromium (иначе: переменная BOT_AICMS_CHROME, затем обычные места, затем канал chrome Playwright
                        и Chromium из PLAYWRIGHT_BROWSERS_PATH)
   --self-test          запустить браузер, открыть about:blank, проверить защиту адресов; печатает ok и код 0, иначе код 1 и причина
   --allow-private      разрешить источник на этом компьютере и в локальной сети (только для проверок на своей машине)
-  --cache=ПАПКА        кэш ответов сайта на диске (по умолчанию ~/.cache/agecms-capture), --no-cache отключает
+  --cache=ПАПКА        кэш ответов сайта на диске (по умолчанию ~/.cache/bot_aicms-capture), --no-cache отключает
   --keep-work          оставить снимки и рабочие файлы (.work) рядом с пакетом
   --headed             показывать окно браузера
   --quiet              меньше сообщений
@@ -113,7 +113,7 @@ async function main() {
     let dir = input;
     if (fs.statSync(input).isFile()) {
       if (!/\.zip$/i.test(input)) throw new Error('Файл не похож на архив zip: ' + input);
-      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agecms-src-'));
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bot_aicms-src-'));
       try { execFileSync('unzip', ['-q', '-o', input, '-d', tmpDir]); } catch { throw new Error('Не удалось распаковать zip (нужна команда unzip). Распакуйте архив сами и укажите папку.'); }
       dir = tmpDir;
       const entries = fs.readdirSync(tmpDir).filter((n) => !n.startsWith('.') && n !== '__MACOSX');
@@ -142,7 +142,7 @@ async function main() {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'pages'), { recursive: true });
   fs.mkdirSync(work, { recursive: true });
-  const cacheDir = opts['no-cache'] ? null : (typeof opts.cache === 'string' ? opts.cache : path.join(os.homedir(), '.cache', 'agecms-capture', slugHost));
+  const cacheDir = opts['no-cache'] ? null : (typeof opts.cache === 'string' ? opts.cache : path.join(os.homedir(), '.cache', 'bot_aicms-capture', slugHost));
   const store = new Store(path.join(out, 'files'), { cacheDir: kind === 'url' ? cacheDir : null, maxFileBytes: MAX_FILE, maxTotalBytes: MAX_TOTAL });
 
   // ---- browser ----------------------------------------------------------------------------------------------
@@ -154,11 +154,11 @@ async function main() {
     if (kind !== 'url') proxy.allowLocal(Number(new URL(siteUrl).port));
   }
   const browser = await launch({
-    chromePath, explicit: typeof opts.chrome === 'string' || !!process.env.AGECMS_CHROME, headless: !opts.headed, sandbox: SANDBOX,
+    chromePath, explicit: typeof opts.chrome === 'string' || !!process.env.BOT_AICMS_CHROME, headless: !opts.headed, sandbox: SANDBOX,
     proxy: proxy ? { server: proxy.server, username: proxy.user, password: proxy.pass } : null,
   });
   browserRef = browser;
-  for (const w of browser.agInfo.warnings) { log.warn(w); progress.warn(w); }
+  for (const w of browser.baInfo.warnings) { log.warn(w); progress.warn(w); }
   cleanup.push(() => browser.close());
   const version = browser.version();
   const UA = makeUserAgent(version);
@@ -449,7 +449,7 @@ async function main() {
   const verifyResults = new Map();
   async function verify(rec, phoneVariant = false) {
     const served = [{ pathKey: rec.path, file: rec.file }];
-    if (rec.mobileFile) served.push({ pathKey: rec.path + '?ag_view=m', file: rec.mobileFile });
+    if (rec.mobileFile) served.push({ pathKey: rec.path + '?ba_view=m', file: rec.mobileFile });
     const srv = await servePackage(out, served);
     const srvPort = Number(new URL(srv.url).port);
     allowLocalPort(srvPort);
@@ -465,7 +465,7 @@ async function main() {
         p.on('pageerror', (e) => { if (res.console.length < 20) res.console.push(`${kindName}: JS ${String(e.message).slice(0, 200)}`); });
         p.on('requestfailed', (rq) => { const u = rq.url(); if (!u.startsWith('data:') && res.failed.length < 20) res.failed.push(`${kindName}: ${u.slice(0, 160)} (${rq.failure()?.errorText || ''})`); });
         p.on('request', (rq) => { if (rq.frame() !== p.mainFrame()) return; const u = rq.url(); if (/^https?:/.test(u) && !u.startsWith(srv.url) && res.external.length < 30 && !res.external.includes(u.slice(0, 160))) res.external.push(u.slice(0, 160)); });
-        await p.goto(srv.url + rec.path + (phoneVariant ? '?ag_view=m' : ''), { waitUntil: 'load', timeout: 45000 }).catch(() => {});
+        await p.goto(srv.url + rec.path + (phoneVariant ? '?ba_view=m' : ''), { waitUntil: 'load', timeout: 45000 }).catch(() => {});
         await p.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
         await settle(p).catch(() => {});
         const copy = await shot(p);
@@ -562,7 +562,7 @@ async function main() {
   const totalBytes = store.total;
   const manifest = {
     format: FORMAT,
-    tool: { name: 'agecms-capture', version: TOOL_VERSION, chrome: version },
+    tool: { name: 'bot_aicms-capture', version: TOOL_VERSION, chrome: version },
     created_at: new Date().toISOString(),
     source: { url: siteUrl, origin, host, kind, input: kind === 'url' ? siteUrl : path.basename(positional[0]) },
     platform,
@@ -575,7 +575,7 @@ async function main() {
     trackers_removed: trackerCounts,
     blocked_requests: [...shared.blocked].slice(0, 100),
     refused_requests: [...(proxy ? proxy.stats.blocked : []), ...shared.refused].slice(0, 100),
-    browser: { chrome: version, sandbox: browser.agInfo.sandbox, via: browser.agInfo.via, warnings: browser.agInfo.warnings },
+    browser: { chrome: version, sandbox: browser.baInfo.sandbox, via: browser.baInfo.via, warnings: browser.baInfo.warnings },
     skipped_files: store.skipped.slice(0, 200),
     failed_pages: failedPages.slice(0, 100),
     more_pages_not_taken: leftover,
@@ -666,7 +666,7 @@ main().then((code) => { for (const f of cleanup) { try { f(); } catch { /* ignor
   const code = e && typeof e.code === 'string' && EXIT[e.code] !== undefined ? e.code : 'error';
   const message = String((e && e.message) || e).split('\n')[0].slice(0, 400);
   process.stderr.write('Ошибка: ' + message + '\n');
-  if (process.env.AGECMS_CAPTURE_DEBUG) process.stderr.write(String(e && e.stack) + '\n');
+  if (process.env.BOT_AICMS_CAPTURE_DEBUG) process.stderr.write(String(e && e.stack) + '\n');
   progress.end('failed', { code, error: message, message });
   await Promise.race([Promise.allSettled(cleanup.map(async (f) => f())), sleep(4000)]);
   process.exit(EXIT[code] ?? 1);

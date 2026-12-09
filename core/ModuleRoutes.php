@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 
@@ -23,7 +23,7 @@ final class ModuleRoutes
     private const PARAM_VALUE = '/^[A-Za-z0-9_-]{1,64}$/';
     private const MAX_ROUTES = 50;
     /** Request headers a route can never ask for: the session of the admin, cookies, the address the core works out itself. */
-    private const FORBIDDEN_HEADERS = ['cookie', 'set-cookie', 'host', 'x-agecms-poll', 'x-csrf-token', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip', 'forwarded'];
+    private const FORBIDDEN_HEADERS = ['cookie', 'set-cookie', 'host', 'x-bot-aicms-poll', 'x-csrf-token', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip', 'forwarded'];
     public const MAX_HEADERS = 5;
     /** Largest JSON body of an API route in KB (the default is 256) and the largest max_kb of a picture on a route. */
     public const API_BODY_MAX_KB = 1024;
@@ -37,48 +37,48 @@ final class ModuleRoutes
     {
         $declared = $manifest['routes'] ?? [];
         if (!is_array($declared) || !array_is_list($declared) || count($declared) > self::MAX_ROUTES) {
-            throw new AgeCMSException('routes must be a list of at most ' . self::MAX_ROUTES . ' routes');
+            throw new Bot_aicmsException('routes must be a list of at most ' . self::MAX_ROUTES . ' routes');
         }
         $routes = [];
         $seen = [];
         foreach ($declared as $i => $route) {
             if (!is_array($route) || array_diff(array_keys($route), ['path', 'methods', 'rate', 'cache', 'max_age', 'indexable', 'upload', 'api', 'headers', 'max_body_kb', 'embed']) !== []) {
-                throw new AgeCMSException("routes[{$i}]: unknown or missing fields");
+                throw new Bot_aicmsException("routes[{$i}]: unknown or missing fields");
             }
             $path = $route['path'] ?? null;
             if (!is_string($path) || strlen($path) > 120 || $path[0] !== '/') {
-                throw new AgeCMSException("routes[{$i}]: path must be a string starting with /");
+                throw new Bot_aicmsException("routes[{$i}]: path must be a string starting with /");
             }
             $segments = explode('/', substr($path, 1));
             if (count($segments) > 6) {
-                throw new AgeCMSException("routes[{$i}]: more than 6 segments");
+                throw new Bot_aicmsException("routes[{$i}]: more than 6 segments");
             }
             $names = [];
             foreach ($segments as $n => $segment) {
                 if (preg_match(self::SEGMENT, $segment) !== 1) {
-                    throw new AgeCMSException("routes[{$i}]: bad segment '{$segment}' (lowercase letters, digits, - _ or {name})");
+                    throw new Bot_aicmsException("routes[{$i}]: bad segment '{$segment}' (lowercase letters, digits, - _ or {name})");
                 }
                 if (self::isParam($segment)) {
                     if ($n === 0) {
-                        throw new AgeCMSException("routes[{$i}]: the first segment cannot be a placeholder");
+                        throw new Bot_aicmsException("routes[{$i}]: the first segment cannot be a placeholder");
                     }
                     if (in_array($segment, $names, true)) {
-                        throw new AgeCMSException("routes[{$i}]: placeholder {$segment} used twice");
+                        throw new Bot_aicmsException("routes[{$i}]: placeholder {$segment} used twice");
                     }
                     $names[] = $segment;
                 }
             }
             if (in_array($segments[0], array_merge(Pages::RESERVED, self::CORE_SEGMENTS), true)) {
-                throw new AgeCMSException("routes[{$i}]: /{$segments[0]} belongs to the core");
+                throw new Bot_aicmsException("routes[{$i}]: /{$segments[0]} belongs to the core");
             }
             if (isset($seen[$path])) {
-                throw new AgeCMSException("routes[{$i}]: {$path} is declared twice");
+                throw new Bot_aicmsException("routes[{$i}]: {$path} is declared twice");
             }
             $seen[$path] = true;
 
             $methods = $route['methods'] ?? ['GET'];
             if (!is_array($methods) || $methods === [] || array_diff($methods, ['GET', 'POST']) !== [] || count(array_unique($methods)) !== count($methods)) {
-                throw new AgeCMSException("routes[{$i}]: methods may be GET and POST");
+                throw new Bot_aicmsException("routes[{$i}]: methods may be GET and POST");
             }
             $methods = array_values($methods);
 
@@ -87,50 +87,50 @@ final class ModuleRoutes
                 $rate = in_array('POST', $methods, true) ? ['limit' => 10, 'window' => 60] : ['limit' => 120, 'window' => 60];
             } elseif (!is_array($rate) || array_keys($rate) !== ['limit', 'window'] || !is_int($rate['limit']) || !is_int($rate['window'])
                 || $rate['limit'] < 1 || $rate['limit'] > 600 || $rate['window'] < 10 || $rate['window'] > 3600) {
-                throw new AgeCMSException("routes[{$i}]: rate needs limit 1..600 and window 10..3600");
+                throw new Bot_aicmsException("routes[{$i}]: rate needs limit 1..600 and window 10..3600");
             }
 
             $cache = $route['cache'] ?? 'private';
             if (!in_array($cache, ['private', 'public'], true)) {
-                throw new AgeCMSException("routes[{$i}]: cache is private or public");
+                throw new Bot_aicmsException("routes[{$i}]: cache is private or public");
             }
             $maxAge = $route['max_age'] ?? 300;
             if ($cache === 'public' && ($methods !== ['GET'] || !is_int($maxAge) || $maxAge < 1 || $maxAge > 86400)) {
-                throw new AgeCMSException("routes[{$i}]: a public route is GET only, max_age 1..86400");
+                throw new Bot_aicmsException("routes[{$i}]: a public route is GET only, max_age 1..86400");
             }
             if ($cache === 'private' && isset($route['max_age'])) {
-                throw new AgeCMSException("routes[{$i}]: max_age only goes with cache public");
+                throw new Bot_aicmsException("routes[{$i}]: max_age only goes with cache public");
             }
             $indexable = $route['indexable'] ?? false;
             if (!is_bool($indexable) || ($indexable && $cache !== 'public')) {
-                throw new AgeCMSException("routes[{$i}]: indexable is true or false and only goes with cache public");
+                throw new Bot_aicmsException("routes[{$i}]: indexable is true or false and only goes with cache public");
             }
             $api = $route['api'] ?? false;
             if (!is_bool($api)) {
-                throw new AgeCMSException("routes[{$i}]: api is true or false");
+                throw new Bot_aicmsException("routes[{$i}]: api is true or false");
             }
             if ($api && ($cache !== 'private' || $indexable)) {
-                throw new AgeCMSException("routes[{$i}]: an api route is never public or indexable (cache private, no indexable)");
+                throw new Bot_aicmsException("routes[{$i}]: an api route is never public or indexable (cache private, no indexable)");
             }
             $embed = $route['embed'] ?? false;
             if (!is_bool($embed) || ($embed && ($api || !in_array('GET', $methods, true)))) {
-                throw new AgeCMSException("routes[{$i}]: embed is true or false and only goes with a page address that takes GET (not api)");
+                throw new Bot_aicmsException("routes[{$i}]: embed is true or false and only goes with a page address that takes GET (not api)");
             }
             $headers = $route['headers'] ?? [];
             if (!is_array($headers) || !array_is_list($headers) || count($headers) > self::MAX_HEADERS || count(array_unique($headers)) !== count($headers)) {
-                throw new AgeCMSException("routes[{$i}]: headers is a list of at most " . self::MAX_HEADERS . ' different names');
+                throw new Bot_aicmsException("routes[{$i}]: headers is a list of at most " . self::MAX_HEADERS . ' different names');
             }
             foreach ($headers as $h) {
                 if (!is_string($h) || preg_match('/^[a-z0-9-]{1,50}$/', $h) !== 1 || in_array($h, self::FORBIDDEN_HEADERS, true)) {
-                    throw new AgeCMSException("routes[{$i}]: bad header name (lowercase letters, digits and -; cookie, host and the headers of the session cannot be asked for)");
+                    throw new Bot_aicmsException("routes[{$i}]: bad header name (lowercase letters, digits and -; cookie, host and the headers of the session cannot be asked for)");
                 }
             }
             if ($headers !== [] && !$api) {
-                throw new AgeCMSException("routes[{$i}]: headers only go with an api route");
+                throw new Bot_aicmsException("routes[{$i}]: headers only go with an api route");
             }
             $maxBody = $route['max_body_kb'] ?? self::API_BODY_DEFAULT_KB;
             if (!is_int($maxBody) || $maxBody < 1 || $maxBody > self::API_BODY_MAX_KB || (isset($route['max_body_kb']) && !$api)) {
-                throw new AgeCMSException("routes[{$i}]: max_body_kb is 1.." . self::API_BODY_MAX_KB . ' and only goes with an api route');
+                throw new Bot_aicmsException("routes[{$i}]: max_body_kb is 1.." . self::API_BODY_MAX_KB . ' and only goes with an api route');
             }
             $upload = null;
             if (isset($route['upload'])) {
@@ -139,11 +139,11 @@ final class ModuleRoutes
                 $maxKb = is_array($u) ? ($u['max_kb'] ?? 2048) : null;
                 $maxFiles = is_array($u) ? ($u['max_files'] ?? 1) : null;
                 if (!in_array('POST', $methods, true) || $cache !== 'private') {
-                    throw new AgeCMSException("routes[{$i}]: upload goes only with a POST address and cache private");
+                    throw new Bot_aicmsException("routes[{$i}]: upload goes only with a POST address and cache private");
                 }
                 if (!is_array($u) || array_diff(array_keys($u), ['kinds', 'max_kb', 'max_files']) !== []
                     || $kinds !== ['image'] || !is_int($maxKb) || $maxKb < 1 || $maxKb > ModuleUpload::SMALL_MAX_KB || !is_int($maxFiles) || $maxFiles < 1 || $maxFiles > 10) {
-                    throw new AgeCMSException("routes[{$i}]: upload on an address takes only images: kinds [\"image\"], max_kb 1.." . ModuleUpload::SMALL_MAX_KB . ', max_files 1..10');
+                    throw new Bot_aicmsException("routes[{$i}]: upload on an address takes only images: kinds [\"image\"], max_kb 1.." . ModuleUpload::SMALL_MAX_KB . ', max_files 1..10');
                 }
                 $upload = ['kinds' => ['image'], 'max_kb' => $maxKb, 'max_files' => $maxFiles];
             }
@@ -177,17 +177,17 @@ final class ModuleRoutes
                 foreach ($routes as $route) {
                     foreach ($claimed as $other) {
                         if (self::overlap($route['segments'], $other['segments'])) {
-                            throw new AgeCMSException("Route {$route['path']} collides with route {$other['path']} of module {$other['module']}");
+                            throw new Bot_aicmsException("Route {$route['path']} collides with route {$other['path']} of module {$other['module']}");
                         }
                     }
                     foreach ($pages as $slug) {
                         if (self::overlap($route['segments'], explode('/', $slug))) {
-                            throw new AgeCMSException("Route {$route['path']} collides with the page '{$slug}'");
+                            throw new Bot_aicmsException("Route {$route['path']} collides with the page '{$slug}'");
                         }
                     }
                 }
                 array_push($claimed, ...$routes);
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 $modules[$name] = ['status' => 'blocked', 'reason' => $e->getMessage(), 'manifest' => null, 'signed' => null];
                 Logger::moduleBlocked($name, $e->getMessage());
             }
@@ -204,7 +204,7 @@ final class ModuleRoutes
             }
             try {
                 array_push($out, ...self::parse($name, $info['manifest']));
-            } catch (AgeCMSException) {
+            } catch (Bot_aicmsException) {
                 // validateAll() has already blocked such a module
             }
         }

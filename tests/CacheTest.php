@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Cache, Content, Database, Renderer, Theme};
+use Bot_aicms\{Cache, Content, Database, Renderer, Theme};
 
 final class CacheTest extends TestCase
 {
@@ -88,7 +88,7 @@ final class CacheTest extends TestCase
         $this->warm('a');
         $this->warm('x/y');
         $this->assertSame(2, Cache::clearAll());
-        $this->assertSame([], glob(AGECMS_CACHE . '/*.html'));
+        $this->assertSame([], glob(BOT_AICMS_CACHE . '/*.html'));
     }
 
     public function testUnpublishedPagesAreNeverCached(): void
@@ -113,16 +113,16 @@ final class CacheTest extends TestCase
     {
         $this->freshSite();
         $name = 'zz_cache_test';
-        $dir = AGECMS_ROOT . '/themes/' . $name;
+        $dir = BOT_AICMS_ROOT . '/themes/' . $name;
         TestEnv::remove($dir);
         mkdir($dir, 0755, true);
-        copy(AGECMS_ROOT . '/themes/default/layout.php', $dir . '/layout.php');
-        $manifest = json_decode((string)file_get_contents(AGECMS_ROOT . '/themes/default/theme.json'), true, 512, JSON_THROW_ON_ERROR);
+        copy(BOT_AICMS_ROOT . '/themes/default/layout.php', $dir . '/layout.php');
+        $manifest = json_decode((string)file_get_contents(BOT_AICMS_ROOT . '/themes/default/theme.json'), true, 512, JSON_THROW_ON_ERROR);
         $manifest['name'] = $name;
         $manifest['cache_pages'] = ['contacts', 'contacts', 'Bad Slug', 'admin/x', 7];
         file_put_contents($dir . '/theme.json', json_encode($manifest, JSON_THROW_ON_ERROR));
         mkdir($dir . '/blocks');
-        copy(AGECMS_ROOT . '/themes/default/blocks/hero.php', $dir . '/blocks/hero.php');
+        copy(BOT_AICMS_ROOT . '/themes/default/blocks/hero.php', $dir . '/blocks/hero.php');
         try {
             $this->assertSame(['contacts'], Theme::cachePages($name), 'only valid unique slugs');
             $this->assertSame([], Theme::cachePages('default'), 'the field is optional');

@@ -18,14 +18,14 @@ const CHROME_PATHS = [
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
 ];
 
-/** Path of an installed Chrome/Chromium, or null. Order: the path given, AGECMS_CHROME, CHROME_PATH, the usual places. */
+/** Path of an installed Chrome/Chromium, or null. Order: the path given, BOT_AICMS_CHROME, CHROME_PATH, the usual places. */
 export function findChrome(preferred) {
   if (typeof preferred === 'string' && preferred !== '' && !fs.existsSync(preferred)) {
     const e = new Error('Chrome не найден по указанному пути: ' + preferred);
     e.code = 'no_chrome';
     throw e;
   }
-  for (const p of [preferred, process.env.AGECMS_CHROME, process.env.CHROME_PATH, ...CHROME_PATHS]) {
+  for (const p of [preferred, process.env.BOT_AICMS_CHROME, process.env.CHROME_PATH, ...CHROME_PATHS]) {
     if (p && fs.existsSync(p)) return p;
   }
   return null;
@@ -46,7 +46,7 @@ const SANDBOX_ERROR = /sandbox|namespace|setuid|zygote|clone\(|CLONE_NEWUSER|use
  * all traffic through the guard proxy, no secrets in its environment. Tries, in this order: the Chrome that was named or found,
  * the "chrome" channel of Playwright, the Chromium that Playwright keeps in PLAYWRIGHT_BROWSERS_PATH.
  * When the sandbox cannot start (a container, restricted user namespaces) and the process does not run as root, it starts
- * once more without the sandbox and says so in `browser.agInfo.warnings`.
+ * once more without the sandbox and says so in `browser.baInfo.warnings`.
  *
  * @param {object} o {chromePath, explicit, headless, proxy:{server,username,password}|null, sandbox:'auto'|'on', args:string[]}
  */
@@ -81,7 +81,7 @@ export async function launch(o = {}) {
           ...(a.executablePath ? { executablePath: a.executablePath } : {}), ...(a.channel ? { channel: a.channel } : {}),
           ...(o.proxy ? { proxy: { server: o.proxy.server, username: o.proxy.username, password: o.proxy.password, bypass: '<-loopback>' } } : {}),
         });
-        browser.agInfo = { via: a.via, sandbox, warnings: sandbox ? [] : ['Chrome запущен без песочницы: в этой системе она недоступна. Захват идёт под защитой проверки адресов, но лучше включить песочницу (пользовательские пространства имён) или запускать Chrome в контейнере.'] };
+        browser.baInfo = { via: a.via, sandbox, warnings: sandbox ? [] : ['Chrome запущен без песочницы: в этой системе она недоступна. Захват идёт под защитой проверки адресов, но лучше включить песочницу (пользовательские пространства имён) или запускать Chrome в контейнере.'] };
         return browser;
       } catch (e) {
         lastError = e;
@@ -118,7 +118,7 @@ export async function makeContext(browser, kind, { store, log, state, userAgent,
   // A window that a page opens for itself is closed at once: the capture works with its own pages only.
   ctx.on('page', (p) => { p.opener().then((o) => { if (o) p.close().catch(() => {}); }).catch(() => {}); });
   const pending = new Set();
-  ctx.agPending = pending;
+  ctx.baPending = pending;
   const KEEP = new Set(['stylesheet', 'script', 'font', 'image', 'media', 'other', 'texttrack']);
   await ctx.route('**/*', async (route) => {
     const req = route.request();
@@ -178,7 +178,7 @@ export async function makeContext(browser, kind, { store, log, state, userAgent,
 }
 
 /** Waits until the files of the last page are saved. */
-export const idle = (ctx) => Promise.allSettled([...ctx.agPending]);
+export const idle = (ctx) => Promise.allSettled([...ctx.baPending]);
 
 /** Scrolls through the page so that lazy pictures and animations fire, then waits for fonts and pictures. */
 export async function settle(page) {

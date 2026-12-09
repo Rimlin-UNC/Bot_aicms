@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Cache, Pages};
+use Bot_aicms\{Cache, Pages};
 
 if (in_array('--all', $argv, true)) {
     $done = 0;

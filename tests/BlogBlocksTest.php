@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Cache, Database, Pages, Queue, Renderer, Revisions, SchemaValidator, Seo, ValidationException};
+use Bot_aicms\{Cache, Database, Pages, Queue, Renderer, Revisions, SchemaValidator, Seo, ValidationException};
 
 final class BlogBlocksTest extends TestCase
 {
@@ -81,16 +81,16 @@ final class BlogBlocksTest extends TestCase
         $this->assertContains('<h2>Заголовок статьи</h2>', $html);
         $this->assertContains("<div class=\"rich\"><h2>Большой</h2>\n<p>Текст <a href=\"/x\">ссылка</a></p></div>", $html);
         $this->assertNotContains('onclick', $html);
-        $this->assertNotContains('data-ag-rich', $html, 'visitors get no editing marks');
+        $this->assertNotContains('data-ba-rich', $html, 'visitors get no editing marks');
 
         $editing = Renderer::renderSlug('stat', true, 'csrf')['html'];
-        $this->assertContains('data-ag-field="body" data-ag-multi data-ag-rich', $editing);
+        $this->assertContains('data-ba-field="body" data-ba-multi data-ba-rich', $editing);
         $this->assertContains('"type":"richtext"', $editing, 'the block form knows the field type');
 
         // A value stored before the white list existed is cleaned again on output.
         Database::write(static fn(PDO $pdo) => $pdo->exec("UPDATE pages SET blocks_json = '[{\"id\":\"a\",\"type\":\"article\",\"data\":{\"body\":\"<p>ok</p><script>alert(1)</script>\"}}]' WHERE slug = 'stat'"));
         $this->assertNotContains('<script>alert', Renderer::renderSlug('stat', false)['html']);
-        $this->assertSame(['heading' => 'Заголовок', 'body' => 'Текст'], \AgeCMS\BlockEditor::skeleton(\AgeCMS\Theme::blocks('default')['article']['fields']), 'a new article block gets placeholder text');
+        $this->assertSame(['heading' => 'Заголовок', 'body' => 'Текст'], \Bot_aicms\BlockEditor::skeleton(\Bot_aicms\Theme::blocks('default')['article']['fields']), 'a new article block gets placeholder text');
         $added = Queue::submit($this->admin(), 'add_block', ['slug' => 'stat', 'type' => 'article']);
         $this->assertSame('<p>Текст</p>', Pages::doc('stat')['blocks'][1]['data']['body'], 'the placeholder becomes a paragraph');
         $this->assertTrue(is_string($added['block_id']));

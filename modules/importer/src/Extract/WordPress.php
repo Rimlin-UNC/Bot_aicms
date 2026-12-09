@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
-use AgeCMS\Modules\Importer\Detect\Detector;
-use AgeCMS\Modules\Importer\Html\Dom;
-use AgeCMS\Modules\Importer\Html\MenuFinder;
-use AgeCMS\Modules\Importer\ImportException;
-use AgeCMS\Modules\Importer\Neutral;
-use AgeCMS\Modules\Importer\Net\Fetcher;
-use AgeCMS\Modules\Importer\Net\Response;
-use AgeCMS\Modules\Importer\Net\Robots;
-use AgeCMS\Modules\Importer\Url;
+use Bot_aicms\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\Html\Dom;
+use Bot_aicms\Modules\Importer\Html\MenuFinder;
+use Bot_aicms\Modules\Importer\ImportException;
+use Bot_aicms\Modules\Importer\Neutral;
+use Bot_aicms\Modules\Importer\Net\Fetcher;
+use Bot_aicms\Modules\Importer\Net\Response;
+use Bot_aicms\Modules\Importer\Net\Robots;
+use Bot_aicms\Modules\Importer\Url;
 
 /**
  * WordPress through its open REST API (/wp-json/wp/v2/, or ?rest_route= when pretty links are off): pages, then posts,

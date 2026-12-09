@@ -3,7 +3,7 @@
 # attachment. Sites do not read it (they update from the "releases" branch, see publish-release.sh), it is the page people
 # see on the repository. Safe to run again: an existing release of the version is left as it is.
 #   bin/github-release.sh <version> [commit] [dist] [notes.json]
-# commit: what the tag points at (default: HEAD). dist: folder with agecms-<version>.json.gz (default: dist).
+# commit: what the tag points at (default: HEAD). dist: folder with bot_aicms-<version>.json.gz (default: dist).
 # notes.json: file with "notes" and "date" (default: <dist>/release.json).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,7 +12,7 @@ COMMIT="${2:-HEAD}"
 DIST="${3:-dist}"
 META="${4:-$DIST/release.json}"
 TAG="v$VERSION"
-PACKAGE="$DIST/agecms-$VERSION.json.gz"
+PACKAGE="$DIST/bot_aicms-$VERSION.json.gz"
 [ -f "$PACKAGE" ] || { echo "No $PACKAGE" >&2; exit 1; }
 [ -f "$META" ] || { echo "No $META" >&2; exit 1; }
 command -v gh >/dev/null || { echo "gh (GitHub CLI) is not installed: the GitHub release was skipped" >&2; exit 0; }
@@ -32,5 +32,5 @@ LATEST=true
 [ "${GITHUB_RELEASE_LATEST:-1}" = "0" ] && LATEST=false
 ASSETS=("$PACKAGE")
 [ "$DIST" != "dist" ] || ASSETS+=("$DIST/release.json")
-gh release create "$TAG" "${ASSETS[@]}" --repo "$REPO" --target "$SHA" --title "AgeCMS $VERSION" --notes-file "$NOTES" --latest="$LATEST"
+gh release create "$TAG" "${ASSETS[@]}" --repo "$REPO" --target "$SHA" --title "Bot_aicms $VERSION" --notes-file "$NOTES" --latest="$LATEST"
 echo "GitHub release: https://github.com/$REPO/releases/tag/$TAG"

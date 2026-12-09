@@ -51,10 +51,10 @@ if (opt.scout) {
 // A capture: a package folder with two pages.
 const out = opt.out;
 const put = (name, bytes) => { fs.mkdirSync(path.dirname(path.join(out, name)), { recursive: true }); fs.writeFileSync(path.join(out, name), bytes); };
-const S = '/__agecms_copy__/';
+const S = '/__bot_aicms_copy__/';
 const page = (t) => `<html lang="ru"><head><meta charset="utf-8"><link rel="stylesheet" href="${S}old.test/css/a.css"></head><body><h1>${t}</h1><p>Текст страницы ${t}</p></body></html>`;
 put('manifest.json', JSON.stringify({
-  format: 'agecms-capture/1', tool: { name: 'agecms-capture', version: '1.0.0' }, source: { url, kind: 'url' }, platform: 'tilda', site: { title: 'Тестовый сайт' },
+  format: 'bot_aicms-capture/1', tool: { name: 'bot_aicms-capture', version: '1.0.0' }, source: { url, kind: 'url' }, platform: 'tilda', site: { title: 'Тестовый сайт' },
   totals: { files: 1, bytes: 40 }, trackers_removed: [],
   pages: [
     { id: 1, url: 'https://old.test/', path: '/', file: 'pages/0001.html', mode: 'source', platform: 'tilda', title: 'Главная', description: '', noindex: false, forms: [], trackers: [], notes: [], verify: { desktop: 0.99, mobile: 0.98 } },

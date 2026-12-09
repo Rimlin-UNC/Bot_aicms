@@ -1,16 +1,16 @@
-# Для ИИ-агентов: установка AgeCMS
+# Для ИИ-агентов: установка Bot_aicms
 
-Этот файл читает агент, которого попросили поставить AgeCMS. Правка уже работающего сайта описана в `core/agent.md` (на сайте он отдаётся как `/AGENT.md`).
+Этот файл читает агент, которого попросили поставить Bot_aicms. Правка уже работающего сайта описана в `core/agent.md` (на сайте он отдаётся как `/AGENT.md`).
 
 ## Свой сервер на Debian или Ubuntu
 
 Если у вас root на сервере с Debian или Ubuntu, всё ниже делает одна команда: PHP с расширениями, nginx (или уже стоящий Apache), Node.js и Chrome для режима «Точная копия» импорта, права, виртуальный хост, сертификат Let's Encrypt, установка, ночной бэкап и планировщик в cron.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/install.sh | sudo bash -s -- example.com --name="Название"
+curl -fsSL https://raw.githubusercontent.com/Rimlin-UNC/Bot_aicms/main/install.sh | sudo bash -s -- example.com --name="Название"
 ```
 
-В конце она печатает адрес админки и пароль администратора: передайте его владельцу, в журналы и чаты не копируйте. Параметры: `--email=`, `--admin=`, `--password=`, `--dir=`, `--web=nginx|apache`, `--php=8.4`, `--no-ssl`, `--no-demo`, `--no-capture` (не ставить Node.js и Chrome: около 1 ГБ и несколько минут, нужно только для переноса чужого сайта по адресу). Журнал: `/var/log/agecms-install.log`, Node.js и Chrome: `/var/log/agecms-install-capture.log`. В конце установщик печатает строку «Захват сайтов: готов» либо причину, почему не готов (мало места на диске, нет доступа к репозиториям, Chrome не запустился); сайт при этом всё равно установлен. Если сертификат не получен (домен ещё не смотрит на сервер), сайт работает по http, позже выполните в каталоге сайта `certbot --nginx -d example.com`, затем `sudo -u www-data php bin/config.php set site_url https://example.com` и `sudo -u www-data php bin/rebuild-cache.php --all`. После этого переходите к шагу 5 ниже. На хостинге с панелью, на другой системе или со своим веб-сервером ставьте по шагам.
+В конце она печатает адрес админки и пароль администратора: передайте его владельцу, в журналы и чаты не копируйте. Параметры: `--email=`, `--admin=`, `--password=`, `--dir=`, `--web=nginx|apache`, `--php=8.4`, `--no-ssl`, `--no-demo`, `--no-capture` (не ставить Node.js и Chrome: около 1 ГБ и несколько минут, нужно только для переноса чужого сайта по адресу). Журнал: `/var/log/bot_aicms-install.log`, Node.js и Chrome: `/var/log/bot_aicms-install-capture.log`. В конце установщик печатает строку «Захват сайтов: готов» либо причину, почему не готов (мало места на диске, нет доступа к репозиториям, Chrome не запустился); сайт при этом всё равно установлен. Если сертификат не получен (домен ещё не смотрит на сервер), сайт работает по http, позже выполните в каталоге сайта `certbot --nginx -d example.com`, затем `sudo -u www-data php bin/config.php set site_url https://example.com` и `sudo -u www-data php bin/rebuild-cache.php --all`. После этого переходите к шагу 5 ниже. На хостинге с панелью, на другой системе или со своим веб-сервером ставьте по шагам.
 
 ## Порядок установки
 
@@ -30,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/likvp/AgeCMS/main/install.sh | sudo
 
 ## SQLite старше 3.27 (REG.RU и другие общие хостинги)
 
-Ядро работает на SQLite 3.26 и новее. Если на сайте ядро старше 1.8.0, а SQLite старше 3.27 (`php bin/requirements.php`, строка «SQLite 3.27 или новее»), кнопка «Обновить» падает с `near "INTO": syntax error`. Сначала замените один файл `core/Backup.php` на файл из последнего выпуска (`https://raw.githubusercontent.com/likvp/AgeCMS/main/core/Backup.php`, прежний сохраните рядом), потом обновляйте как обычно. Подробно в README, раздел «Обновление на SQLite старше 3.27».
+Ядро работает на SQLite 3.26 и новее. Если на сайте ядро старше 1.8.0, а SQLite старше 3.27 (`php bin/requirements.php`, строка «SQLite 3.27 или новее»), кнопка «Обновить» падает с `near "INTO": syntax error`. Сначала замените один файл `core/Backup.php` на файл из последнего выпуска (`https://raw.githubusercontent.com/Rimlin-UNC/Bot_aicms/main/core/Backup.php`, прежний сохраните рядом), потом обновляйте как обычно. Подробно в README, раздел «Обновление на SQLite старше 3.27».
 
 Если вы правите код ядра: любую новую возможность SQL проверяйте на SQLite 3.26 (`SQLITE=3.26 bin/test-matrix.sh 8.1`), а код, который выполняется до записи файлов обновления, держите простым. Список того, что нельзя, в `CONTRIBUTING.md`.
 

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Content, Database, Pages, Queue, Revisions, Security};
+use Bot_aicms\{Actor, Content, Database, Pages, Queue, Revisions, Security};
 
 final class RenameTest extends TestCase
 {
@@ -67,24 +67,24 @@ final class RenameTest extends TestCase
         $this->freshSite(['demo' => true]);
         $this->createPage('a');
         $this->createPage('b');
-        $this->assertThrows(AgeCMS\ValidationException::class, fn() => $this->rename('index', 'home'), 'home page');
-        $this->assertThrows(AgeCMS\ValidationException::class, fn() => $this->rename('a', 'a'), 'same');
-        $this->assertThrows(AgeCMS\ValidationException::class, fn() => $this->rename('a', 'b'), 'already exists');
-        $this->assertThrows(AgeCMS\ValidationException::class, fn() => $this->rename('a', 'Bad Slug'), 'not a valid slug');
-        $this->assertThrows(AgeCMS\ValidationException::class, fn() => $this->rename('a', 'admin/x'), 'not a valid slug');
-        $this->assertThrows(AgeCMS\NotFoundException::class, fn() => $this->rename('nothing', 'x'), 'not found');
+        $this->assertThrows(Bot_aicms\ValidationException::class, fn() => $this->rename('index', 'home'), 'home page');
+        $this->assertThrows(Bot_aicms\ValidationException::class, fn() => $this->rename('a', 'a'), 'same');
+        $this->assertThrows(Bot_aicms\ValidationException::class, fn() => $this->rename('a', 'b'), 'already exists');
+        $this->assertThrows(Bot_aicms\ValidationException::class, fn() => $this->rename('a', 'Bad Slug'), 'not a valid slug');
+        $this->assertThrows(Bot_aicms\ValidationException::class, fn() => $this->rename('a', 'admin/x'), 'not a valid slug');
+        $this->assertThrows(Bot_aicms\NotFoundException::class, fn() => $this->rename('nothing', 'x'), 'not found');
 
         Queue::submit($this->admin(), 'delete_page', ['slug' => 'b']);
-        $this->assertThrows(AgeCMS\ValidationException::class, fn() => $this->rename('a', 'b'), 'belongs to a deleted page');
+        $this->assertThrows(Bot_aicms\ValidationException::class, fn() => $this->rename('a', 'b'), 'belongs to a deleted page');
 
         $viewer = new Actor('agent', 'v', 'viewer', 's');
-        $this->assertThrows(AgeCMS\ForbiddenException::class, fn() => Queue::submit($viewer, 'rename_page', ['slug' => 'a', 'new_slug' => 'c']));
+        $this->assertThrows(Bot_aicms\ForbiddenException::class, fn() => Queue::submit($viewer, 'rename_page', ['slug' => 'a', 'new_slug' => 'c']));
 
         // the old address cannot be rolled back or restored while the page lives elsewhere
         $this->rename('a', 'c');
         $revision = (int)Revisions::history('a')[1]['id'];
-        $this->assertThrows(AgeCMS\ValidationException::class, fn() => Queue::submit($this->admin(), 'rollback', ['slug' => 'a', 'revision_id' => $revision]), 'moved to another address');
-        $this->assertThrows(AgeCMS\NotFoundException::class, fn() => Queue::submit($this->admin(), 'restore_page', ['slug' => 'a']));
+        $this->assertThrows(Bot_aicms\ValidationException::class, fn() => Queue::submit($this->admin(), 'rollback', ['slug' => 'a', 'revision_id' => $revision]), 'moved to another address');
+        $this->assertThrows(Bot_aicms\NotFoundException::class, fn() => Queue::submit($this->admin(), 'restore_page', ['slug' => 'a']));
     }
 
     public function testANewPageAtAnOldAddressDropsTheRedirect(): void

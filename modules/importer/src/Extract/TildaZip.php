@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
-use AgeCMS\Modules\Importer\ImportException;
-use AgeCMS\Modules\Importer\Url;
+use Bot_aicms\Modules\Importer\ImportException;
+use Bot_aicms\Modules\Importer\Url;
 use ZipArchive;
 
 /**

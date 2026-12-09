@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\Installer;
+use Bot_aicms\Installer;
 
 $opts = getopt('', ['url:', 'name::', 'description::', 'admin::', 'password::', 'no-demo', 'strict', 'help']);
 if (isset($opts['help']) || !isset($opts['url'])) {
@@ -30,7 +30,7 @@ if ($missingRecommended !== []) {
 try {
     $result = Installer::install([
         'site_url' => (string)$opts['url'],
-        'site_name' => is_string($opts['name'] ?? null) ? $opts['name'] : 'AgeCMS',
+        'site_name' => is_string($opts['name'] ?? null) ? $opts['name'] : 'Bot_aicms',
         'site_description' => is_string($opts['description'] ?? null) ? $opts['description'] : '',
         'admin_user' => is_string($opts['admin'] ?? null) ? $opts['admin'] : 'admin',
         'admin_password' => is_string($opts['password'] ?? null) ? $opts['password'] : null,
@@ -41,7 +41,7 @@ try {
     exit(1);
 }
 
-echo "AgeCMS installed.\n";
+echo "Bot_aicms installed.\n";
 echo "Site:     {$result['site_url']}\n";
 echo "Admin:    {$result['admin_user']}\n";
 if ($result['generated']) {

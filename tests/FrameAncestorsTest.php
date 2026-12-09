@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Config, Embedding, SkillRegistry};
+use Bot_aicms\{Config, Embedding, SkillRegistry};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -68,7 +68,7 @@ final class FrameAncestorsTest extends HttpCase
         $this->boot();
         $first = $this->http('GET', '/');
         $second = $this->http('GET', '/');
-        $this->assertSame('hit', $second['headers']['x-agecms-cache'] ?? '', 'the second visit comes from the shadow cache');
+        $this->assertSame('hit', $second['headers']['x-bot-aicms-cache'] ?? '', 'the second visit comes from the shadow cache');
         $this->closed($first, 'page from PHP');
         $this->closed($second, 'page from the cache');
         $this->closed($this->http('GET', '/admin/'), 'admin');
@@ -79,10 +79,10 @@ final class FrameAncestorsTest extends HttpCase
         $this->boot();
         Config::set('security.frame_ancestors', ['telegram']);
         $first = $this->http('GET', '/');
-        $this->assertSame('miss', $first['headers']['x-agecms-cache'] ?? '');
+        $this->assertSame('miss', $first['headers']['x-bot-aicms-cache'] ?? '');
         $this->open($first, 'page from PHP');
         $second = $this->http('GET', '/');
-        $this->assertSame('hit', $second['headers']['x-agecms-cache'] ?? '');
+        $this->assertSame('hit', $second['headers']['x-bot-aicms-cache'] ?? '');
         $this->open($second, 'page from the cache');
         $this->open($this->http('GET', '/?x=1'), 'page with a query');
         $missing = $this->http('GET', '/no-such-page-here');
@@ -168,7 +168,7 @@ final class FrameAncestorsTest extends HttpCase
     public function testConsoleRefusesATypo(): void
     {
         $this->freshSite();
-        $env = 'AGECMS_DATA_DIR=' . escapeshellarg(AGECMS_DATA) . ' AGECMS_CACHE_DIR=' . escapeshellarg(AGECMS_CACHE) . ' AGECMS_MODULES_DIR=' . escapeshellarg(AGECMS_MODULES) . ' AGECMS_UPLOADS_DIR=' . escapeshellarg(AGECMS_UPLOADS);
+        $env = 'BOT_AICMS_DATA_DIR=' . escapeshellarg(BOT_AICMS_DATA) . ' BOT_AICMS_CACHE_DIR=' . escapeshellarg(BOT_AICMS_CACHE) . ' BOT_AICMS_MODULES_DIR=' . escapeshellarg(BOT_AICMS_MODULES) . ' BOT_AICMS_UPLOADS_DIR=' . escapeshellarg(BOT_AICMS_UPLOADS);
         $run = static fn(string $args): string => (string)shell_exec($env . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/config.php') . ' ' . $args . ' 2>&1');
         $this->assertContains('Not accepted: http://evil.example', $run('set security.frame_ancestors http://evil.example'));
         Config::reset();
@@ -185,10 +185,10 @@ final class FrameAncestorsTest extends HttpCase
     {
         $root = dirname(__DIR__);
         $nginx = (string)file_get_contents($root . '/nginx.vhost.example');
-        $this->assertNotContains('agecms_csp', $nginx, 'no policy map: PHP sends the policy');
+        $this->assertNotContains('bot_aicms_csp', $nginx, 'no policy map: PHP sends the policy');
         $this->assertNotContains('fastcgi_hide_header Content-Security-Policy', $nginx);
         $this->assertContains('$http_sec_fetch_dest', $nginx);
-        $this->assertContains('$agecms_framed', $nginx);
+        $this->assertContains('$bot_aicms_framed', $nginx);
         $before = substr($nginx, 0, (int)strpos($nginx, 'location ^~ /assets/cache/'));
         $this->assertNotContains('add_header', preg_replace('/^\s*#.*$/m', '', $before), 'no add_header at server level');
         $htaccess = (string)file_get_contents($root . '/.htaccess');

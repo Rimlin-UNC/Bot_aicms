@@ -12,7 +12,7 @@ $requests = (int)($argv[1] ?? 3000);
 $concurrency = (int)($argv[2] ?? 32);
 
 $external = isset($argv[3]) ? rtrim($argv[3], '/') : null;
-$tmp = sys_get_temp_dir() . '/agecms-bench-' . getmypid();
+$tmp = sys_get_temp_dir() . '/bot_aicms-bench-' . getmypid();
 if ($external === null) {
     mkdir($tmp, 0700, true);
     $root = dirname(__DIR__);
@@ -21,8 +21,8 @@ if ($external === null) {
     fclose($sock);
 
     $env = [
-        'AGECMS_DATA_DIR' => "$tmp/data", 'AGECMS_CACHE_DIR' => "$tmp/cache", 'AGECMS_MODULES_DIR' => "$tmp/modules",
-        'AGECMS_UPLOADS_DIR' => "$tmp/uploads", 'PHP_CLI_SERVER_WORKERS' => '4', 'PATH' => (string)getenv('PATH'),
+        'BOT_AICMS_DATA_DIR' => "$tmp/data", 'BOT_AICMS_CACHE_DIR' => "$tmp/cache", 'BOT_AICMS_MODULES_DIR' => "$tmp/modules",
+        'BOT_AICMS_UPLOADS_DIR' => "$tmp/uploads", 'PHP_CLI_SERVER_WORKERS' => '4', 'PATH' => (string)getenv('PATH'),
     ];
     mkdir("$tmp/modules");
     $install = proc_open([PHP_BINARY, "$root/bin/install.php", "--url=http://127.0.0.1:$port", '--password=Bench-pass-123456'], [['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']], $p, $root, $env);
@@ -86,7 +86,7 @@ $base = $external ?? "http://127.0.0.1:$port";
 run("$base/?w=%d", 50, 4);            // warm opcache and SQLite
 file_get_contents("$base/");           // store the cache file
 $probe = get_headers("$base/", true);
-if (($probe['X-AgeCMS-Cache'] ?? '') !== 'hit') {
+if (($probe['X-Bot-Aicms-Cache'] ?? '') !== 'hit') {
     fwrite(STDERR, "the page is not served from the cache, nothing to compare\n");
     exit(1);
 }

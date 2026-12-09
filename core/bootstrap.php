@@ -1,28 +1,29 @@
 <?php
 declare(strict_types=1);
 
-if (defined('AGECMS_BOOTED')) {
+if (defined('BOT_AICMS_BOOTED')) {
     return;
 }
-define('AGECMS_BOOTED', true);
+define('BOT_AICMS_BOOTED', true);
 if (!headers_sent()) {
     header_remove('X-Powered-By');
 }
 
-defined('AGECMS_ROOT') || define('AGECMS_ROOT', dirname(__DIR__));
-defined('AGECMS_DATA') || define('AGECMS_DATA', getenv('AGECMS_DATA_DIR') ?: AGECMS_ROOT . '/data');
-defined('AGECMS_CACHE') || define('AGECMS_CACHE', getenv('AGECMS_CACHE_DIR') ?: AGECMS_ROOT . '/assets/cache');
-defined('AGECMS_MODULES') || define('AGECMS_MODULES', getenv('AGECMS_MODULES_DIR') ?: AGECMS_ROOT . '/modules');
-defined('AGECMS_UPLOADS') || define('AGECMS_UPLOADS', getenv('AGECMS_UPLOADS_DIR') ?: AGECMS_ROOT . '/assets/uploads');
+defined('BOT_AICMS_ROOT') || define('BOT_AICMS_ROOT', dirname(__DIR__));
+defined('BOT_AICMS_DATA') || define('BOT_AICMS_DATA', getenv('BOT_AICMS_DATA_DIR') ?: BOT_AICMS_ROOT . '/data');
+defined('BOT_AICMS_CACHE') || define('BOT_AICMS_CACHE', getenv('BOT_AICMS_CACHE_DIR') ?: BOT_AICMS_ROOT . '/assets/cache');
+defined('BOT_AICMS_MODULES') || define('BOT_AICMS_MODULES', getenv('BOT_AICMS_MODULES_DIR') ?: BOT_AICMS_ROOT . '/modules');
+defined('BOT_AICMS_UPLOADS') || define('BOT_AICMS_UPLOADS', getenv('BOT_AICMS_UPLOADS_DIR') ?: BOT_AICMS_ROOT . '/assets/uploads');
 
 require __DIR__ . '/Exceptions.php';
 require __DIR__ . '/helpers.php';
 
 spl_autoload_register(static function (string $class): void {
-    if (!str_starts_with($class, 'AgeCMS\\')) {
+    $prefix = 'Bot_aicms\\';
+    if (!str_starts_with($class, $prefix)) {
         return;
     }
-    $file = __DIR__ . '/' . str_replace('\\', '/', substr($class, 7)) . '.php';
+    $file = __DIR__ . '/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
     if (is_file($file)) {
         require $file;
     }

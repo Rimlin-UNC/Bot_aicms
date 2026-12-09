@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 use ZipArchive;
@@ -29,11 +29,11 @@ final class ModuleInstaller
     public static function filesFromZip(string $zipFile): array
     {
         if (!class_exists(ZipArchive::class)) {
-            throw new AgeCMSException('На сервере нет расширения PHP zip, архив не открыть');
+            throw new Bot_aicmsException('На сервере нет расширения PHP zip, архив не открыть');
         }
         $zip = new ZipArchive();
         if ($zip->open($zipFile) !== true) {
-            throw new AgeCMSException('Это не zip-архив');
+            throw new Bot_aicmsException('Это не zip-архив');
         }
         $files = [];
         $total = 0;
@@ -46,11 +46,11 @@ final class ModuleInstaller
                 }
                 $total += (int)($stat['size'] ?? 0);
                 if (count($files) >= self::MAX_FILES || $total > self::MAX_TOTAL || (int)($stat['size'] ?? 0) > self::MAX_FILE) {
-                    throw new AgeCMSException('Архив слишком большой: до ' . self::MAX_FILES . ' файлов и 20 МБ');
+                    throw new Bot_aicmsException('Архив слишком большой: до ' . self::MAX_FILES . ' файлов и 20 МБ');
                 }
                 $bytes = $zip->getFromIndex($i);
                 if ($bytes === false) {
-                    throw new AgeCMSException('Файл в архиве повреждён: ' . mb_substr($path, 0, 120));
+                    throw new Bot_aicmsException('Файл в архиве повреждён: ' . mb_substr($path, 0, 120));
                 }
                 $files[$path] = $bytes;
             }
@@ -80,20 +80,20 @@ final class ModuleInstaller
         $manifest = json_decode($files['manifest.json'], true);
         $name = is_array($manifest) ? (string)($manifest['name'] ?? '') : '';
         if (preg_match('/^[a-z0-9_]{1,40}$/', $name) !== 1) {
-            throw new AgeCMSException('В manifest.json нужно поле name: строчные латинские буквы, цифры и _, до 40 знаков');
+            throw new Bot_aicmsException('В manifest.json нужно поле name: строчные латинские буквы, цифры и _, до 40 знаков');
         }
         $entry = (string)($manifest['entry'] ?? 'Module.php');
         if (!isset($files[$entry]) || !is_string($manifest['class'] ?? null) || $manifest['class'] === '') {
-            throw new AgeCMSException("В модуле нужны файл {$entry} и поле class в manifest.json");
+            throw new Bot_aicmsException("В модуле нужны файл {$entry} и поле class в manifest.json");
         }
         $base = SkillRegistry::modulesDir();
         $target = $base . '/' . $name;
         $exists = is_dir($target);
         if ($exists && !$replace) {
-            throw new AgeCMSException("Модуль {$name} уже установлен. Чтобы заменить его, отметьте «Заменить, если уже есть»");
+            throw new Bot_aicmsException("Модуль {$name} уже установлен. Чтобы заменить его, отметьте «Заменить, если уже есть»");
         }
         if (!is_dir($base) && !@mkdir($base, 0755, true) && !is_dir($base)) {
-            throw new AgeCMSException('Нет прав создать папку modules');
+            throw new Bot_aicmsException('Нет прав создать папку modules');
         }
 
         $tmp = $base . '/.upload-' . $name . '-' . bin2hex(random_bytes(4));
@@ -101,21 +101,21 @@ final class ModuleInstaller
             foreach ($files as $path => $bytes) {
                 $full = $tmp . '/' . $path;
                 if (!is_dir(dirname($full)) && !@mkdir(dirname($full), 0755, true)) {
-                    throw new AgeCMSException('Нет прав записать в папку modules');
+                    throw new Bot_aicmsException('Нет прав записать в папку modules');
                 }
                 if (@file_put_contents($full, $bytes) === false) {
-                    throw new AgeCMSException('Нет прав записать в папку modules');
+                    throw new Bot_aicmsException('Нет прав записать в папку modules');
                 }
             }
             if ($exists) {
                 self::backup($name);
             }
             if (!@rename($tmp, $target)) {
-                throw new AgeCMSException('Не удалось положить модуль на место');
+                throw new Bot_aicmsException('Не удалось положить модуль на место');
             }
         } catch (Throwable $e) {
             self::remove($tmp);
-            throw $e instanceof AgeCMSException ? $e : new AgeCMSException($e->getMessage());
+            throw $e instanceof Bot_aicmsException ? $e : new Bot_aicmsException($e->getMessage());
         }
         SkillRegistry::reset();
         $info = SkillRegistry::modules()[$name] ?? ['status' => 'blocked', 'reason' => 'not found after install', 'signed' => null];
@@ -163,10 +163,10 @@ final class ModuleInstaller
     private static function checkFiles(array $files): void
     {
         if (!isset($files['manifest.json'])) {
-            throw new AgeCMSException('В модуле нет manifest.json (в корне архива или в одной папке)');
+            throw new Bot_aicmsException('В модуле нет manifest.json (в корне архива или в одной папке)');
         }
         if (count($files) > self::MAX_FILES) {
-            throw new AgeCMSException('В модуле больше ' . self::MAX_FILES . ' файлов');
+            throw new Bot_aicmsException('В модуле больше ' . self::MAX_FILES . ' файлов');
         }
         $total = 0;
         foreach ($files as $path => $bytes) {
@@ -175,15 +175,15 @@ final class ModuleInstaller
             foreach ($parts as $part) {
                 // No hidden files (.htaccess), no "..", no absolute paths.
                 if (preg_match('/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$/', $part) !== 1 || str_contains($part, '..')) {
-                    throw new AgeCMSException('Недопустимое имя файла в модуле: ' . mb_substr($path, 0, 120));
+                    throw new Bot_aicmsException('Недопустимое имя файла в модуле: ' . mb_substr($path, 0, 120));
                 }
             }
             if (count($parts) > 8 || strlen($path) > 255) {
-                throw new AgeCMSException('Слишком глубокий путь в модуле: ' . mb_substr($path, 0, 120));
+                throw new Bot_aicmsException('Слишком глубокий путь в модуле: ' . mb_substr($path, 0, 120));
             }
             $total += strlen($bytes);
             if (strlen($bytes) > self::MAX_FILE || $total > self::MAX_TOTAL) {
-                throw new AgeCMSException('Модуль слишком большой: файл до 5 МБ, всего до 20 МБ');
+                throw new Bot_aicmsException('Модуль слишком большой: файл до 5 МБ, всего до 20 МБ');
             }
         }
     }
@@ -197,9 +197,9 @@ final class ModuleInstaller
 
     private static function backup(string $name): string
     {
-        $dir = AGECMS_DATA . '/module-backups';
+        $dir = BOT_AICMS_DATA . '/module-backups';
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new AgeCMSException('Нет прав создать ' . $dir);
+            throw new Bot_aicmsException('Нет прав создать ' . $dir);
         }
         $target = $dir . '/' . $name . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(2));
         $source = SkillRegistry::modulesDir() . '/' . $name;

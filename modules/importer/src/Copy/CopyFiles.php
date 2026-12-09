@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Copy;
+namespace Bot_aicms\Modules\Importer\Copy;
 
-use AgeCMS\CopyPage;
-use AgeCMS\Modules\Importer\Extract\CapturePackage;
-use AgeCMS\Modules\Importer\ImportException;
+use Bot_aicms\CopyPage;
+use Bot_aicms\Modules\Importer\Extract\CapturePackage;
+use Bot_aicms\Modules\Importer\ImportException;
 
 /**
  * Puts the files of a capture package (files/<host>/<path>) into the folder of one copy, assets/uploads/copy/<key>/, step by step.
  * Every file is checked again here (the package may be a folder that never went through the safe unzip): the kind of file,
  * the name, the size, the place inside the folder. The addresses written by the capture tool in styles and scripts
- * (/__agecms_copy__/...) are replaced by the folder of this copy; an SVG loses scripts and handlers.
+ * (/__bot_aicms_copy__/...) are replaced by the folder of this copy; an SVG loses scripts and handlers.
  */
 final class CopyFiles
 {

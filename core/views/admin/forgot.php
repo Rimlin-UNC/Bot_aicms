@@ -3,7 +3,7 @@
  * @var string $error
  * @var string $notice
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 ?>
 <div class="auth">
     <?php admin_view('auth-art'); ?>

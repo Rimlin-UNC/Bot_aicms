@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Auth, SkillRegistry};
+use Bot_aicms\{Auth, SkillRegistry};
 
 require_once __DIR__ . '/support/HttpCase.php';
 require_once __DIR__ . '/support/ModuleFixture.php';
@@ -141,12 +141,12 @@ final class ModuleAdminTest extends HttpCase
         $dir = ModuleFixture::make('ad_block', [], [], [], true, null, $this->pages());
         $this->login();
         $this->assertSame(200, $this->http('GET', '/admin/m/ad_block/', null, [], true)['status']);
-        $id = (int)AgeCMS\Database::value("SELECT id FROM users WHERE username = 'admin'");
+        $id = (int)Bot_aicms\Database::value("SELECT id FROM users WHERE username = 'admin'");
         // a second administrator blocks the first one
         Auth::createUser('boss', 'long-enough-pass-1', 'admin');
-        Auth::setBlocked($id, true, (int)AgeCMS\Database::value("SELECT id FROM users WHERE username = 'boss'"));
+        Auth::setBlocked($id, true, (int)Bot_aicms\Database::value("SELECT id FROM users WHERE username = 'boss'"));
         $this->assertSame(302, $this->http('GET', '/admin/m/ad_block/', null, [], true)['status'], 'a blocked user is signed out');
-        Auth::setBlocked($id, false, (int)AgeCMS\Database::value("SELECT id FROM users WHERE username = 'boss'"));
+        Auth::setBlocked($id, false, (int)Bot_aicms\Database::value("SELECT id FROM users WHERE username = 'boss'"));
         $this->login();
         $this->assertSame(200, $this->http('GET', '/admin/m/ad_block/', null, [], true)['status']);
 
@@ -176,7 +176,7 @@ final class ModuleAdminTest extends HttpCase
         $this->assertSame(500, $boom['status']);
         $this->assertNotContains('secret trace detail', $boom['body']);
         $this->assertContains('class="side"', $boom['body'], 'the admin around it still works');
-        $log = (string)@file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        $log = (string)@file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
         $this->assertContains('module.admin_failed', $log);
     }
 
@@ -262,11 +262,11 @@ final class ModuleAdminTest extends HttpCase
         $this->assertSame("a;b\nЯ;2\n", $data['files'][0]['text']);
         $this->assertSame(['x.png', 'image', 'image/png'], [$data['files'][1]['name'], $data['files'][1]['kind'], $data['files'][1]['mime']]);
         $stored = (string)$data['files'][1]['stored'];
-        $path = AgeCMS\ModuleUpload::stored('ad_up', $stored);
+        $path = Bot_aicms\ModuleUpload::stored('ad_up', $stored);
         $this->assertTrue($path !== null && is_file($path), 'stored in the private folder');
         $this->assertContains('/data/module_files/ad_up/', $path);
-        $this->assertSame(null, AgeCMS\ModuleUpload::stored('ad_up', '../config.php'));
-        $this->assertSame(null, AgeCMS\ModuleUpload::stored('other', $stored), 'another module does not see it');
+        $this->assertSame(null, Bot_aicms\ModuleUpload::stored('ad_up', '../config.php'));
+        $this->assertSame(null, Bot_aicms\ModuleUpload::stored('other', $stored), 'another module does not see it');
         $this->assertSame(['keep'], array_keys($data['body']), 'the csrf field is not passed on');
 
         $media = json_decode($this->multipart('/admin/m/ad_up/upload', ['media' => '1'], $csrf, ['pic' => ['x.png', $this->png()]])['body'], true);
@@ -296,7 +296,7 @@ final class ModuleAdminTest extends HttpCase
             $this->assertContains($message, $r['body'], $label);
             $this->assertContains('class="side"', $r['body'], $label . ': the admin around the message');
         }
-        $this->assertSame([], glob(AGECMS_DATA . '/module_files/ad_up2/*') ?: [], 'nothing was stored');
+        $this->assertSame([], glob(BOT_AICMS_DATA . '/module_files/ad_up2/*') ?: [], 'nothing was stored');
     }
 
     public function testAPageWithoutUploadNeverSeesFiles(): void
@@ -310,7 +310,7 @@ final class ModuleAdminTest extends HttpCase
         // and a CSRF-less upload stores nothing
         $no = $this->multipart('/admin/m/ad_up3/upload', ['keep' => '1'], 'wrong', ['f' => ['a.csv', "a\n"]]);
         $this->assertSame(403, $no['status']);
-        $this->assertSame([], glob(AGECMS_DATA . '/module_files/ad_up3/*') ?: []);
+        $this->assertSame([], glob(BOT_AICMS_DATA . '/module_files/ad_up3/*') ?: []);
     }
 
     public function testBadUploadDeclarationsBlockTheModule(): void

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Counters and site verification codes in the <head>: Yandex Metrika, Yandex Webmaster and free "meta name=content" tags
@@ -82,19 +82,19 @@ final class Analytics
         $lines = [];
         $webmaster = $settings['yandex_webmaster'] ?? '';
         if ($webmaster !== '' && self::problem('yandex_webmaster', $webmaster) === null) {
-            $lines[] = '<meta name="yandex-verification" content="' . ag_e($webmaster) . '">';
+            $lines[] = '<meta name="yandex-verification" content="' . ba_e($webmaster) . '">';
         }
         foreach (explode("\n", $settings['verification_tags'] ?? '') as $line) {
             $tag = self::parseTag($line);
             if ($tag !== null && !($tag[0] === 'yandex-verification' && $webmaster !== '')) {
-                $lines[] = '<meta name="' . ag_e($tag[0]) . '" content="' . ag_e($tag[1]) . '">';
+                $lines[] = '<meta name="' . ba_e($tag[0]) . '" content="' . ba_e($tag[1]) . '">';
             }
         }
         $id = $settings['yandex_metrika_id'] ?? '';
         if ($id !== '' && self::problem('yandex_metrika_id', $id) === null) {
             $options = array_filter(explode(',', $settings['yandex_metrika_options'] ?? ''), static fn(string $o): bool => isset(self::METRIKA_OPTIONS[$o]));
             $now = ($settings['yandex_metrika_load'] ?? '') === 'now' ? ' data-ym-load="now"' : '';
-            $lines[] = '<script src="/assets/analytics.js" defer data-ym="' . ag_e($id) . '" data-ym-options="' . ag_e(implode(',', $options)) . '"' . $now . '></script>';
+            $lines[] = '<script src="/assets/analytics.js" defer data-ym="' . ba_e($id) . '" data-ym-options="' . ba_e(implode(',', $options)) . '"' . $now . '></script>';
         }
         return $lines;
     }

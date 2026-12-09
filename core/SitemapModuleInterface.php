@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * A module that adds its own public addresses to sitemap.xml (a catalogue of items, say).

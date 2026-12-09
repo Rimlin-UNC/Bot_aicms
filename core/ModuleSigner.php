@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Builds a module's file hash list and signs its manifest. Used by bin/sign-module.php and the installer. */
 final class ModuleSigner
@@ -16,7 +16,7 @@ final class ModuleSigner
     {
         $dir = SkillRegistry::modulesDir() . '/' . $name;
         if (preg_match('/^[a-z0-9_]{1,40}$/', $name) !== 1 || !is_file($dir . '/manifest.json')) {
-            throw new AgeCMSException("modules/{$name}/manifest.json does not exist");
+            throw new Bot_aicmsException("modules/{$name}/manifest.json does not exist");
         }
         $manifest = json_decode((string)file_get_contents($dir . '/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
 
@@ -34,7 +34,7 @@ final class ModuleSigner
         if ($ed25519SecretFile !== null) {
             $secret = base64_decode(trim((string)@file_get_contents($ed25519SecretFile)), true);
             if ($secret === false || strlen($secret) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
-                throw new AgeCMSException('Bad ed25519 secret key file');
+                throw new Bot_aicmsException('Bad ed25519 secret key file');
             }
             $sig = ['alg' => 'ed25519', 'key_id' => $keyId, 'sig' => base64_encode(sodium_crypto_sign_detached($bytes, $secret))];
         } else {

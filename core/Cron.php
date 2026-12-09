@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 
@@ -13,7 +13,7 @@ use Throwable;
 final class Cron
 {
     public const PATH = '/_/cron';
-    public const HEADER = 'X-AgeCMS-Cron';
+    public const HEADER = 'X-Bot-Aicms-Cron';
     /** A cron run this recent: visits do not run tasks themselves. */
     private const FRESH = 150;
     /** Seconds after which a cron that used to come is called silent (or three of its usual gaps, if that is longer). */
@@ -71,7 +71,7 @@ final class Cron
     /** @return array<string,array{at:int,gap:int,php:string,user:string}> by source: cron, url, visit */
     public static function state(): array
     {
-        $data = json_decode((string)@file_get_contents(AGECMS_DATA . '/scheduler/state.json'), true);
+        $data = json_decode((string)@file_get_contents(BOT_AICMS_DATA . '/scheduler/state.json'), true);
         $out = [];
         foreach (['cron', 'url', 'visit'] as $source) {
             $s = is_array($data) ? ($data[$source] ?? null) : null;
@@ -137,7 +137,7 @@ final class Cron
     /** A core update is replacing files right now (Updater::install holds this lock): starting on half of them is not safe. */
     public static function updating(): bool
     {
-        $handle = @fopen(AGECMS_DATA . '/update.lock', 'r');
+        $handle = @fopen(BOT_AICMS_DATA . '/update.lock', 'r');
         if ($handle === false) {
             return false;
         }
@@ -181,7 +181,7 @@ final class Cron
 
     /**
      * Answers /_/cron. Says nothing about the site: 204 when the secret fits, 404 otherwise, 429 when asked too often. The secret
-     * comes in the header X-AgeCMS-Cron (it stays out of the access log of the web server) or in ?key=.
+     * comes in the header X-Bot-Aicms-Cron (it stays out of the access log of the web server) or in ?key=.
      */
     public static function serve(string $method): never
     {
@@ -192,7 +192,7 @@ final class Cron
         if (!AntiSpam::rateLimit('cron:' . $ip, 20, 60)) {
             self::answer(429, ['Retry-After' => '60']);
         }
-        $header = $_SERVER['HTTP_X_AGECMS_CRON'] ?? '';
+        $header = $_SERVER['HTTP_X_BOT_AICMS_CRON'] ?? '';
         $given = is_string($header) && $header !== '' ? $header : ($_GET['key'] ?? '');
         if (!is_string($given) || !self::keyMatches($given)) {
             if (!AntiSpam::rateLimit('cron-bad:' . $ip, 10, 600)) {
@@ -249,7 +249,7 @@ final class Cron
     /** The command of bin/cron.php for this site. */
     public static function command(): string
     {
-        return self::quote(self::phpBinary()) . ' ' . self::quote(AGECMS_ROOT . '/bin/cron.php') . ' >/dev/null 2>&1';
+        return self::quote(self::phpBinary()) . ' ' . self::quote(BOT_AICMS_ROOT . '/bin/cron.php') . ' >/dev/null 2>&1';
     }
 
     /** A line for "crontab -e" of the site's user. */
@@ -268,13 +268,13 @@ final class Cron
     public static function installCommand(): string
     {
         $host = (string)preg_replace('/[^a-z0-9]+/', '-', strtolower((string)parse_url((string)Config::get('site_url', ''), PHP_URL_HOST)));
-        return "echo '" . str_replace("'", "'\\''", self::cronDLine()) . "' | sudo tee /etc/cron.d/agecms-" . (trim($host, '-') !== '' ? trim($host, '-') : 'site') . '-scheduler';
+        return "echo '" . str_replace("'", "'\\''", self::cronDLine()) . "' | sudo tee /etc/cron.d/bot_aicms-" . (trim($host, '-') !== '' ? trim($host, '-') : 'site') . '-scheduler';
     }
 
     /** The user the site's files belong to: cron must run as that one, or it leaves files the site cannot write. */
     public static function owner(): string
     {
-        $uid = @fileowner(AGECMS_DATA);
+        $uid = @fileowner(BOT_AICMS_DATA);
         $info = $uid !== false && function_exists('posix_getpwuid') ? @posix_getpwuid($uid) : false;
         return is_array($info) && preg_match('/^[a-z_][a-z0-9_.-]*\$?$/i', (string)$info['name']) === 1 ? (string)$info['name'] : 'www-data';
     }

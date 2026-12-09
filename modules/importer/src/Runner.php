@@ -1,23 +1,23 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer;
+namespace Bot_aicms\Modules\Importer;
 
-use AgeCMS\Actor;
-use AgeCMS\AgeCMSException;
-use AgeCMS\CircuitBreaker;
-use AgeCMS\Content;
-use AgeCMS\Database;
-use AgeCMS\Logger;
-use AgeCMS\CopyPage;
-use AgeCMS\Pages;
-use AgeCMS\Theme;
-use AgeCMS\ValidationException;
-use AgeCMS\Modules\Importer\Copy\CaptureFlow;
-use AgeCMS\Modules\Importer\Copy\CopyBuilder;
-use AgeCMS\Modules\Importer\Copy\CopyFiles;
-use AgeCMS\Modules\Importer\Html\Sanitizer;
-use AgeCMS\Modules\Importer\Net\Fetcher;
+use Bot_aicms\Actor;
+use Bot_aicms\Bot_aicmsException;
+use Bot_aicms\CircuitBreaker;
+use Bot_aicms\Content;
+use Bot_aicms\Database;
+use Bot_aicms\Logger;
+use Bot_aicms\CopyPage;
+use Bot_aicms\Pages;
+use Bot_aicms\Theme;
+use Bot_aicms\ValidationException;
+use Bot_aicms\Modules\Importer\Copy\CaptureFlow;
+use Bot_aicms\Modules\Importer\Copy\CopyBuilder;
+use Bot_aicms\Modules\Importer\Copy\CopyFiles;
+use Bot_aicms\Modules\Importer\Html\Sanitizer;
+use Bot_aicms\Modules\Importer\Net\Fetcher;
 
 /**
  * The import job step by step, so that it fits shared hosting (a request lives 30 seconds): analysis (pages are read
@@ -39,13 +39,13 @@ final class Runner
     /** Folder of a job: unpacked archives, uploaded files. */
     public static function dir(int $jobId): string
     {
-        return AGECMS_DATA . '/importer/job-' . $jobId;
+        return BOT_AICMS_DATA . '/importer/job-' . $jobId;
     }
 
     /** Folder the owner can put export files into (by FTP) to pick them in the admin. */
     public static function inbox(): string
     {
-        return AGECMS_DATA . '/import';
+        return BOT_AICMS_DATA . '/import';
     }
 
     /**
@@ -290,7 +290,7 @@ final class Runner
         if (method_exists(CircuitBreaker::class, 'claimSession')) {
             try {
                 CircuitBreaker::claimSession($actor, self::session($jobId));
-            } catch (AgeCMSException) {
+            } catch (Bot_aicmsException) {
                 // Not fatal: without the claim only an administrator can undo a large import.
             }
         }
@@ -298,11 +298,11 @@ final class Runner
             if (!Compat::allowBulkCreate($runActor, min(5000, $creates + 5), 'Импорт сайта (задание ' . $jobId . '): ' . mb_substr(self::sourceLabel($job), 0, 120))) {
                 $note = 'Ядро без разрешения массового создания: действует обычный лимит предохранителя.';
             }
-        } catch (AgeCMSException $e) {
+        } catch (Bot_aicmsException $e) {
             $note = 'Массовое создание не разрешено (' . $e->getMessage() . '): действует обычный лимит предохранителя.';
         }
         $result = $job['result'];
-        $result['started_at'] = ag_now();
+        $result['started_at'] = ba_now();
         $result['notes'] = $note === '' ? [] : [$note];
         Jobs::update($jobId, ['status' => 'applying', 'actor' => ['type' => $actor->type, 'name' => $actor->name, 'role' => $actor->role], 'result' => $result, 'error' => '']);
         return Jobs::get($jobId) ?? $job;
@@ -448,9 +448,9 @@ final class Runner
                     unset($doc['blocks'][$i]);
                 }
                 $doc['blocks'] = array_values($doc['blocks']);
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 Jobs::updateItem($item['id'], ['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 1000), 'losses' => $losses]);
-                if ($e instanceof \AgeCMS\CircuitBreakerException || $e instanceof \AgeCMS\FrozenException) {
+                if ($e instanceof \Bot_aicms\CircuitBreakerException || $e instanceof \Bot_aicms\FrozenException) {
                     throw new ImportException('Запись остановлена предохранителем: ' . $e->getMessage());
                 }
                 return;
@@ -517,14 +517,14 @@ final class Runner
             return $url;
         }
         $cached = Jobs::mediaPath($url);
-        if ($cached !== null && is_file(\AgeCMS\Media::dir() . '/' . basename($cached))) {
+        if ($cached !== null && is_file(\Bot_aicms\Media::dir() . '/' . basename($cached))) {
             return $cached;
         }
         if (microtime(true) >= $deadline) {
             throw new Pause();
         }
         $fallback = str_starts_with($url, 'https://') ? $url : null;
-        if (!\AgeCMS\Media::available()) {
+        if (!\Bot_aicms\Media::available()) {
             $losses[] = ['what' => 'Картинка ' . $url, 'why' => 'на сервере нет GD с WebP: картинка не загружена' . ($fallback !== null ? ', осталась ссылкой на старый сайт' : ''), 'source' => ''];
             return $fallback;
         }
@@ -546,7 +546,7 @@ final class Runner
                 if ($r === null || !$r->ok()) {
                     throw new ImportException($r === null ? 'адрес недоступен' : 'ответ ' . $r->status);
                 }
-                if (self::isAvif($r->body) && !(method_exists(\AgeCMS\Media::class, 'avifReadable') && \AgeCMS\Media::avifReadable())) {
+                if (self::isAvif($r->body) && !(method_exists(\Bot_aicms\Media::class, 'avifReadable') && \Bot_aicms\Media::avifReadable())) {
                     throw new ImportException('формат AVIF: GD на сервере не читает AVIF (нужен PHP 8.1+ с libavif)');
                 }
                 $tmp = tempnam(sys_get_temp_dir(), 'agimp');
@@ -624,7 +624,7 @@ final class Runner
                     foreach ($batch as $r) {
                         $result['redirects']['added'][] = $r['from'];
                     }
-                } catch (AgeCMSException $e) {
+                } catch (Bot_aicmsException $e) {
                     foreach ($batch as $r) {
                         $result['redirects']['refused'][] = $r + ['why' => Compat::redirectWhy(mb_substr($e->getMessage(), 0, 200))];
                     }
@@ -640,11 +640,11 @@ final class Runner
             try {
                 Content::setMenu($actor, (string)$name, $items);
                 $result['menus'][$name] = ['before' => $before === null ? null : json_decode((string)$before, true), 'after' => $items];
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 $result['menus'][$name] = ['error' => $e->getMessage()];
             }
         }
-        $result['finished_at'] = ag_now();
+        $result['finished_at'] = ba_now();
         Jobs::update($job['id'], ['status' => 'done', 'result' => $result]);
     }
 
@@ -684,7 +684,7 @@ final class Runner
             try {
                 CircuitBreaker::allowRollback($actor, self::session($jobId), 'Отмена импорта сайта (задание ' . $jobId . '): ' . mb_substr(self::sourceLabel($job), 0, 120));
                 $mode = 'session';
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 $refused = $e->getMessage();
             }
         }
@@ -695,7 +695,7 @@ final class Runner
         if ($mode === 'counted') {
             try {
                 Compat::allowBulkCreate(self::actor($job), 1, 'Отмена импорта сайта (задание ' . $jobId . ')');
-            } catch (AgeCMSException) {
+            } catch (Bot_aicmsException) {
                 // Without it the usual limits apply; small imports still go through.
             }
         }
@@ -745,13 +745,13 @@ final class Runner
                     Content::deletePage($actor, $slug);
                 }
                 Jobs::updateItem($item['id'], ['status' => 'rolled_back']);
-            } catch (AgeCMSException $e) {
-                if ($e instanceof \AgeCMS\ForbiddenException) {
+            } catch (Bot_aicmsException $e) {
+                if ($e instanceof \Bot_aicms\ForbiddenException) {
                     // The permission to undo the session ran out: the page stays "done", pressing the button again goes on.
                     throw new ImportException('Отмена остановлена: ' . $e->getMessage() . '. Нажмите «Отменить импорт» ещё раз.');
                 }
                 Jobs::updateItem($item['id'], ['status' => 'kept', 'error' => mb_substr($e->getMessage(), 0, 300)]);
-                if ($e instanceof \AgeCMS\CircuitBreakerException || $e instanceof \AgeCMS\FrozenException) {
+                if ($e instanceof \Bot_aicms\CircuitBreakerException || $e instanceof \Bot_aicms\FrozenException) {
                     throw new ImportException('Отмена остановлена предохранителем: ' . $e->getMessage());
                 }
             }
@@ -772,7 +772,7 @@ final class Runner
             foreach (array_chunk($added, 1000) as $batch) {
                 try {
                     Content::removeRedirects($actor, $batch);
-                } catch (AgeCMSException $e) {
+                } catch (Bot_aicmsException $e) {
                     $result['rollback_notes'][] = 'Редиректы не удалены: ' . $e->getMessage();
                 }
             }
@@ -788,11 +788,11 @@ final class Runner
             }
             try {
                 Content::setMenu($actor, (string)$name, is_array($m['before']) ? $m['before'] : []);
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 $result['rollback_notes'][] = 'Меню «' . $name . '» не возвращено: ' . $e->getMessage();
             }
         }
-        $result['rolled_back_at'] = ag_now();
+        $result['rolled_back_at'] = ba_now();
         Jobs::update($job['id'], ['status' => 'rolled_back', 'result' => $result]);
     }
 

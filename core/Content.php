@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use InvalidArgumentException;
 use PDO;
@@ -263,7 +263,7 @@ final class Content
             Pages::delete($pdo, $slug);
 
             // Redirects: the old address points to the new one, earlier redirects to the old one follow along.
-            $now = ag_now();
+            $now = ba_now();
             $pdo->prepare('UPDATE redirects SET to_slug = ? WHERE to_slug = ?')->execute([$newSlug, $slug]);
             $pdo->prepare('INSERT OR REPLACE INTO redirects (from_slug, to_slug, created_at) VALUES (?, ?, ?)')->execute([$slug, $newSlug, $now]);
 
@@ -518,7 +518,7 @@ final class Content
             $added = $updated = $unchanged = 0;
             $find = $pdo->prepare('SELECT to_slug FROM redirects WHERE from_slug = ?');
             $put = $pdo->prepare('INSERT OR REPLACE INTO redirects (from_slug, to_slug, created_at) VALUES (?, ?, ?)');
-            $now = ag_now();
+            $now = ba_now();
             foreach ($clean as $from => $to) {
                 $find->execute([$from]);
                 $old = $find->fetchColumn();

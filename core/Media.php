@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Image import and optimisation: re-encodes to WebP (and AVIF when available), strips metadata, caps the size. */
 final class Media
@@ -24,7 +24,7 @@ final class Media
 
     public static function dir(): string
     {
-        return defined('AGECMS_UPLOADS') ? AGECMS_UPLOADS : AGECMS_ROOT . '/assets/uploads';
+        return defined('BOT_AICMS_UPLOADS') ? BOT_AICMS_UPLOADS : BOT_AICMS_ROOT . '/assets/uploads';
     }
 
     /**
@@ -70,7 +70,7 @@ final class Media
     {
         $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-            throw new ValidationException(['The file is larger than the server allows (upload_max_filesize is ' . ini_get('upload_max_filesize') . ', AgeCMS accepts up to 10 MB)']);
+            throw new ValidationException(['The file is larger than the server allows (upload_max_filesize is ' . ini_get('upload_max_filesize') . ', Bot_aicms accepts up to 10 MB)']);
         }
         if ($error !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
             throw new ValidationException(['The file was not uploaded']);
@@ -94,7 +94,7 @@ final class Media
         }
         $stored = self::optimize($path, $quality);
         try {
-            Database::write(static fn(\PDO $pdo) => $pdo->prepare('INSERT OR REPLACE INTO media_hashes (sha256, url, created_at) VALUES (?, ?, ?)')->execute([$hash, $stored, ag_now()]));
+            Database::write(static fn(\PDO $pdo) => $pdo->prepare('INSERT OR REPLACE INTO media_hashes (sha256, url, created_at) VALUES (?, ?, ?)')->execute([$hash, $stored, ba_now()]));
         } catch (\Throwable $e) {
             Logger::log('warning', 'media.hash_failed', ['error' => $e->getMessage()]);
         }
@@ -151,7 +151,7 @@ final class Media
     /** Folder of removed images. It lives in data/, outside the web root, so a removed picture is no longer reachable by address. */
     public static function trashDir(): string
     {
-        return AGECMS_DATA . '/media-trash';
+        return BOT_AICMS_DATA . '/media-trash';
     }
 
     /** Moves an unused image and its AVIF copy to the trash. Nothing is erased: restore() or purge() decide later. */
@@ -212,7 +212,7 @@ final class Media
             throw new NotFoundException('Image is not in the trash');
         }
         if (!is_dir(self::dir()) && !@mkdir(self::dir(), 0755, true) && !is_dir(self::dir())) {
-            throw new AgeCMSException('Cannot create ' . self::dir());
+            throw new Bot_aicmsException('Cannot create ' . self::dir());
         }
         foreach (['webp', 'avif'] as $ext) {
             $from = self::trashDir() . "/{$base}.{$ext}";
@@ -246,7 +246,7 @@ final class Media
     {
         $dir = self::trashDir();
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new AgeCMSException("Cannot create {$dir}");
+            throw new Bot_aicmsException("Cannot create {$dir}");
         }
     }
 
@@ -257,7 +257,7 @@ final class Media
         }
         if (!@rename($from, $to)) {
             if (!@copy($from, $to)) {
-                throw new AgeCMSException("Cannot move {$from}");
+                throw new Bot_aicmsException("Cannot move {$from}");
             }
             @unlink($from);
         }
@@ -314,7 +314,7 @@ final class Media
     public static function optimize(string $path, int $quality = 82, string $sub = '', bool $unique = false): string
     {
         if (!self::available()) {
-            throw new AgeCMSException('The GD extension with WebP support is required');
+            throw new Bot_aicmsException('The GD extension with WebP support is required');
         }
         $info = @getimagesize($path);
         // AVIF (Webflow and other builders upload it as is) is read when GD can decode it, and stored as WebP like the rest.
@@ -348,7 +348,7 @@ final class Media
 
         $dir = self::dir() . ($sub !== '' ? '/' . $sub : '');
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            throw new AgeCMSException("Cannot create {$dir}");
+            throw new Bot_aicmsException("Cannot create {$dir}");
         }
         $tmp = $dir . '/.tmp' . bin2hex(random_bytes(4));
         imagewebp($image, $tmp, max(1, min(100, $quality)));

@@ -3,9 +3,9 @@
  * @var string $csrf
  * @var bool $canWrite
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{BlockEditor, CopyPage, Media, Pages, SchemaValidator, Theme};
+use Bot_aicms\{BlockEditor, CopyPage, Media, Pages, SchemaValidator, Theme};
 
 $slug = (string)($_GET['slug'] ?? '');
 $doc = Pages::slugValid($slug) ? Pages::doc($slug) : null;
@@ -73,15 +73,15 @@ $url = '/' . ($slug === 'index' ? '' : $slug);
         <button class="btn primary" type="submit">Изменить адрес</button>
     </form>
 </details>
-<template id="ag-delete-form">
+<template id="ba-delete-form">
     <form method="post" data-confirm="Удалить страницу «<?= h($doc['title']) ?>»?" data-confirm-text="Она пропадёт с сайта и попадёт в корзину, откуда её можно вернуть." data-confirm-ok="Удалить" data-danger>
         <?= admin_post_fields($csrf, 'page_delete') ?><input type="hidden" name="slug" value="<?= h($slug) ?>">
         <button class="btn danger" type="submit"><?= icon('trash') ?>Удалить страницу</button>
     </form>
 </template>
 <?php endif; ?>
-<div id="ag-editor"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+<div id="ba-editor"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 <noscript><div class="notice error"><?= icon('warning-circle') ?><div>Редактору нужен JavaScript.</div></div></noscript>
-<script type="application/json" id="ag-editor-data"><?= $json ?></script>
-<script src="<?= h('/assets/rich.js?v=' . (is_file(AGECMS_ROOT . '/assets/rich.js') ? filemtime(AGECMS_ROOT . '/assets/rich.js') : 1)) ?>" defer></script>
+<script type="application/json" id="ba-editor-data"><?= $json ?></script>
+<script src="<?= h('/assets/rich.js?v=' . (is_file(BOT_AICMS_ROOT . '/assets/rich.js') ? filemtime(BOT_AICMS_ROOT . '/assets/rich.js') : 1)) ?>" defer></script>
 <script src="<?= h(admin_asset('editor.js')) ?>" defer></script>

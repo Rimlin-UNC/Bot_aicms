@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 
@@ -110,7 +110,7 @@ final class Tokens
     /** Stops the token until the owner lifts the block. Name, role and history stay. */
     public static function block(int $id, string $reason = ''): void
     {
-        self::hold($id, 'blocked_at = ?, frozen_until = NULL', [ag_now()], $reason, static fn(array $t) => "Заблокирован токен «{$t['name']}»" . self::because($reason));
+        self::hold($id, 'blocked_at = ?, frozen_until = NULL', [ba_now()], $reason, static fn(array $t) => "Заблокирован токен «{$t['name']}»" . self::because($reason));
     }
 
     public static function unblock(int $id): void

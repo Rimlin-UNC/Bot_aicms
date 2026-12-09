@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 
@@ -29,47 +29,47 @@ final class ModuleAdmin
     {
         $declared = $manifest['admin'] ?? [];
         if (!is_array($declared) || !array_is_list($declared) || count($declared) > self::MAX_PAGES) {
-            throw new AgeCMSException('admin must be a list of at most ' . self::MAX_PAGES . ' pages');
+            throw new Bot_aicmsException('admin must be a list of at most ' . self::MAX_PAGES . ' pages');
         }
         $pages = [];
         foreach ($declared as $i => $page) {
             if (!is_array($page) || array_diff(array_keys($page), ['path', 'title', 'permission', 'methods', 'menu', 'upload']) !== [] || !isset($page['path'], $page['title'], $page['permission'])) {
-                throw new AgeCMSException("admin[{$i}]: path, title and permission are required, nothing else except methods and menu");
+                throw new Bot_aicmsException("admin[{$i}]: path, title and permission are required, nothing else except methods and menu");
             }
             $path = $page['path'];
             if (!is_string($path) || strlen($path) > 100 || $path === '' || $path[0] !== '/') {
-                throw new AgeCMSException("admin[{$i}]: path must be a string starting with /");
+                throw new Bot_aicmsException("admin[{$i}]: path must be a string starting with /");
             }
             $segments = $path === '/' ? [] : explode('/', substr($path, 1));
             if (count($segments) > 4) {
-                throw new AgeCMSException("admin[{$i}]: more than 4 segments");
+                throw new Bot_aicmsException("admin[{$i}]: more than 4 segments");
             }
             $names = [];
             foreach ($segments as $segment) {
                 if (preg_match(self::SEGMENT, $segment) !== 1) {
-                    throw new AgeCMSException("admin[{$i}]: bad segment '{$segment}' (lowercase letters, digits, - _ or {name})");
+                    throw new Bot_aicmsException("admin[{$i}]: bad segment '{$segment}' (lowercase letters, digits, - _ or {name})");
                 }
                 if ($segment[0] === '{') {
                     if (in_array($segment, $names, true)) {
-                        throw new AgeCMSException("admin[{$i}]: placeholder {$segment} used twice");
+                        throw new Bot_aicmsException("admin[{$i}]: placeholder {$segment} used twice");
                     }
                     $names[] = $segment;
                 }
             }
             $title = $page['title'];
             if (!is_string($title) || trim($title) === '' || mb_strlen($title) > 60 || preg_match('/[\x00-\x1f\x7f]/', $title) === 1) {
-                throw new AgeCMSException("admin[{$i}]: title is 1..60 characters");
+                throw new Bot_aicmsException("admin[{$i}]: title is 1..60 characters");
             }
             if (!is_string($page['permission']) || !in_array($page['permission'], self::PERMISSIONS, true)) {
-                throw new AgeCMSException("admin[{$i}]: permission must be one of " . implode(', ', self::PERMISSIONS));
+                throw new Bot_aicmsException("admin[{$i}]: permission must be one of " . implode(', ', self::PERMISSIONS));
             }
             $methods = $page['methods'] ?? ['GET'];
             if (!is_array($methods) || $methods === [] || array_diff($methods, ['GET', 'POST']) !== [] || count(array_unique($methods)) !== count($methods)) {
-                throw new AgeCMSException("admin[{$i}]: methods may be GET and POST");
+                throw new Bot_aicmsException("admin[{$i}]: methods may be GET and POST");
             }
             $menu = $page['menu'] ?? (in_array('GET', $methods, true) && $names === []);
             if (!is_bool($menu) || ($menu && ($names !== [] || !in_array('GET', $methods, true)))) {
-                throw new AgeCMSException("admin[{$i}]: only a GET page without placeholders can be in the menu");
+                throw new Bot_aicmsException("admin[{$i}]: only a GET page without placeholders can be in the menu");
             }
             $upload = null;
             if (isset($page['upload'])) {
@@ -83,13 +83,13 @@ final class ModuleAdmin
                 if (!is_array($u) || array_diff(array_keys($u), ['kinds', 'max_kb', 'max_files']) !== [] || $methods !== ['POST']
                     || !is_array($kinds) || $kinds === [] || !array_is_list($kinds) || array_diff($kinds, array_keys(ModuleUpload::KINDS)) !== [] || count(array_unique($kinds)) !== count($kinds)
                     || !is_int($maxKb) || $maxKb < 1 || $maxKb > $ceiling || !is_int($maxFiles) || $maxFiles < 1 || $maxFiles > 10) {
-                    throw new AgeCMSException("admin[{$i}]: upload goes only with a POST-only page and needs kinds (" . implode(', ', array_keys(ModuleUpload::KINDS)) . '), max_kb 1..' . ModuleUpload::SMALL_MAX_KB . ' (1..' . ModuleUpload::EXPORT_MAX_KB . ' with xml or zip), max_files 1..10');
+                    throw new Bot_aicmsException("admin[{$i}]: upload goes only with a POST-only page and needs kinds (" . implode(', ', array_keys(ModuleUpload::KINDS)) . '), max_kb 1..' . ModuleUpload::SMALL_MAX_KB . ' (1..' . ModuleUpload::EXPORT_MAX_KB . ' with xml or zip), max_files 1..10');
                 }
                 $upload = ['kinds' => array_values($kinds), 'max_kb' => $maxKb, 'max_files' => $maxFiles];
             }
             foreach ($pages as $other) {
                 if (self::overlap($segments, $other['segments']) && array_intersect($methods, $other['methods']) !== []) {
-                    throw new AgeCMSException("admin[{$i}]: {$path} overlaps {$other['path']}");
+                    throw new Bot_aicmsException("admin[{$i}]: {$path} overlaps {$other['path']}");
                 }
             }
             $pages[] = ['module' => $module, 'path' => $path, 'segments' => $segments, 'title' => trim($title), 'permission' => $page['permission'], 'methods' => array_values($methods), 'menu' => $menu, 'upload' => $upload];
@@ -106,7 +106,7 @@ final class ModuleAdmin
             }
             try {
                 self::parse($name, $info['manifest']);
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 $modules[$name] = ['status' => 'blocked', 'reason' => $e->getMessage(), 'manifest' => null, 'signed' => null];
                 Logger::moduleBlocked($name, $e->getMessage());
             }
@@ -123,7 +123,7 @@ final class ModuleAdmin
             }
             try {
                 array_push($out, ...self::parse($name, $info['manifest']));
-            } catch (AgeCMSException) {
+            } catch (Bot_aicmsException) {
                 // validateAll() has already blocked such a module
             }
         }
@@ -180,7 +180,7 @@ final class ModuleAdmin
      * @param array{page:array<string,mixed>,params:array<string,string>} $hit
      * @param array<string,mixed> $input POST fields without the CSRF field
      * @param array<string,mixed> $files $_FILES; looked at only when the page declared "upload"
-     * @param bool $poll the request came from data-ag-poll or data-ag-step of admin.js (header X-AgeCMS-Poll): an HTML answer
+     * @param bool $poll the request came from data-ba-poll or data-ba-step of admin.js (header X-Bot-Aicms-Poll): an HTML answer
      *                   is sent as a bare fragment, without the admin around it (see ModuleRequest::$poll)
      */
     public static function run(array $hit, string $method, string $path, array $query, array $input, Actor $actor, array $files = [], bool $poll = false): ModuleResponse
@@ -193,9 +193,9 @@ final class ModuleAdmin
             $request = new ModuleRequest($name, $method === 'HEAD' ? 'GET' : $method, $path, $hit['params'], $query, $input, Http::clientIp(), [], $uploads, $poll);
             $response = $module->handleAdmin($request, $actor);
         } catch (ForbiddenException $e) {
-            return ModuleResponse::html('Нет доступа', '<div class="notice error">' . ag_e($e->getMessage()) . '</div>', 403);
+            return ModuleResponse::html('Нет доступа', '<div class="notice error">' . ba_e($e->getMessage()) . '</div>', 403);
         } catch (ValidationException $e) {
-            return ModuleResponse::html('Данные не приняты', '<div class="notice error">' . ag_e($e->getMessage()) . '</div>', 400);
+            return ModuleResponse::html('Данные не приняты', '<div class="notice error">' . ba_e($e->getMessage()) . '</div>', 400);
         } catch (NotFoundException) {
             return ModuleResponse::html('Страница не найдена', '<div class="notice error">Модуль недоступен.</div>', 404);
         } catch (Throwable $e) {
@@ -240,8 +240,8 @@ final class ModuleAdmin
             echo "Not found\n";
             exit;
         }
-        $GLOBALS['AGECMS_ADMIN_MODULE'] = $hit + ['path' => $path];
-        require AGECMS_ROOT . '/admin/index.php';
+        $GLOBALS['BOT_AICMS_ADMIN_MODULE'] = $hit + ['path' => $path];
+        require BOT_AICMS_ROOT . '/admin/index.php';
         exit;
     }
 

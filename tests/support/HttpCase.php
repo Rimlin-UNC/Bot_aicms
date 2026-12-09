@@ -40,8 +40,8 @@ abstract class HttpCase extends TestCase
 
         $root = dirname(__DIR__, 2);
         $env = [
-            'AGECMS_DATA_DIR' => AGECMS_DATA, 'AGECMS_CACHE_DIR' => AGECMS_CACHE,
-            'AGECMS_MODULES_DIR' => AGECMS_MODULES, 'AGECMS_UPLOADS_DIR' => AGECMS_UPLOADS,
+            'BOT_AICMS_DATA_DIR' => BOT_AICMS_DATA, 'BOT_AICMS_CACHE_DIR' => BOT_AICMS_CACHE,
+            'BOT_AICMS_MODULES_DIR' => BOT_AICMS_MODULES, 'BOT_AICMS_UPLOADS_DIR' => BOT_AICMS_UPLOADS,
             'PHP_CLI_SERVER_WORKERS' => '4', 'PATH' => (string)getenv('PATH'),
         ];
         $this->proc = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$this->port}", '-t', $root, $root . '/tests/support/router.php'], [['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']], $pipes, $root, $env);

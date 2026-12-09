@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Copy;
+namespace Bot_aicms\Modules\Importer\Copy;
 
-use AgeCMS\Modules\Importer\ImportException;
-use AgeCMS\Modules\Importer\Runner;
+use Bot_aicms\Modules\Importer\ImportException;
+use Bot_aicms\Modules\Importer\Runner;
 
 /**
  * The capture of a site as a background process of its own. The web request that starts it only launches the tool with --detach

@@ -4,9 +4,9 @@
  * @var bool $isAdmin
  * @var array<string,mixed>|null $envResult
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Backup, Config, SkillRegistry, Updater, Updates};
+use Bot_aicms\{Backup, Config, SkillRegistry, Updater, Updates};
 
 $modules = SkillRegistry::modules();
 ?>
@@ -24,9 +24,9 @@ $blockers = $newer === null ? [] : array_merge(Updater::verifyRelease($newer) !=
 $rollbacks = Updater::rollbacks();
 ?>
 <?php
-$envChecks = \AgeCMS\Installer::checks();
+$envChecks = \Bot_aicms\Installer::checks();
 $envMissing = array_filter($envChecks, static fn(array $c): bool => !$c['ok']);
-$envInstallable = array_filter($envMissing, static fn(array $c): bool => \AgeCMS\ServerSetup::installable($c['label']));
+$envInstallable = array_filter($envMissing, static fn(array $c): bool => \Bot_aicms\ServerSetup::installable($c['label']));
 ?>
 <section class="panel">
     <div class="panel-h"><h2>Требования сервера</h2><span class="tag <?= $envMissing === [] ? 'ok' : 'warn' ?>"><?= $envMissing === [] ? 'всё есть' : 'не хватает ' . count($envMissing) ?></span><?php if ($envInstallable !== [] && $isAdmin): ?><form method="post" class="inline" data-confirm="Установить недостающее?" data-confirm-text="Сайт попробует поставить пакеты PHP на сервер. Если прав нет, он покажет команды для ручной установки." data-confirm-ok="Установить"><?= admin_post_fields($csrf, 'env_install') ?><input type="hidden" name="which" value="*"><button class="btn sm primary" type="submit"><?= icon('terminal-window') ?>Установить недостающее</button></form><?php endif; ?></div>
@@ -39,21 +39,21 @@ $envInstallable = array_filter($envMissing, static fn(array $c): bool => \AgeCMS
                 <p><button class="btn sm" type="button" data-copy="#env-result"><?= icon('copy') ?>Копировать</button></p>
             </div></div>
         <?php endif; ?>
-        <?php $capStatus = \AgeCMS\ServerSetup::captureStatus(); if ($capStatus !== null && $capStatus['state'] !== 'ready'): ?>
+        <?php $capStatus = \Bot_aicms\ServerSetup::captureStatus(); if ($capStatus !== null && $capStatus['state'] !== 'ready'): ?>
             <div class="notice <?= $capStatus['state'] === 'running' ? 'ok' : 'warn' ?>" role="status"><?= icon('info') ?><div>
                 <p><b>Node.js и Chrome для «Точной копии»:</b> <?= h(['running' => 'идёт установка, обновите страницу через несколько минут', 'failed' => 'последняя установка не удалась', 'skipped' => 'установка пропущена', 'unsupported' => 'эта система не поддерживается'][$capStatus['state']] ?? $capStatus['state']) ?>. <?= h($capStatus['message']) ?>. Журнал: <code>data/logs/install-capture.log</code>.</p>
             </div></div>
         <?php endif; ?>
         <?php foreach ($envChecks as $c): ?>
             <p><span class="tag <?= $c['ok'] ? 'ok' : ($c['level'] === 'required' ? 'err' : 'warn') ?>"><?= $c['ok'] ? 'есть' : ($c['level'] === 'required' ? 'нет, нужно' : 'нет, совет') ?></span> <b><?= h($c['label']) ?></b><?= $c['note'] !== '' ? ' <span class="muted">' . h($c['note']) . '</span>' : '' ?><?= !$c['ok'] && $c['fix'] !== '' ? '<br><small class="muted">Как поставить: ' . h($c['fix']) . '</small>' : '' ?>
-                <?php if (!$c['ok'] && $isAdmin && \AgeCMS\ServerSetup::installable($c['label'])): ?><form method="post" class="inline"><?= admin_post_fields($csrf, 'env_install') ?><input type="hidden" name="which" value="<?= h($c['label']) ?>"><button class="btn sm" type="submit"><?= icon('terminal-window') ?>Установить</button></form><?php endif; ?></p>
+                <?php if (!$c['ok'] && $isAdmin && \Bot_aicms\ServerSetup::installable($c['label'])): ?><form method="post" class="inline"><?= admin_post_fields($csrf, 'env_install') ?><input type="hidden" name="which" value="<?= h($c['label']) ?>"><button class="btn sm" type="submit"><?= icon('terminal-window') ?>Установить</button></form><?php endif; ?></p>
         <?php endforeach; ?>
     </div>
 </section>
 <section class="panel">
     <div class="panel-h"><h2>Версия ядра</h2><?= $newer !== null ? '<span class="tag warn">есть ' . h($newer['version']) . '</span>' : ($updUrl !== '' && $updState['error'] === '' && $updState['checked_at'] > 0 ? '<span class="tag ok">последняя</span>' : '') ?></div>
     <div class="panel-b">
-        <p>Установлена <b class="mono">AgeCMS <?= h($release['version']) ?></b><?= $release['date'] !== '' ? ' от ' . h(date('d.m.Y', (int)strtotime($release['date']))) : '' ?>.
+        <p>Установлена <b class="mono">Bot_aicms <?= h($release['version']) ?></b><?= $release['date'] !== '' ? ' от ' . h(date('d.m.Y', (int)strtotime($release['date']))) : '' ?>.
         <?php if ($updUrl === ''): ?>Проверка обновлений выключена: не задан адрес, где лежит файл с номером последней версии.
         <?php elseif ($updState['checked_at'] > 0): ?>Последняя проверка <?= h(admin_date(gmdate('Y-m-d\TH:i:s\Z', $updState['checked_at']))) ?><?= $updState['error'] !== '' ? '. Не вышло: ' . h($updState['error']) . '.' : '.' ?>
         <?php else: ?>Ещё не проверялось, проверка идёт раз в сутки.<?php endif; ?></p>
@@ -89,7 +89,7 @@ $envInstallable = array_filter($envMissing, static fn(array $c): bool => \AgeCMS
 
 <?php if ($isAdmin) { require __DIR__ . '/scheduler.php'; } ?>
 
-<?php if ($isAdmin): $frameNow = \AgeCMS\Embedding::sources(); $frameTg = \AgeCMS\Embedding::PRESETS['telegram']; if (array_diff($frameTg, $frameNow) === []) { $frameNow = array_merge(['telegram'], array_diff($frameNow, $frameTg)); } ?>
+<?php if ($isAdmin): $frameNow = \Bot_aicms\Embedding::sources(); $frameTg = \Bot_aicms\Embedding::PRESETS['telegram']; if (array_diff($frameTg, $frameNow) === []) { $frameNow = array_merge(['telegram'], array_diff($frameNow, $frameTg)); } ?>
 <section class="panel">
     <div class="panel-h"><h2>Показ сайта во фрейме</h2></div>
     <div class="panel-b">
@@ -132,7 +132,7 @@ $envInstallable = array_filter($envMissing, static fn(array $c): bool => \AgeCMS
                     <?php elseif ($m['status'] === 'disabled'): ?><span class="tag plain">выключен</span>
                     <?php else: ?><span class="tag err">заблокирован</span> <small><?= h((string)$m['reason']) ?></small><?php endif; ?></td>
                 <td><div class="actions-row">
-                    <?php if ($isAdmin && $m['status'] === 'ok' && \AgeCMS\ModuleSettings::fields($name) !== []): ?><a class="btn sm" href="<?= h(admin_url('module_settings', ['m' => $name])) ?>"><?= icon('gear-six') ?>Настройки</a><?php endif; ?>
+                    <?php if ($isAdmin && $m['status'] === 'ok' && \Bot_aicms\ModuleSettings::fields($name) !== []): ?><a class="btn sm" href="<?= h(admin_url('module_settings', ['m' => $name])) ?>"><?= icon('gear-six') ?>Настройки</a><?php endif; ?>
                     <?php if ($isAdmin): ?>
                         <?php if ($m['status'] === 'ok' && $m['signed'] === null): ?><form method="post" data-confirm="Подписать модуль <?= h($name) ?> ключом этого сайта?" data-confirm-text="Подписывайте только код, который вы проверили. После подписи любое изменение его файлов заблокирует модуль." data-confirm-ok="Подписать"><?= admin_post_fields($csrf, 'module_sign') ?><input type="hidden" name="module" value="<?= h($name) ?>"><button class="btn sm" type="submit"><?= icon('seal-check') ?>Подписать этим сайтом</button></form><?php endif; ?>
                         <form method="post"><?= admin_post_fields($csrf, $m['status'] === 'disabled' ? 'module_enable' : 'module_disable') ?><input type="hidden" name="module" value="<?= h($name) ?>"><button class="btn sm" type="submit"><?= $m['status'] === 'disabled' ? 'Включить' : 'Выключить' ?></button></form>

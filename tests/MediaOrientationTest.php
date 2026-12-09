@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\Media;
+use Bot_aicms\Media;
 
 /** A phone photo lies in the sensor orientation with the turn in EXIF: Media must apply it, not save the picture sideways. */
 final class MediaOrientationTest extends TestCase

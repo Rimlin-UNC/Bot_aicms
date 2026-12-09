@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Auth, Database, Tokens, ValidationException};
+use Bot_aicms\{Auth, Database, Tokens, ValidationException};
 
 require_once __DIR__ . '/support/HttpCase.php';
 
@@ -177,7 +177,7 @@ final class AgentTokensTest extends HttpCase
     {
         $this->boot();
         Auth::createToken('cli-bot', 'editor', 0);
-        $env = 'AGECMS_DATA_DIR=' . escapeshellarg(AGECMS_DATA) . ' AGECMS_CACHE_DIR=' . escapeshellarg(AGECMS_CACHE) . ' AGECMS_MODULES_DIR=' . escapeshellarg(AGECMS_MODULES) . ' AGECMS_UPLOADS_DIR=' . escapeshellarg(AGECMS_UPLOADS);
+        $env = 'BOT_AICMS_DATA_DIR=' . escapeshellarg(BOT_AICMS_DATA) . ' BOT_AICMS_CACHE_DIR=' . escapeshellarg(BOT_AICMS_CACHE) . ' BOT_AICMS_MODULES_DIR=' . escapeshellarg(BOT_AICMS_MODULES) . ' BOT_AICMS_UPLOADS_DIR=' . escapeshellarg(BOT_AICMS_UPLOADS);
         $run = static fn(string $args): string => (string)shell_exec($env . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/token.php') . ' ' . $args . ' 2>&1');
         $this->assertContains('Frozen for 2 h', $run('freeze cli-bot --hours=2 --reason=test'));
         $this->assertContains('FROZEN until', $run('list'));

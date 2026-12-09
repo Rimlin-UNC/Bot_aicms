@@ -4,9 +4,9 @@
  * @var bool $canWrite
  * @var bool $isAdmin
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Media, Pages};
+use Bot_aicms\{Media, Pages};
 
 $pages = $canWrite ? Pages::deleted() : [];
 $images = $canWrite ? Media::trashed() : [];

@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Copy;
+namespace Bot_aicms\Modules\Importer\Copy;
 
-use AgeCMS\Actor;
-use AgeCMS\Modules\Importer\Detect\Detector;
-use AgeCMS\Modules\Importer\ImportException;
-use AgeCMS\Modules\Importer\Importer;
-use AgeCMS\Modules\Importer\Jobs;
-use AgeCMS\Modules\Importer\Extract\CapturePackage;
-use AgeCMS\Modules\Importer\Runner;
+use Bot_aicms\Actor;
+use Bot_aicms\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\ImportException;
+use Bot_aicms\Modules\Importer\Importer;
+use Bot_aicms\Modules\Importer\Jobs;
+use Bot_aicms\Modules\Importer\Extract\CapturePackage;
+use Bot_aicms\Modules\Importer\Runner;
 
 /**
  * "Exact copy" of a site by its address, done on the server. The steps of such a job:
@@ -129,7 +129,7 @@ final class CaptureFlow
         CaptureJob::stop($id, $kind, self::procToken($job), (int)($job['result']['capture']['pid'] ?? 0));
         $result = $job['result'];
         $result['capture']['message'] = 'Остановлено вами';
-        $result['cancelled_at'] = ag_now();
+        $result['cancelled_at'] = ba_now();
         Jobs::transition($id, Jobs::CAPTURING, 'cancelled', ['error' => 'Захват остановлен.', 'result' => $result]);
         self::removeDir(CaptureJob::dir($id, 'capture') . '/pkg');
         self::removeDir(Runner::dir($id) . '/tmp');

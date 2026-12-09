@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Usage: php bin/requirements.php [--json] [--strict]
-// Checks what AgeCMS needs from the server. Run it BEFORE php bin/install.php, install whatever is missing (the "fix" column
+// Checks what Bot_aicms needs from the server. Run it BEFORE php bin/install.php, install whatever is missing (the "fix" column
 // says how), restart PHP-FPM / the web server and run it again until nothing is missing. Note: this is the command-line PHP;
 // the web server may use another one, so after the installation also open /admin/?s=system (section "Требования сервера")
 // or call get_site_structure and look at "environment".
@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\Installer;
+use Bot_aicms\Installer;
 
 $opts = getopt('', ['json', 'strict']);
 $checks = Installer::checks();

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * The answer of a module. A module chooses the status, the page title and body (HTML rendered inside the theme),

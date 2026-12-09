@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 
@@ -35,13 +35,13 @@ final class Queue
 
     public static function dir(): string
     {
-        return AGECMS_DATA . '/queue';
+        return BOT_AICMS_DATA . '/queue';
     }
 
     /**
      * @param array<string,mixed> $args
      * @return array<string,mixed> the operation result
-     * @throws AgeCMSException
+     * @throws Bot_aicmsException
      */
     public static function submit(Actor $actor, string $op, array $args, int $timeoutMs = 10000): array
     {
@@ -52,7 +52,7 @@ final class Queue
         $deadline = microtime(true) + $timeoutMs / 1000;
         while (!is_file($resultFile)) {
             if (microtime(true) > $deadline) {
-                throw new AgeCMSException("Job {$id} is queued but was not processed in time");
+                throw new Bot_aicmsException("Job {$id} is queued but was not processed in time");
             }
             usleep(20000);
             self::drain(200);
@@ -74,11 +74,11 @@ final class Queue
         $dir = self::dir();
         foreach ([$dir, $dir . '/done', $dir . '/failed'] as $d) {
             if (!is_dir($d) && !@mkdir($d, 0700, true) && !is_dir($d)) {
-                throw new AgeCMSException("Cannot create {$d}");
+                throw new Bot_aicmsException("Cannot create {$d}");
             }
         }
         $id = sprintf('%d-%s', (int)(microtime(true) * 1000000), bin2hex(random_bytes(4)));
-        $job = ['id' => $id, 'op' => $op, 'args' => $args, 'actor' => $actor->toArray(), 'created_at' => ag_now()];
+        $job = ['id' => $id, 'op' => $op, 'args' => $args, 'actor' => $actor->toArray(), 'created_at' => ba_now()];
         $job['sig'] = self::signature($job);
 
         $tmp = "{$dir}/.tmp-{$id}";
@@ -145,7 +145,7 @@ final class Queue
                 throw new ForbiddenException('Job signature mismatch, the file was not created by this site');
             }
             $outcome = ['ok' => true, 'result' => self::execute($job)];
-        } catch (AgeCMSException $e) {
+        } catch (Bot_aicmsException $e) {
             $outcome = ['ok' => false, 'kind' => $e->kind(), 'message' => $e->getMessage()];
             Logger::log('warning', 'queue.job_rejected', ['id' => $id, 'op' => $job['op'] ?? '', 'kind' => $e->kind(), 'message' => $e->getMessage()]);
         } catch (Throwable $e) {

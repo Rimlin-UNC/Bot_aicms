@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 
@@ -15,15 +15,15 @@ final class Auth
     /** @var array<string,mixed>|null the token of the current request */
     private static ?array $currentToken = null;
 
-    public const SESSION_NAME = 'agecms';
-    public const MARKER_COOKIE = 'agecms_admin';
+    public const SESSION_NAME = 'bot_aicms';
+    public const MARKER_COOKIE = 'bot_aicms_admin';
 
     public static function startSession(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        $dir = AGECMS_DATA . '/sessions';
+        $dir = BOT_AICMS_DATA . '/sessions';
         if (!is_dir($dir)) {
             @mkdir($dir, 0700, true);
         }
@@ -209,7 +209,7 @@ final class Auth
             $hash = Security::hashToken(strtolower(str_replace('-', '', $code)));
             $ok = (bool)Database::write(static function (PDO $pdo) use ($user, $hash): bool {
                 $stmt = $pdo->prepare('UPDATE totp_recovery SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL');
-                $stmt->execute([ag_now(), $user['id'], $hash]);
+                $stmt->execute([ba_now(), $user['id'], $hash]);
                 return $stmt->rowCount() === 1;
             });
         } else {
@@ -245,7 +245,7 @@ final class Auth
         }
         $secret = Totp::generateSecret();
         $_SESSION['totp_setup'] = ['secret' => $secret, 'uid' => (int)$user['id'], 'at' => time()];
-        return ['secret' => $secret, 'pretty' => Totp::pretty($secret), 'uri' => Totp::uri($secret, (string)$user['username'], (string)Config::get('site_name', parse_url(Seo::siteUrl(), PHP_URL_HOST) ?: 'AgeCMS'))];
+        return ['secret' => $secret, 'pretty' => Totp::pretty($secret), 'uri' => Totp::uri($secret, (string)$user['username'], (string)Config::get('site_name', parse_url(Seo::siteUrl(), PHP_URL_HOST) ?: 'Bot_aicms'))];
     }
 
     /** The secret waiting for confirmation, if this user started the setup less than 15 minutes ago. @return array{secret:string,pretty:string,uri:string}|null */
@@ -258,7 +258,7 @@ final class Auth
         if (!is_array($p) || (int)$p['uid'] !== (int)$user['id'] || (int)$p['at'] < time() - 900) {
             return null;
         }
-        return ['secret' => $p['secret'], 'pretty' => Totp::pretty($p['secret']), 'uri' => Totp::uri($p['secret'], (string)$user['username'], (string)Config::get('site_name', parse_url(Seo::siteUrl(), PHP_URL_HOST) ?: 'AgeCMS'))];
+        return ['secret' => $p['secret'], 'pretty' => Totp::pretty($p['secret']), 'uri' => Totp::uri($p['secret'], (string)$user['username'], (string)Config::get('site_name', parse_url(Seo::siteUrl(), PHP_URL_HOST) ?: 'Bot_aicms'))];
     }
 
     /**
@@ -283,7 +283,7 @@ final class Auth
         }
         $sealed = Totp::seal($pending['secret']);
         Database::write(static function (PDO $pdo) use ($user, $sealed, $step, $codes): void {
-            $pdo->prepare('UPDATE users SET totp_secret = ?, totp_enabled_at = ?, totp_last_step = ? WHERE id = ?')->execute([$sealed, ag_now(), $step, $user['id']]);
+            $pdo->prepare('UPDATE users SET totp_secret = ?, totp_enabled_at = ?, totp_last_step = ? WHERE id = ?')->execute([$sealed, ba_now(), $step, $user['id']]);
             $pdo->prepare('DELETE FROM totp_recovery WHERE user_id = ?')->execute([$user['id']]);
             $insert = $pdo->prepare('INSERT INTO totp_recovery (user_id, code_hash) VALUES (?, ?)');
             foreach ($codes as $c) {
@@ -337,7 +337,7 @@ final class Auth
         session_destroy();
         setcookie(self::SESSION_NAME, '', ['expires' => 1, 'path' => '/']);
         setcookie(self::MARKER_COOKIE, '', ['expires' => 1, 'path' => '/']);
-        setcookie('agecms_edit', '', ['expires' => 1, 'path' => '/']);
+        setcookie('bot_aicms_edit', '', ['expires' => 1, 'path' => '/']);
     }
 
     public static function csrf(): string
@@ -398,7 +398,7 @@ final class Auth
         }
         $ip = Http::clientIp();
         if ($row['last_used_at'] === null || strtotime((string)$row['last_used_at']) < time() - 60 || $row['last_ip'] !== $ip) {
-            Database::write(static fn(PDO $pdo) => $pdo->prepare('UPDATE api_tokens SET last_used_at = ?, last_ip = ? WHERE id = ?')->execute([ag_now(), $ip, $row['id']]));
+            Database::write(static fn(PDO $pdo) => $pdo->prepare('UPDATE api_tokens SET last_used_at = ?, last_ip = ? WHERE id = ?')->execute([ba_now(), $ip, $row['id']]));
         }
         self::$currentToken = ['name' => (string)$row['name'], 'role' => (string)$row['role'], 'expires_at' => $row['expires_at']];
         $actor = new Actor('agent', (string)$row['name'], (string)$row['role'], 'tok-' . $row['id'] . '-' . gmdate('YmdH'));
@@ -466,7 +466,7 @@ final class Auth
         return (int)Database::write(static function (PDO $pdo) use ($username, $password, $role, $email): string {
             self::assertEmailFree($pdo, $email, 0);
             $pdo->prepare('INSERT INTO users (username, password_hash, role, email, created_at) VALUES (?, ?, ?, ?, ?)')
-                ->execute([$username, password_hash($password, PASSWORD_DEFAULT), $role, $email, ag_now()]);
+                ->execute([$username, password_hash($password, PASSWORD_DEFAULT), $role, $email, ba_now()]);
             $id = $pdo->lastInsertId();
             Audit::record(Audit::USERS, "Создан пользователь {$username} (роль: {$role})");
             return $id;
@@ -558,16 +558,16 @@ final class Auth
         Database::write(static function (PDO $pdo) use ($user, $token): void {
             $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL')->execute([$user['id']]);
             $pdo->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)')
-                ->execute([$user['id'], Security::hashToken($token), time() + 3600, ag_now()]);
+                ->execute([$user['id'], Security::hashToken($token), time() + 3600, ba_now()]);
         });
-        $site = (string)Config::get('site_name', parse_url($siteUrl, PHP_URL_HOST) ?: 'AgeCMS');
+        $site = (string)Config::get('site_name', parse_url($siteUrl, PHP_URL_HOST) ?: 'Bot_aicms');
         $body = "Здравствуйте, {$user['username']}!\n\n"
             . "Для входа в админку {$site} запрошена смена пароля. Чтобы задать новый пароль, откройте ссылку (она действует один час и сработает один раз):\n\n"
             . $siteUrl . '/admin/?s=reset&token=' . $token . "\n\n"
             . "Если вы ничего не запрашивали, просто удалите это письмо: пароль останется прежним.\n";
         try {
             Mailer::send((string)$user['email'], 'Смена пароля: ' . $site, $body);
-        } catch (AgeCMSException $e) {
+        } catch (Bot_aicmsException $e) {
             Logger::log('error', 'user.reset_failed', ['reason' => $e->getMessage()]);
         }
     }
@@ -647,7 +647,7 @@ final class Auth
             if ($user['role'] === 'admin' && $user['blocked_at'] === null && self::adminCount($pdo) <= 1) {
                 throw new ValidationException(['The last administrator cannot be deleted']);
             }
-            $pdo->prepare('UPDATE api_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL')->execute([ag_now(), $userId]);
+            $pdo->prepare('UPDATE api_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL')->execute([ba_now(), $userId]);
             $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
             Logger::log('info', 'user.deleted', ['user' => $user['username']]);
             Audit::record(Audit::USERS, "Удалён пользователь {$user['username']}, его токены отозваны");
@@ -669,7 +669,7 @@ final class Auth
             if ($blocked && $user['role'] === 'admin' && $user['blocked_at'] === null && self::adminCount($pdo) <= 1) {
                 throw new ValidationException(['The last administrator cannot be blocked']);
             }
-            $pdo->prepare('UPDATE users SET blocked_at = ?, pwd_epoch = pwd_epoch + 1 WHERE id = ?')->execute([$blocked ? ag_now() : null, $userId]);
+            $pdo->prepare('UPDATE users SET blocked_at = ?, pwd_epoch = pwd_epoch + 1 WHERE id = ?')->execute([$blocked ? ba_now() : null, $userId]);
             Logger::log('info', $blocked ? 'user.blocked' : 'user.unblocked', ['user' => $user['username']]);
             Audit::record(Audit::USERS, ($blocked ? 'Заблокирован пользователь ' : 'Разблокирован пользователь ') . $user['username']);
         });
@@ -769,9 +769,9 @@ final class Auth
             throw new ValidationException(['Token lifetime must be 0 (no expiry) to 3650 days']);
         }
         $expires = $days === null || $days === 0 ? null : gmdate('Y-m-d\TH:i:s\Z', time() + $days * 86400);
-        $plain = 'agc_' . Security::token(32);
+        $plain = 'bac_' . Security::token(32);
         Database::write(static fn(PDO $pdo) => $pdo->prepare('INSERT INTO api_tokens (name, token_hash, role, created_at, user_id, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
-            ->execute([$name, Security::hashToken($plain), $role, ag_now(), $userId, $expires]));
+            ->execute([$name, Security::hashToken($plain), $role, ba_now(), $userId, $expires]));
         Audit::record(Audit::TOKENS, "Выдан токен «{$name}» (роль: {$role}, " . ($expires === null ? 'без срока' : 'до ' . $expires) . ')');
         return $plain;
     }
@@ -867,10 +867,10 @@ final class Auth
         if ($tokenDays < 0 || $tokenDays > 3650) {
             throw new ValidationException(['Token lifetime must be 0 (no expiry) to 3650 days']);
         }
-        $code = 'agi_' . Security::token(24);
+        $code = 'bai_' . Security::token(24);
         $hours = max(1, (int)Config::get('agent_access.invite_hours', 24));
         Database::write(static fn(PDO $pdo) => $pdo->prepare('INSERT INTO agent_invites (code_hash, role, token_days, note, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            ->execute([Security::hashToken($code), $role, $tokenDays, mb_substr(trim($note), 0, 80), time() + $hours * 3600, $createdBy, ag_now()]));
+            ->execute([Security::hashToken($code), $role, $tokenDays, mb_substr(trim($note), 0, 80), time() + $hours * 3600, $createdBy, ba_now()]));
         Audit::record(Audit::TOKENS, "Создан одноразовый код приглашения для агента (роль: {$role}, токен на " . ($tokenDays > 0 ? $tokenDays . ' дн.' : 'без срока') . ')', 'human:' . $createdBy);
         return $code;
     }
@@ -913,7 +913,7 @@ final class Auth
     {
         return (bool)Database::write(static function (PDO $pdo) use ($name): bool {
             $stmt = $pdo->prepare('UPDATE api_tokens SET revoked_at = ? WHERE name = ? AND revoked_at IS NULL');
-            $stmt->execute([ag_now(), $name]);
+            $stmt->execute([ba_now(), $name]);
             $done = $stmt->rowCount() > 0;
             if ($done) {
                 Audit::record(Audit::TOKENS, "Отозван токен «{$name}»");

@@ -9,7 +9,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Cache, Queue, Seo};
+use Bot_aicms\{Cache, Queue, Seo};
 
 $jobs = Queue::drain(2000);
 $pings = Seo::flushPings();

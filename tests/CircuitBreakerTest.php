@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, CircuitBreaker, CircuitBreakerException, Config, Database, EventBus, FrozenException, Pages, Queue};
+use Bot_aicms\{Actor, CircuitBreaker, CircuitBreakerException, Config, Database, EventBus, FrozenException, Pages, Queue};
 
 final class CircuitBreakerTest extends TestCase
 {
@@ -165,7 +165,7 @@ final class CircuitBreakerTest extends TestCase
         }
         $this->assertSame(1, count($events));
         $this->assertSame('hallucinator', $events[0]['actor']);
-        $log = (string)file_get_contents(AGECMS_DATA . '/logs/mcp_agent.json');
+        $log = (string)file_get_contents(BOT_AICMS_DATA . '/logs/mcp_agent.json');
         $this->assertContains('circuit_breaker.tripped', $log);
     }
 }

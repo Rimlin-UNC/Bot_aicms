@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Queue, Slug};
+use Bot_aicms\{Queue, Slug};
 
 final class SlugTest extends TestCase
 {

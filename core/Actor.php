@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /** Who performs a change: a person in the editor, an API agent, the CLI or the system itself. */
 final class Actor

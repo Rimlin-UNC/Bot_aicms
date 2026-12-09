@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, AgeCMSException, Api, ForbiddenException, ModuleInstaller, SkillRegistry};
+use Bot_aicms\{Actor, Bot_aicmsException, Api, ForbiddenException, ModuleInstaller, SkillRegistry};
 
 final class ModuleInstallerTest extends TestCase
 {
@@ -10,8 +10,8 @@ final class ModuleInstallerTest extends TestCase
     {
         $class = 'User' . str_replace('_', '', ucwords($name, '_'));
         return [
-            'manifest.json' => json_encode(['name' => $name, 'title' => 'Мой модуль', 'entry' => 'Module.php', 'class' => "AgeCMS\\Modules\\{$class}\\Module"]),
-            'Module.php' => "<?php\nnamespace AgeCMS\\Modules\\{$class};\nuse AgeCMS\\{Actor, ModuleInterface};\nfinal class Module implements ModuleInterface\n{\n    public function register(): void {}\n    public function callSkill(string \$skill, array \$args, Actor \$actor): array { return ['reply' => '{$reply}']; }\n}\n",
+            'manifest.json' => json_encode(['name' => $name, 'title' => 'Мой модуль', 'entry' => 'Module.php', 'class' => "Bot_aicms\\Modules\\{$class}\\Module"]),
+            'Module.php' => "<?php\nnamespace Bot_aicms\\Modules\\{$class};\nuse Bot_aicms\\{Actor, ModuleInterface};\nfinal class Module implements ModuleInterface\n{\n    public function register(): void {}\n    public function callSkill(string \$skill, array \$args, Actor \$actor): array { return ['reply' => '{$reply}']; }\n}\n",
             'skills/ping.json' => json_encode(['name' => 'ping', 'description' => 'Ping', 'permission' => 'content.read']),
         ];
     }
@@ -40,7 +40,7 @@ final class ModuleInstallerTest extends TestCase
         ModuleInstaller::sign('mi_user', 'test');
         $this->assertSame('site', SkillRegistry::modules()['mi_user']['signed']);
         $this->assertSame([], SkillRegistry::unsigned());
-        file_put_contents(AGECMS_MODULES . '/mi_user/Module.php', "<?php // changed\n");
+        file_put_contents(BOT_AICMS_MODULES . '/mi_user/Module.php', "<?php // changed\n");
         SkillRegistry::reset();
         $this->assertSame('blocked', SkillRegistry::modules()['mi_user']['status'], 'once signed, a changed file blocks it');
     }
@@ -57,22 +57,22 @@ final class ModuleInstallerTest extends TestCase
     {
         $this->freshSite();
         foreach (['../evil.php', 'a/../../evil.php', '/etc/x', '.htaccess', 'skills/.hidden'] as $bad) {
-            $this->assertThrows(AgeCMSException::class, fn() => ModuleInstaller::install($this->files('mi_bad') + [$bad => 'x'], false, 'test'), 'Недопустимое имя');
+            $this->assertThrows(Bot_aicmsException::class, fn() => ModuleInstaller::install($this->files('mi_bad') + [$bad => 'x'], false, 'test'), 'Недопустимое имя');
         }
-        $this->assertThrows(AgeCMSException::class, fn() => ModuleInstaller::install(['Module.php' => '<?php'], false, 'test'), 'нет manifest.json');
-        $this->assertThrows(AgeCMSException::class, fn() => ModuleInstaller::install(['manifest.json' => '{"name":"../x","class":"A"}', 'Module.php' => ''], false, 'test'), 'поле name');
-        $this->assertSame(false, is_dir(AGECMS_MODULES . '/mi_bad'));
-        $this->assertSame([], glob(AGECMS_MODULES . '/.upload-*') ?: [], 'no half-written folders');
+        $this->assertThrows(Bot_aicmsException::class, fn() => ModuleInstaller::install(['Module.php' => '<?php'], false, 'test'), 'нет manifest.json');
+        $this->assertThrows(Bot_aicmsException::class, fn() => ModuleInstaller::install(['manifest.json' => '{"name":"../x","class":"A"}', 'Module.php' => ''], false, 'test'), 'поле name');
+        $this->assertSame(false, is_dir(BOT_AICMS_MODULES . '/mi_bad'));
+        $this->assertSame([], glob(BOT_AICMS_MODULES . '/.upload-*') ?: [], 'no half-written folders');
     }
 
     public function testReplaceDisableDelete(): void
     {
         $this->freshSite();
         ModuleInstaller::install($this->files('mi_life'), false, 'test');
-        $this->assertThrows(AgeCMSException::class, fn() => ModuleInstaller::install($this->files('mi_life'), false, 'test'), 'уже установлен');
+        $this->assertThrows(Bot_aicmsException::class, fn() => ModuleInstaller::install($this->files('mi_life'), false, 'test'), 'уже установлен');
         $this->assertSame(true, ModuleInstaller::install($this->files('mi_life', 'v2'), true, 'test')['replaced']);
-        $this->assertContains("'v2'", (string)file_get_contents(AGECMS_MODULES . '/mi_life/Module.php'));
-        $this->assertSame(1, count(glob(AGECMS_DATA . '/module-backups/mi_life-*') ?: []), 'the replaced version is kept');
+        $this->assertContains("'v2'", (string)file_get_contents(BOT_AICMS_MODULES . '/mi_life/Module.php'));
+        $this->assertSame(1, count(glob(BOT_AICMS_DATA . '/module-backups/mi_life-*') ?: []), 'the replaced version is kept');
 
         ModuleInstaller::setEnabled('mi_life', false, 'test');
         $this->assertSame('disabled', SkillRegistry::modules()['mi_life']['status']);
@@ -82,7 +82,7 @@ final class ModuleInstallerTest extends TestCase
 
         ModuleInstaller::delete('mi_life', 'test');
         $this->assertSame(false, isset(SkillRegistry::modules()['mi_life']));
-        $this->assertSame(2, count(glob(AGECMS_DATA . '/module-backups/mi_life-*') ?: []));
+        $this->assertSame(2, count(glob(BOT_AICMS_DATA . '/module-backups/mi_life-*') ?: []));
     }
 
     public function testAgentInstallsAndSwitchesModules(): void

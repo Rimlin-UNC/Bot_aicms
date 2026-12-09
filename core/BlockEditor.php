@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Support for the mouse editor on the page: readable names of block fields, ready-made contents of a new block
@@ -229,6 +229,6 @@ final class BlockEditor
             ['slug' => $slug, 'csrf' => $csrf, 'blocks' => $blocks, 'types' => self::types($theme)],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR,
         );
-        return '<script type="application/json" id="ag-editor-data">' . $json . '</script>';
+        return '<script type="application/json" id="ba-editor-data">' . $json . '</script>';
     }
 }

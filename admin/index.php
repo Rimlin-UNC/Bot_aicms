@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Content changes go through the same queue and the same validation as the agent API.
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{AgeCMSException, AntiSpam, Audit, Auth, Backup, Background, Cache, CircuitBreaker, Config, Cron, Database, ForbiddenException, Installer, Mailer, Media, ModuleInstaller, Pages, Queue, Embedding, Scheduler, Security, Seo, ServerSetup, Slug, Tokens, Updater, Updates};
+use Bot_aicms\{Bot_aicmsException, AntiSpam, Audit, Auth, Backup, Background, Cache, CircuitBreaker, Config, Cron, Database, ForbiddenException, Installer, Mailer, Media, ModuleInstaller, Pages, Queue, Embedding, Scheduler, Security, Seo, ServerSetup, Slug, Tokens, Updater, Updates};
 
 header('Cache-Control: no-store');
 foreach (require __DIR__ . '/../core/security-headers.php' as $name => $value) {
@@ -15,7 +15,7 @@ foreach (require __DIR__ . '/../core/security-headers.php' as $name => $value) {
 
 if (!Installer::installed() || !Database::exists()) {
     http_response_code(503);
-    echo 'AgeCMS is not installed. Run php bin/install.php';
+    echo 'Bot_aicms is not installed. Run php bin/install.php';
     exit;
 }
 
@@ -32,7 +32,7 @@ $recoveryCodes = null;
 $notice = '';
 $user = Auth::user();
 // Set by the router for /admin/m/<module>/...: a page that a module declared in its manifest (ModuleAdmin).
-$adminModule = $GLOBALS['AGECMS_ADMIN_MODULE'] ?? null;
+$adminModule = $GLOBALS['BOT_AICMS_ADMIN_MODULE'] ?? null;
 $moduleReply = null;
 $section = in_array($_GET['s'] ?? '', ['overview', 'pages', 'edit', 'media', 'trash', 'menus', 'settings', 'history', 'leads', 'users', 'agents', 'system', 'module_settings', 'forgot', 'reset'], true) ? (string)$_GET['s'] : 'overview';
 
@@ -65,11 +65,11 @@ try {
             if ((string)($_POST['new_password'] ?? '') !== (string)($_POST['new_password2'] ?? '')) {
                 $section = 'reset';
                 $_GET['token'] = (string)($_POST['token'] ?? '');
-                throw new AgeCMSException('Пароли не совпадают');
+                throw new Bot_aicmsException('Пароли не совпадают');
             }
             try {
                 Auth::completeReset((string)($_POST['token'] ?? ''), (string)($_POST['new_password'] ?? ''));
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 $section = 'reset';
                 $_GET['token'] = (string)($_POST['token'] ?? '');
                 throw $e;
@@ -78,7 +78,7 @@ try {
             exit;
         } elseif ($user !== null) {
             if (!Auth::checkCsrf($_POST['csrf'] ?? null)) {
-                throw new AgeCMSException('Сессия устарела, обновите страницу');
+                throw new Bot_aicmsException('Сессия устарела, обновите страницу');
             }
             $actor = Auth::actor();
             switch ($action) {
@@ -141,7 +141,7 @@ try {
                 case 'theme_settings_save':
                     // Fields of the active theme (theme.json "settings"), the tab is the section: theme.header.*, theme.footer.*
                     $part = (string)($_POST['tab'] ?? '');
-                    $declared = \AgeCMS\Theme::settings(\AgeCMS\Theme::active())[$part]['fields'] ?? [];
+                    $declared = \Bot_aicms\Theme::settings(\Bot_aicms\Theme::active())[$part]['fields'] ?? [];
                     $values = [];
                     foreach ($declared as $name => $spec) {
                         $posted = $_POST['t'][$name] ?? null;
@@ -158,7 +158,7 @@ try {
                     $section = 'settings';
                     break;
                 case 'analytics_save':
-                    $options = array_values(array_intersect(array_keys(\AgeCMS\Analytics::METRIKA_OPTIONS), (array)($_POST['yandex_metrika_options'] ?? [])));
+                    $options = array_values(array_intersect(array_keys(\Bot_aicms\Analytics::METRIKA_OPTIONS), (array)($_POST['yandex_metrika_options'] ?? [])));
                     $result = Queue::submit($actor, 'set_settings', ['values' => [
                         'yandex_metrika_id' => trim((string)($_POST['yandex_metrika_id'] ?? '')),
                         'yandex_metrika_options' => implode(',', $options),
@@ -200,7 +200,7 @@ try {
                         }
                     }
                     if ($done === 0) {
-                        throw new AgeCMSException('Выберите картинку');
+                        throw new Bot_aicmsException('Выберите картинку');
                     }
                     $flash = 'Загружено: ' . $done;
                     $section = 'media';
@@ -267,7 +267,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $from = trim((string)($_POST['mail_from'] ?? ''));
                     if ($from !== '' && filter_var($from, FILTER_VALIDATE_EMAIL) === false) {
-                        throw new AgeCMSException('Адрес отправителя записан неверно');
+                        throw new Bot_aicmsException('Адрес отправителя записан неверно');
                     }
                     $transport = (string)($_POST['mail_transport'] ?? 'mail');
                     $secure = (string)($_POST['smtp_secure'] ?? 'ssl');
@@ -276,7 +276,7 @@ try {
                     $leadsTo = [];
                     foreach (preg_split('~[,;\s]+~', (string)($_POST['leads_to'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $addr) {
                         if (filter_var($addr, FILTER_VALIDATE_EMAIL) === false) {
-                            throw new AgeCMSException('Адрес для заявок записан неверно: ' . $addr);
+                            throw new Bot_aicmsException('Адрес для заявок записан неверно: ' . $addr);
                         }
                         $leadsTo[] = $addr;
                     }
@@ -302,10 +302,10 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $to = (string)($user['email'] ?? '');
                     if ($to === '') {
-                        throw new AgeCMSException('Сначала укажите свою почту в разделе «Пользователи»');
+                        throw new Bot_aicmsException('Сначала укажите свою почту в разделе «Пользователи»');
                     }
                     Audit::record(Audit::MAIL, 'Отправлено тестовое письмо на ' . Mailer::mask($to));
-                    Mailer::send($to, 'Проверка почты AgeCMS', "Это тестовое письмо. Если вы его читаете, сброс пароля по почте будет работать.\n");
+                    Mailer::send($to, 'Проверка почты Bot_aicms', "Это тестовое письмо. Если вы его читаете, сброс пароля по почте будет работать.\n");
                     $flash = 'Тестовое письмо отправлено на ' . Mailer::mask($to);
                     $section = 'settings';
                     break;
@@ -325,7 +325,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $target = Database::row('SELECT id, username FROM users WHERE id = ?', [(int)($_POST['id'] ?? 0)]);
                     if ($target === null) {
-                        throw new AgeCMSException('Пользователь не найден');
+                        throw new Bot_aicmsException('Пользователь не найден');
                     }
                     $password = Auth::generatePassword();
                     Auth::resetPassword((int)$target['id'], $password);
@@ -335,7 +335,7 @@ try {
                     break;
                 case 'password_change':
                     if ((string)($_POST['new_password'] ?? '') !== (string)($_POST['new_password2'] ?? '')) {
-                        throw new AgeCMSException('Новые пароли не совпадают');
+                        throw new Bot_aicmsException('Новые пароли не совпадают');
                     }
                     Auth::changeOwnPassword((int)$user['id'], (string)($_POST['current_password'] ?? ''), (string)($_POST['new_password'] ?? ''));
                     $flash = 'Пароль изменён';
@@ -371,7 +371,7 @@ try {
                     Config::set('backup.before_agent', isset($_POST['before_agent']));
                     $days = (int)($_POST['token_days'] ?? 90);
                     if ($days < 0 || $days > 3650) {
-                        throw new AgeCMSException('Срок токена: от 0 (без срока) до 3650 дней');
+                        throw new Bot_aicmsException('Срок токена: от 0 (без срока) до 3650 дней');
                     }
                     Config::set('agent_access.token_days', $days);
                     Audit::record(Audit::TOKENS, 'Доступ агентов: токены на ' . ($days > 0 ? $days . ' дн.' : 'без срока') . ', самостоятельная выдача ' . (isset($_POST['self_issue']) ? 'разрешена' : 'запрещена') . ', бэкап перед правкой агента ' . (isset($_POST['before_agent']) ? 'включён' : 'выключен'));
@@ -382,7 +382,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $url = trim((string)($_POST['updates_url'] ?? ''));
                     if ($url !== '' && (strlen($url) > 500 || preg_match('~^https://[^\s"<>]+$~', $url) !== 1)) {
-                        throw new AgeCMSException('Адрес проверки обновлений должен начинаться с https://');
+                        throw new Bot_aicmsException('Адрес проверки обновлений должен начинаться с https://');
                     }
                     Config::set('updates.url', $url);
                     Config::set('updates.auto', $url !== '' && isset($_POST['updates_auto']));
@@ -395,7 +395,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $parsed = Embedding::parse((string)($_POST['frame_ancestors'] ?? ''));
                     if ($parsed['invalid'] !== []) {
-                        throw new AgeCMSException('Не принято: ' . implode(', ', array_map(static fn(string $v): string => mb_substr($v, 0, 60), array_slice($parsed['invalid'], 0, 5))) . '. Нужно слово telegram или адрес сайта вида https://example.com');
+                        throw new Bot_aicmsException('Не принято: ' . implode(', ', array_map(static fn(string $v): string => mb_substr($v, 0, 60), array_slice($parsed['invalid'], 0, 5))) . '. Нужно слово telegram или адрес сайта вида https://example.com');
                     }
                     Config::set('security.frame_ancestors', $parsed['sources']);
                     Audit::record(Audit::SYSTEM, $parsed['sources'] === [] ? 'Показ сайта во фрейме чужих сайтов выключен' : 'Показ сайта во фрейме разрешён: ' . implode(' ', $parsed['sources']));
@@ -444,7 +444,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $state = Updates::check();
                     if ($state['error'] !== '') {
-                        throw new AgeCMSException('Проверить не вышло: ' . $state['error']);
+                        throw new Bot_aicmsException('Проверить не вышло: ' . $state['error']);
                     }
                     $flash = Updates::available() !== null ? 'Есть новая версия ' . Updates::available()['version'] : 'У вас последняя версия ' . Updates::version();
                     $section = 'system';
@@ -453,7 +453,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $up = $_FILES['module_zip'] ?? null;
                     if (!is_array($up) || ($up['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$up['tmp_name'])) {
-                        throw new AgeCMSException('Выберите zip-архив модуля (до 12 МБ)');
+                        throw new Bot_aicmsException('Выберите zip-архив модуля (до 12 МБ)');
                     }
                     $done = ModuleInstaller::install(ModuleInstaller::filesFromZip((string)$up['tmp_name']), isset($_POST['replace']), (string)$user['username']);
                     $flash = 'Модуль ' . $done['name'] . ($done['replaced'] ? ' заменён' : ' установлен') . ': '
@@ -483,7 +483,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $state = Updates::check();
                     if ($state['error'] !== '') {
-                        throw new AgeCMSException('Проверить не вышло: ' . $state['error']);
+                        throw new Bot_aicmsException('Проверить не вышло: ' . $state['error']);
                     }
                     $done = Updater::install(null, (string)$user['username']);
                     // The new files are in place: show the result with the new code, not with what this request loaded.
@@ -525,7 +525,7 @@ try {
                     Security::requirePermission($actor, 'system.manage');
                     $target = Database::row('SELECT id, username FROM users WHERE id = ?', [(int)($_POST['id'] ?? 0)]);
                     if ($target === null) {
-                        throw new AgeCMSException('Пользователь не найден');
+                        throw new Bot_aicmsException('Пользователь не найден');
                     }
                     Auth::totpReset((int)$target['id']);
                     $flash = 'Второй шаг входа для ' . $target['username'] . ' убран, его сеансы закрыты';
@@ -551,8 +551,8 @@ try {
                             $input['clear_' . substr($k, 8)] = $v;
                         }
                     }
-                    $changed = \AgeCMS\ModuleSettings::save($module, $input);
-                    $flash = $changed === [] ? 'Без изменений' : 'Настройки сохранены: ' . implode(', ', \AgeCMS\ModuleSettings::labels($module, $changed));
+                    $changed = \Bot_aicms\ModuleSettings::save($module, $input);
+                    $flash = $changed === [] ? 'Без изменений' : 'Настройки сохранены: ' . implode(', ', \Bot_aicms\ModuleSettings::labels($module, $changed));
                     break;
                 case 'token_create':
                     Security::requirePermission($actor, 'system.manage');
@@ -614,7 +614,7 @@ try {
 } catch (ForbiddenException $e) {
     $error = $section === 'forgot' || ($_POST['action'] ?? '') === 'forgot' ? 'Слишком много запросов. Попробуйте через час.' : $e->getMessage();
     $section = ($_POST['action'] ?? '') === 'forgot' ? 'forgot' : $section;
-} catch (AgeCMSException $e) {
+} catch (Bot_aicmsException $e) {
     $error = $e->getMessage();
 }
 $user = Auth::user();
@@ -638,21 +638,21 @@ if ($adminModule !== null) {
         exit;
     }
     $method = $_SERVER['REQUEST_METHOD'];
-    // data-ag-poll / data-ag-step of admin.js: the answer is the bare HTML fragment of the module (or its JSON).
-    $modulePoll = ($_SERVER['HTTP_X_AGECMS_POLL'] ?? '') === '1';
+    // data-ba-poll / data-ba-step of admin.js: the answer is the bare HTML fragment of the module (or its JSON).
+    $modulePoll = ($_SERVER['HTTP_X_BOT_AICMS_POLL'] ?? '') === '1';
     // A body larger than post_max_size reaches PHP empty: say that, not "the session expired".
-    $postLimit = \AgeCMS\ModuleUpload::iniBytes((string)ini_get('post_max_size'));
+    $postLimit = \Bot_aicms\ModuleUpload::iniBytes((string)ini_get('post_max_size'));
     $tooLarge = $method === 'POST' && $_POST === [] && $_FILES === [] && $postLimit > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $postLimit;
     if (!AntiSpam::rateLimit('admmod:' . (int)$user['id'], 300, 60)) {
-        $moduleReply = \AgeCMS\ModuleResponse::html('Слишком много запросов', '<div class="notice error">Подождите минуту и повторите.</div>', 429);
+        $moduleReply = \Bot_aicms\ModuleResponse::html('Слишком много запросов', '<div class="notice error">Подождите минуту и повторите.</div>', 429);
     } elseif ($tooLarge) {
-        $moduleReply = \AgeCMS\ModuleResponse::html('Файл слишком большой', '<div class="notice error">Запрос больше, чем принимает сервер (post_max_size ' . ag_e((string)ini_get('post_max_size')) . ', upload_max_filesize ' . ag_e((string)ini_get('upload_max_filesize')) . '). Увеличьте эти значения в настройках PHP или передайте файл другим способом.</div>', 413);
+        $moduleReply = \Bot_aicms\ModuleResponse::html('Файл слишком большой', '<div class="notice error">Запрос больше, чем принимает сервер (post_max_size ' . ba_e((string)ini_get('post_max_size')) . ', upload_max_filesize ' . ba_e((string)ini_get('upload_max_filesize')) . '). Увеличьте эти значения в настройках PHP или передайте файл другим способом.</div>', 413);
     } elseif ($method === 'POST' && !Auth::checkCsrf($_POST['csrf'] ?? null)) {
-        $moduleReply = \AgeCMS\ModuleResponse::html('Сессия устарела', '<div class="notice error">Сессия устарела, обновите страницу и повторите.</div>', 403);
+        $moduleReply = \Bot_aicms\ModuleResponse::html('Сессия устарела', '<div class="notice error">Сессия устарела, обновите страницу и повторите.</div>', 403);
     } else {
         $input = $_POST;
         unset($input['csrf']);
-        $moduleReply = \AgeCMS\ModuleAdmin::run($adminModule, $method, (string)$adminModule['path'], $_GET, $input, Auth::actor(), $_FILES, $modulePoll);
+        $moduleReply = \Bot_aicms\ModuleAdmin::run($adminModule, $method, (string)$adminModule['path'], $_GET, $input, Auth::actor(), $_FILES, $modulePoll);
     }
     if ($moduleReply->kind === 'redirect') {
         http_response_code($moduleReply->status);
@@ -670,8 +670,8 @@ if ($adminModule !== null) {
         // this is a fragment and not, say, the sign-in page after the session ended.
         http_response_code($moduleReply->status);
         header('Content-Type: text/html; charset=utf-8');
-        header('X-AgeCMS-Fragment: 1');
-        header('Vary: X-AgeCMS-Poll');
+        header('X-Bot-Aicms-Fragment: 1');
+        header('Vary: X-Bot-Aicms-Poll');
         echo $moduleReply->body;
         exit;
     }
@@ -681,7 +681,7 @@ if ($adminModule !== null) {
 /** @param mixed $v */
 function h($v): string
 {
-    return ag_e($v);
+    return ba_e($v);
 }
 
 /** @param array<string,mixed> $vars */
@@ -694,7 +694,7 @@ function admin_view(string $name, array $vars = []): void
 /** URL of an admin file with ?v=mtime: browsers keep it for weeks, a core update must still reach them. */
 function admin_asset(string $file): string
 {
-    $path = AGECMS_ROOT . '/assets/admin/' . $file;
+    $path = BOT_AICMS_ROOT . '/assets/admin/' . $file;
     return '/assets/admin/' . $file . '?v=' . (is_file($path) ? filemtime($path) : 1);
 }
 
@@ -723,7 +723,7 @@ function admin_date(?string $v): string
 
 /**
  * An image from a form field of the settings page, saved to the media library (WebP). Null when nothing was chosen.
- * @throws AgeCMSException when the upload failed
+ * @throws Bot_aicmsException when the upload failed
  */
 function admin_uploaded(string $field): ?string
 {
@@ -732,7 +732,7 @@ function admin_uploaded(string $field): ?string
         return null;
     }
     if ($file['error'] !== UPLOAD_ERR_OK) {
-        throw new AgeCMSException('Картинка не загрузилась: файл больше, чем разрешает сервер, или передача прервалась');
+        throw new Bot_aicmsException('Картинка не загрузилась: файл больше, чем разрешает сервер, или передача прервалась');
     }
     return Media::saveUpload($file);
 }
@@ -774,7 +774,7 @@ function agent_user_text(string $login, string $password): string
  * @param array<string,mixed>|null $user
  * @param array<string,mixed>|null $module
  */
-function admin_title(string $section, ?array $user, ?array $module, ?\AgeCMS\ModuleResponse $reply): string
+function admin_title(string $section, ?array $user, ?array $module, ?\Bot_aicms\ModuleResponse $reply): string
 {
     $label = match ($section) {
         'login' => 'Вход',
@@ -797,11 +797,11 @@ function admin_title(string $section, ?array $user, ?array $module, ?\AgeCMS\Mod
     };
     $site = trim((string)(Seo::settings()['site_name'] ?? ''));
     $parts = [$label];
-    if ($site !== '' && strcasecmp($site, 'AgeCMS') !== 0) {
+    if ($site !== '' && strcasecmp($site, 'Bot_aicms') !== 0) {
         $parts[] = $site;
     }
     if ($user !== null || count($parts) === 1) {
-        $parts[] = 'AgeCMS';
+        $parts[] = 'Bot_aicms';
     }
     return implode(' - ', $parts);
 }

@@ -3,9 +3,9 @@
  * @var string $csrf
  * @var bool $isAdmin
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Config, ModuleSettings, SkillRegistry};
+use Bot_aicms\{Config, ModuleSettings, SkillRegistry};
 
 $name = (string)($_GET['m'] ?? '');
 $fields = ModuleSettings::fields($name);

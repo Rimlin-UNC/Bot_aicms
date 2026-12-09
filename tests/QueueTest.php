@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, AgeCMSException, Database, ForbiddenException, Pages, Queue, Revisions};
+use Bot_aicms\{Actor, Bot_aicmsException, Database, ForbiddenException, Pages, Queue, Revisions};
 
 final class QueueTest extends TestCase
 {
@@ -48,7 +48,7 @@ final class QueueTest extends TestCase
     public function testUnknownOperationIsRefusedAtEnqueue(): void
     {
         $this->freshSite();
-        $this->assertThrows(AgeCMSException::class, fn() => Queue::enqueue($this->admin(), 'drop_database', []));
+        $this->assertThrows(Bot_aicmsException::class, fn() => Queue::enqueue($this->admin(), 'drop_database', []));
     }
 
     public function testJobsRunInSubmissionOrder(): void
@@ -68,7 +68,7 @@ final class QueueTest extends TestCase
     {
         $this->freshSite();
         // Eight writers touching four pages is exactly what the breaker exists to stop; it is tested elsewhere.
-        \AgeCMS\Config::set('circuit_breaker.ratio', 5);
+        \Bot_aicms\Config::set('circuit_breaker.ratio', 5);
         for ($p = 0; $p < 4; $p++) {
             $this->createPage('par' . $p);
         }
@@ -78,7 +78,7 @@ final class QueueTest extends TestCase
         for ($w = 0; $w < $workers; $w++) {
             $cmd = [PHP_BINARY, __DIR__ . '/support/writer.php', (string)$w, (string)$perWorker];
             $proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, [
-                'AGECMS_DATA_DIR' => AGECMS_DATA, 'AGECMS_CACHE_DIR' => AGECMS_CACHE, 'AGECMS_MODULES_DIR' => AGECMS_MODULES, 'PATH' => getenv('PATH'),
+                'BOT_AICMS_DATA_DIR' => BOT_AICMS_DATA, 'BOT_AICMS_CACHE_DIR' => BOT_AICMS_CACHE, 'BOT_AICMS_MODULES_DIR' => BOT_AICMS_MODULES, 'PATH' => getenv('PATH'),
             ]);
             $procs[] = [$proc, $pipes];
         }

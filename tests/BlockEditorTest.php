@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{BlockEditor, Pages, Queue, Renderer, ValidationException, NotFoundException};
+use Bot_aicms\{BlockEditor, Pages, Queue, Renderer, ValidationException, NotFoundException};
 
 final class BlockEditorTest extends TestCase
 {
@@ -91,7 +91,7 @@ final class BlockEditorTest extends TestCase
         $this->freshSite();
         $this->threeBlocks('p');
         $deleted = Queue::submit($this->admin(), 'delete_block', ['slug' => 'p', 'block_id' => 'b']);
-        $history = \AgeCMS\Revisions::history('p');
+        $history = \Bot_aicms\Revisions::history('p');
         $before = (int)$history[1]['id'];
         $this->assertSame((int)$deleted['revision_id'], (int)$history[0]['id']);
         Queue::submit($this->admin(), 'rollback', ['slug' => 'p', 'revision_id' => $before]);
@@ -103,14 +103,14 @@ final class BlockEditorTest extends TestCase
         $this->freshSite();
         $this->threeBlocks('p');
         $edit = Renderer::renderSlug('p', true, 'csrf-token');
-        $this->assertContains('data-ag-wrap="a"', $edit['html']);
-        $this->assertContains('data-ag-wrap="c"', $edit['html']);
-        $this->assertContains('id="ag-editor-data"', $edit['html']);
+        $this->assertContains('data-ba-wrap="a"', $edit['html']);
+        $this->assertContains('data-ba-wrap="c"', $edit['html']);
+        $this->assertContains('id="ba-editor-data"', $edit['html']);
         $this->assertContains('"csrf":"csrf-token"', $edit['html']);
         $this->assertContains('"label":"Заголовок"', $edit['html'], 'fields carry readable names');
         $view = Renderer::renderSlug('p', false);
-        $this->assertNotContains('data-ag-wrap', $view['html'], 'visitors see no editor markup');
-        $this->assertNotContains('ag-editor-data', $view['html']);
+        $this->assertNotContains('data-ba-wrap', $view['html'], 'visitors see no editor markup');
+        $this->assertNotContains('ba-editor-data', $view['html']);
     }
 
     public function testEditorDataCannotBreakOutOfTheScriptTag(): void
@@ -118,7 +118,7 @@ final class BlockEditorTest extends TestCase
         $this->freshSite();
         $this->createPage('x', ['blocks' => [['id' => 'a', 'type' => 'hero', 'data' => ['h1' => '</script><b>x</b>']]]]);
         $html = Renderer::renderSlug('x', true, 'c')['html'];
-        $start = strpos($html, 'id="ag-editor-data"');
+        $start = strpos($html, 'id="ba-editor-data"');
         $json = substr($html, $start, strpos($html, '</script>', $start) - $start);
         $this->assertNotContains('<b>', $json);
         $this->assertContains('\\' . 'u003C', $json);
@@ -147,7 +147,7 @@ final class BlockEditorTest extends TestCase
     public function testEveryBlockAndFieldOfTheDefaultThemeHasARussianName(): void
     {
         $this->freshSite();
-        $theme = json_decode((string)file_get_contents(AGECMS_ROOT . '/themes/default/theme.json'), true);
+        $theme = json_decode((string)file_get_contents(BOT_AICMS_ROOT . '/themes/default/theme.json'), true);
         $bad = [];
         foreach ($theme['blocks'] as $type => $schema) {
             if (preg_match('/\p{Cyrillic}/u', (string)$schema['title']) !== 1) {
@@ -185,7 +185,7 @@ final class BlockEditorTest extends TestCase
     {
         $this->freshSite();
         // The names that themes usually do not set come from the table of the core; the rest is the key made readable.
-        $dir = AGECMS_ROOT . '/themes/zz_names_test';
+        $dir = BOT_AICMS_ROOT . '/themes/zz_names_test';
         @mkdir($dir . '/blocks', 0777, true);
         file_put_contents($dir . '/theme.json', json_encode(['name' => 'zz_names_test', 'title' => 'P', 'version' => '1', 'blocks' => ['promo' => ['title' => 'Promo', 'fields' => [
             'h1' => ['type' => 'string'], 'weird_key' => ['type' => 'string'], 'side' => ['type' => 'enum', 'values' => ['left', 'odd']],
@@ -208,12 +208,12 @@ final class BlockEditorTest extends TestCase
     public function testABlockMayHaveAPictureForTheAddBlockWindow(): void
     {
         $this->freshSite();
-        $types = array_column(\AgeCMS\BlockEditor::types('default'), null, 'type');
+        $types = array_column(\Bot_aicms\BlockEditor::types('default'), null, 'type');
         $this->assertTrue(preg_match('~^/themes/default/previews/hero\.svg\?v=\d+$~', $types['hero']['preview'] ?? '') === 1, 'the file of the theme with ?v=');
         foreach (['../../core/agent.md', '/etc/passwd.png', 'previews/../layout.php', 'previews/none.webp', 'previews/hero.php', 42] as $bad) {
-            $this->assertSame(null, \AgeCMS\BlockEditor::preview('default', $bad), 'no picture for ' . var_export($bad, true));
+            $this->assertSame(null, \Bot_aicms\BlockEditor::preview('default', $bad), 'no picture for ' . var_export($bad, true));
         }
-        $script = (string)file_get_contents(AGECMS_ROOT . '/assets/editor.js');
+        $script = (string)file_get_contents(BOT_AICMS_ROOT . '/assets/editor.js');
         $this->assertContains("t.preview ? h('img'", $script, 'the card shows the picture, a block without one stays as it was');
     }
 }

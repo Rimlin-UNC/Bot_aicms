@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Content, Database, ForbiddenException, Pages, Queue, Redirects, Revisions, ValidationException};
+use Bot_aicms\{Actor, Content, Database, ForbiddenException, Pages, Queue, Redirects, Revisions, ValidationException};
 
 require_once __DIR__ . '/support/HttpCase.php';
 
@@ -198,7 +198,7 @@ final class RedirectsTest extends HttpCase
     public function testToolsOverMcp(): void
     {
         $this->boot();
-        $token = \AgeCMS\Auth::createToken('import-bot', 'editor');
+        $token = \Bot_aicms\Auth::createToken('import-bot', 'editor');
         $call = function (string $name, array $args) use ($token): array {
             $r = $this->http('POST', '/admin/mcp.php', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $args]]), ['Authorization' => "Bearer {$token}", 'Content-Type' => 'application/json']);
             $json = json_decode($r['body'], true);

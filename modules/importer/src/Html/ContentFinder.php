@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Html;
+namespace Bot_aicms\Modules\Importer\Html;
 
-use AgeCMS\Modules\Importer\Extract\Profile;
+use Bot_aicms\Modules\Importer\Extract\Profile;
 use DOMDocument;
 use DOMElement;
 use DOMNode;

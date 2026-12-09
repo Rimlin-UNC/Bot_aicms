@@ -2,11 +2,11 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
-export const FORMAT = 'agecms-capture/1';
+export const FORMAT = 'bot_aicms-capture/1';
 export const TOOL_VERSION = '1.0.0';
 /** Prefix of every address of a saved file inside a captured page; the importer replaces it with the real folder. */
-export const SENTINEL = '/__agecms_copy__/';
-export const UA_SUFFIX = 'AgeCMS-capture/' + TOOL_VERSION;
+export const SENTINEL = '/__bot_aicms_copy__/';
+export const UA_SUFFIX = 'Bot_aicms-capture/' + TOOL_VERSION;
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const sha1 = (s) => createHash('sha1').update(s).digest('hex');
@@ -134,7 +134,7 @@ export function parseRobots(text) {
     else if (cur && k === 'disallow') cur.rules.push({ allow: true, pattern: '/' });
   }
   const pick = (name) => groups.filter((g) => g.agents.some((a) => a !== '*' && name.includes(a)));
-  let use = pick('agecms-capture');
+  let use = pick('bot_aicms-capture');
   if (use.length === 0) use = groups.filter((g) => g.agents.includes('*'));
   const rules = use.flatMap((g) => g.rules);
   const toRe = (p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));

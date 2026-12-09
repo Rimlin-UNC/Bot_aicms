@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, CircuitBreaker, CircuitBreakerException, Config, Database, ForbiddenException, Http, Media, Pages, Queue, Revisions, Schema, ValidationException};
+use Bot_aicms\{Actor, CircuitBreaker, CircuitBreakerException, Config, Database, ForbiddenException, Http, Media, Pages, Queue, Revisions, Schema, ValidationException};
 
 /** What the core gives a module that moves a site from another CMS: images stored once, a raised limit of new pages. */
 final class ImportSupportTest extends TestCase

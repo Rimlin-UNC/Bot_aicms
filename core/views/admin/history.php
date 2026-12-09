@@ -1,8 +1,8 @@
 <?php
 /** @var string $csrf */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Audit, Content, Revisions};
+use Bot_aicms\{Audit, Content, Revisions};
 
 Audit::catchUp();
 $slug = (string)($_GET['slug'] ?? '');

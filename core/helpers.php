@@ -2,53 +2,53 @@
 declare(strict_types=1);
 
 /** HTML-escape for templates. */
-function ag_e(mixed $value): string
+function ba_e(mixed $value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 /** UTC timestamp in the format stored in the database. */
-function ag_now(): string
+function ba_now(): string
 {
     return gmdate('Y-m-d\TH:i:s\Z');
 }
 
 /**
- * A setting of the site for a template: ag_setting('org_phone'), ag_setting('theme.footer.note'). Empty string when not set.
+ * A setting of the site for a template: ba_setting('org_phone'), ba_setting('theme.footer.note'). Empty string when not set.
  * The layout also gets them all in $settings and the theme's own ones typed in $themeSettings.
  */
-function ag_setting(string $key, string $default = ''): string
+function ba_setting(string $key, string $default = ''): string
 {
-    return \AgeCMS\Renderer::$settings[$key] ?? $default;
+    return \Bot_aicms\Renderer::$settings[$key] ?? $default;
 }
 
 /** Attributes that make a template field editable in place; empty outside edit mode. */
-function ag_edit(string $field, bool $multiline = false): string
+function ba_edit(string $field, bool $multiline = false): string
 {
-    $ctx = \AgeCMS\Renderer::$context;
+    $ctx = \Bot_aicms\Renderer::$context;
     if (!$ctx['editing']) {
         return '';
     }
-    return ' data-ag-slug="' . ag_e($ctx['slug']) . '" data-ag-block="' . ag_e($ctx['block']) . '" data-ag-field="' . ag_e($field) . '"' . ($multiline ? ' data-ag-multi' : '');
+    return ' data-ba-slug="' . ba_e($ctx['slug']) . '" data-ba-block="' . ba_e($ctx['block']) . '" data-ba-field="' . ba_e($field) . '"' . ($multiline ? ' data-ba-multi' : '');
 }
 
 /**
  * Attributes for a richtext field edited in place: the page editor gives it a toolbar (bold, italic, link, headings, lists,
- * quote) and saves HTML. Print the value with ag_rich().
+ * quote) and saves HTML. Print the value with ba_rich().
  */
-function ag_edit_rich(string $field): string
+function ba_edit_rich(string $field): string
 {
-    $attrs = ag_edit($field, true);
-    return $attrs === '' ? '' : $attrs . ' data-ag-rich';
+    $attrs = ba_edit($field, true);
+    return $attrs === '' ? '' : $attrs . ' data-ba-rich';
 }
 
 /**
  * HTML of a richtext field for a template, cleaned by the same white list as on saving (the page is cached, and a value
- * written before a change of the rules is cleaned again here). Print it as is, without ag_e().
+ * written before a change of the rules is cleaned again here). Print it as is, without ba_e().
  */
-function ag_rich(mixed $html): string
+function ba_rich(mixed $html): string
 {
-    return is_string($html) ? \AgeCMS\RichText::sanitize($html) : '';
+    return is_string($html) ? \Bot_aicms\RichText::sanitize($html) : '';
 }
 
 /**
@@ -58,15 +58,15 @@ function ag_rich(mixed $html): string
  *
  * @param array{class?:string,sizes?:string,priority?:bool,lazy?:bool,width?:int,height?:int,attrs?:array<string,string>} $options
  */
-function ag_img(string $src, string $alt = '', array $options = []): string
+function ba_img(string $src, string $alt = '', array $options = []): string
 {
-    return \AgeCMS\Picture::render($src, $alt, $options);
+    return \Bot_aicms\Picture::render($src, $alt, $options);
 }
 
 /** Adds a cache tag to the page being rendered: Cache::invalidate([$tag]) then drops its cached copy. */
-function ag_cache_tag(string $tag): void
+function ba_cache_tag(string $tag): void
 {
-    \AgeCMS\Renderer::addTag($tag);
+    \Bot_aicms\Renderer::addTag($tag);
 }
 
 /**
@@ -75,30 +75,30 @@ function ag_cache_tag(string $tag): void
  *
  * @return list<array{slug:string,title:string,meta_description:string,og_image:string,published_at:string,sort_order:int}>
  */
-function ag_child_pages(string $parent = '', int $limit = 100): array
+function ba_child_pages(string $parent = '', int $limit = 100): array
 {
     $parent = trim($parent, '/');
     if ($parent === '') {
-        $parent = \AgeCMS\Renderer::$context['slug'];
+        $parent = \Bot_aicms\Renderer::$context['slug'];
     }
-    if ($parent === '' || !\AgeCMS\Pages::slugValid($parent)) {
+    if ($parent === '' || !\Bot_aicms\Pages::slugValid($parent)) {
         return [];
     }
-    ag_cache_tag('children:' . $parent);
-    return \AgeCMS\Pages::children($parent, $limit);
+    ba_cache_tag('children:' . $parent);
+    return \Bot_aicms\Pages::children($parent, $limit);
 }
 
 /** CSRF field of the admin for a form on an admin page of a module (see ModuleAdmin). Put it inside the <form>. */
-function ag_admin_csrf_field(): string
+function ba_admin_csrf_field(): string
 {
-    return '<input type="hidden" name="csrf" value="' . ag_e(\AgeCMS\Auth::csrf()) . '">';
+    return '<input type="hidden" name="csrf" value="' . ba_e(\Bot_aicms\Auth::csrf()) . '">';
 }
 
 /**
  * Hidden form fields for a form that a module posts to its own route (see ModuleRoutes): the signed fill-time token the core checks
  * on every POST to a module address. Put it inside the <form>; the page of the module is never cached.
  */
-function ag_module_form_fields(): string
+function ba_module_form_fields(): string
 {
-    return '<input type="hidden" name="token" value="' . ag_e(\AgeCMS\AntiSpam::issueToken()) . '">';
+    return '<input type="hidden" name="token" value="' . ba_e(\Bot_aicms\AntiSpam::issueToken()) . '">';
 }

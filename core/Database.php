@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 use PDOException;
@@ -15,7 +15,7 @@ final class Database
 
     public static function file(): string
     {
-        return AGECMS_DATA . '/data.sqlite';
+        return BOT_AICMS_DATA . '/data.sqlite';
     }
 
     public static function exists(): bool
@@ -27,7 +27,7 @@ final class Database
     {
         if (self::$pdo === null) {
             if (!self::exists()) {
-                throw new NotInstalledException('AgeCMS is not installed. Run: php bin/install.php');
+                throw new NotInstalledException('Bot_aicms is not installed. Run: php bin/install.php');
             }
             self::$pdo = self::open();
         }
@@ -38,8 +38,8 @@ final class Database
     public static function create(): PDO
     {
         self::reset();
-        if (!is_dir(AGECMS_DATA) && !mkdir(AGECMS_DATA, 0700, true) && !is_dir(AGECMS_DATA)) {
-            throw new AgeCMSException('Cannot create ' . AGECMS_DATA);
+        if (!is_dir(BOT_AICMS_DATA) && !mkdir(BOT_AICMS_DATA, 0700, true) && !is_dir(BOT_AICMS_DATA)) {
+            throw new Bot_aicmsException('Cannot create ' . BOT_AICMS_DATA);
         }
         self::$pdo = self::open();
         Schema::migrate(self::$pdo);

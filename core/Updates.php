@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 
@@ -180,7 +180,7 @@ final class Updates
 
     public static function file(): string
     {
-        return AGECMS_DATA . '/updates.json';
+        return BOT_AICMS_DATA . '/updates.json';
     }
 
     /** Forgets the cached version of this copy (tests swap release.json contents through it). */
@@ -192,7 +192,7 @@ final class Updates
     /** @param array<string,mixed> $state */
     private static function save(array $state): void
     {
-        if (!is_dir(AGECMS_DATA)) {
+        if (!is_dir(BOT_AICMS_DATA)) {
             return;
         }
         $tmp = self::file() . '.tmp' . bin2hex(random_bytes(4));

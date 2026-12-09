@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use PDO;
 use Throwable;
@@ -9,7 +9,7 @@ use Throwable;
 /** Front controller: system routes, form and beacon endpoints, then pages from the database. */
 final class Router
 {
-    public const EDIT_COOKIE = 'agecms_edit';
+    public const EDIT_COOKIE = 'bot_aicms_edit';
 
     /** Set for the answer that may be shown in a frame of the sites of security.frame_ancestors (see Embedding). Everything else stays strict. */
     private static bool $embed = false;
@@ -28,7 +28,7 @@ final class Router
         try {
             self::route();
         } catch (NotInstalledException $e) {
-            self::send(503, 'text/plain; charset=utf-8', "AgeCMS is not installed.\nRun: php bin/install.php --url=https://your-site\n");
+            self::send(503, 'text/plain; charset=utf-8', "Bot_aicms is not installed.\nRun: php bin/install.php --url=https://your-site\n");
         } catch (Throwable $e) {
             Logger::log('error', 'request.failed', ['uri' => $_SERVER['REQUEST_URI'] ?? '', 'error' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
             self::send(500, 'text/plain; charset=utf-8', "Internal server error\n");
@@ -125,7 +125,7 @@ final class Router
         $signedIn = Auth::user() !== null;
         $editing = $signedIn && ($_COOKIE[self::EDIT_COOKIE] ?? '') === '1';
         $generation = Cache::generation();
-        $variant = ($_GET['ag_view'] ?? '') === 'm' ? 'm' : '';
+        $variant = ($_GET['ba_view'] ?? '') === 'm' ? 'm' : '';
         $page = Renderer::renderSlug($slug, $editing, $editing ? Auth::csrf() : '', $signedIn, $variant);
         if ($page === null) {
             // A page that moved leaves a permanent redirect at its old address.
@@ -146,7 +146,7 @@ final class Router
         self::$embed = !$signedIn;
         self::send(200, 'text/html; charset=utf-8', $html, [
             'Cache-Control' => $signedIn ? 'private, no-store' : 'public, max-age=0, must-revalidate',
-            'X-AgeCMS-Cache' => 'miss',
+            'X-Bot-Aicms-Cache' => 'miss',
         ]);
     }
 
@@ -158,7 +158,7 @@ final class Router
     {
         $doc = Pages::doc($slug) ?? [];
         $headers = CopyPage::headers(CopyPage::data($doc));
-        $headers['X-AgeCMS-Cache'] = 'bypass';
+        $headers['X-Bot-Aicms-Cache'] = 'bypass';
         if ($signedIn) {
             $html = self::withEditButton($html, false, $path, '/admin/m/importer/copy?slug=' . rawurlencode($slug));
             $headers['Cache-Control'] = 'private, no-store';
@@ -176,7 +176,7 @@ final class Router
     /**
      * What a signed-in user gets on top of the page. A round button in the corner: the pencil opens the editor, in the editor the eye
      * returns to the plain view. In the editor also the black strip "Режим редактирования" right after <body>, unless the theme
-     * draws its own (older themes have a .ag-bar in layout.php). Styles: assets/edit-button.css, loaded in <head>.
+     * draws its own (older themes have a .ba-bar in layout.php). Styles: assets/edit-button.css, loaded in <head>.
      */
     private static function withEditButton(string $html, bool $editing, string $path, ?string $editHref = null): string
     {
@@ -188,16 +188,16 @@ final class Router
         $icon = $editing
             ? '<path d="M1.5 12s3.8-7 10.5-7 10.5 7 10.5 7-3.8 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/>'
             : '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 7.5 3 3"/>';
-        $button = '<a class="ag-fab" href="' . ag_e($editHref ?? '/_/edit?to=' . rawurlencode($path)) . '" title="' . ag_e($label) . '" aria-label="' . ag_e($label) . '">'
+        $button = '<a class="ba-fab" href="' . ba_e($editHref ?? '/_/edit?to=' . rawurlencode($path)) . '" title="' . ba_e($label) . '" aria-label="' . ba_e($label) . '">'
             . '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icon . '</svg></a>';
         $html = substr($html, 0, $pos) . $button . substr($html, $pos);
 
-        $css = '<link rel="stylesheet" href="' . ag_e(self::asset('/assets/edit-button.css')) . '">';
+        $css = '<link rel="stylesheet" href="' . ba_e(self::asset('/assets/edit-button.css')) . '">';
         $head = stripos($html, '</head>');
         $html = $head === false ? $css . $html : substr($html, 0, $head) . $css . "
 " . substr($html, $head);
 
-        if ($editing && preg_match('/<[a-z][a-z0-9]*\s[^>]*class\s*=\s*["\'][^"\']*(?<![\w-])ag-bar(?![\w-])/i', $html) !== 1
+        if ($editing && preg_match('/<[a-z][a-z0-9]*\s[^>]*class\s*=\s*["\'][^"\']*(?<![\w-])ba-bar(?![\w-])/i', $html) !== 1
             && preg_match('/<body\b[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE) === 1) {
             $at = $m[0][1] + strlen($m[0][0]);
             $html = substr($html, 0, $at) . "\n" . self::editBar() . substr($html, $at);
@@ -205,20 +205,20 @@ final class Router
         return $html;
     }
 
-    /** The strip of the page editor: what mode this is, how saving goes and the way back to the admin. editor.js fills #ag-status. */
+    /** The strip of the page editor: what mode this is, how saving goes and the way back to the admin. editor.js fills #ba-status. */
     public static function editBar(): string
     {
-        return '<div class="ag-bar" data-ag-bar role="region" aria-label="Режим редактирования">'
+        return '<div class="ba-bar" data-ba-bar role="region" aria-label="Режим редактирования">'
             . '<strong>Режим редактирования</strong>'
-            . '<span class="ag-bar-tip">Нажмите на текст, чтобы изменить. Наведите курсор на блок, чтобы переместить или изменить его. Правки сохраняются сами.</span>'
-            . '<span class="ag-bar-end"><span id="ag-status" role="status" aria-live="polite"></span>'
-            . '<a class="ag-bar-admin" href="/admin/?s=pages">Админка</a></span></div>';
+            . '<span class="ba-bar-tip">Нажмите на текст, чтобы изменить. Наведите курсор на блок, чтобы переместить или изменить его. Правки сохраняются сами.</span>'
+            . '<span class="ba-bar-end"><span id="ba-status" role="status" aria-live="polite"></span>'
+            . '<a class="ba-bar-admin" href="/admin/?s=pages">Админка</a></span></div>';
     }
 
     /** Address of a core file with ?v=mtime, so a core update reaches browsers that keep the old file. */
     private static function asset(string $file): string
     {
-        return $file . '?v=' . (is_file(AGECMS_ROOT . $file) ? filemtime(AGECMS_ROOT . $file) : 1);
+        return $file . '?v=' . (is_file(BOT_AICMS_ROOT . $file) ? filemtime(BOT_AICMS_ROOT . $file) : 1);
     }
 
     /** Switches the page editor on or off for the signed-in user and goes back to the page they came from (?to=). */
@@ -299,7 +299,7 @@ final class Router
                     }
                     $uploads = ModuleUpload::collect($name, $route['upload'], $_FILES, true);
                 } catch (ValidationException $e) {
-                    self::moduleFail($route, 400, 'Данные не приняты', '<section class="section"><div class="container narrow"><h1>Данные не приняты</h1><p>' . ag_e($e->getMessage()) . '</p></div></section>', [], ['error' => 'invalid_upload', 'message' => $e->getMessage()]);
+                    self::moduleFail($route, 400, 'Данные не приняты', '<section class="section"><div class="container narrow"><h1>Данные не приняты</h1><p>' . ba_e($e->getMessage()) . '</p></div></section>', [], ['error' => 'invalid_upload', 'message' => $e->getMessage()]);
                 }
             } elseif (!$api && !AntiSpam::validate($body)) {
                 self::moduleFail($route, 400, 'Форма устарела', '<section class="section"><div class="container narrow"><h1>Форма устарела</h1><p>Вернитесь на предыдущую страницу, обновите её и отправьте форму ещё раз.</p></div></section>');
@@ -324,7 +324,7 @@ final class Router
                 Logger::log('error', 'module.route_failed', ['module' => $name, 'path' => $path, 'error' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
                 self::moduleFail($route, 500, 'Ошибка', '<section class="section"><div class="container narrow"><h1>Что-то пошло не так</h1><p>Мы уже знаем об ошибке. Попробуйте позже.</p></div></section>');
             }
-            self::moduleFail($route, 400, 'Данные не приняты', '<section class="section"><div class="container narrow"><h1>Данные не приняты</h1><p>' . ag_e($e->getMessage()) . '</p></div></section>', [], ['error' => 'invalid_upload', 'message' => $e->getMessage()]);
+            self::moduleFail($route, 400, 'Данные не приняты', '<section class="section"><div class="container narrow"><h1>Данные не приняты</h1><p>' . ba_e($e->getMessage()) . '</p></div></section>', [], ['error' => 'invalid_upload', 'message' => $e->getMessage()]);
         } catch (Throwable $e) {
             Logger::log('error', 'module.route_failed', ['module' => $name, 'path' => $path, 'error' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
             self::moduleFail($route, 500, 'Ошибка', '<section class="section"><div class="container narrow"><h1>Что-то пошло не так</h1><p>Мы уже знаем об ошибке. Попробуйте позже.</p></div></section>');
@@ -377,7 +377,7 @@ final class Router
     private static function apiError(int $status, array $headers = [], array $extra = []): never
     {
         $code = [400 => 'bad_request', 403 => 'forbidden', 404 => 'not_found', 405 => 'method_not_allowed', 413 => 'payload_too_large', 429 => 'rate_limited'][$status] ?? ($status >= 500 ? 'server_error' : 'error');
-        self::send($status, 'application/json; charset=utf-8', (string)json_encode(array_replace(['ok' => false, 'error' => $code], $extra), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $headers + ['Cache-Control' => 'private, no-store', 'X-AgeCMS-Cache' => 'bypass']);
+        self::send($status, 'application/json; charset=utf-8', (string)json_encode(array_replace(['ok' => false, 'error' => $code], $extra), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $headers + ['Cache-Control' => 'private, no-store', 'X-Bot-Aicms-Cache' => 'bypass']);
     }
 
     /**
@@ -462,7 +462,7 @@ final class Router
         $cache = $route['cache'] === 'public' && $status === 200 ? 'public, max-age=' . $route['max_age'] : 'private, no-store';
         // A page of a module may be framed only when the manifest says so ("embed", or a public address) and nobody is signed in.
         self::$embed = !$route['api'] && $type === 'text/html; charset=utf-8' && ($route['embed'] || $route['cache'] === 'public') && Auth::user() === null;
-        self::send($status, $type, $body, $headers + ['Cache-Control' => $cache, 'X-AgeCMS-Cache' => 'bypass']);
+        self::send($status, $type, $body, $headers + ['Cache-Control' => $cache, 'X-Bot-Aicms-Cache' => 'bypass']);
     }
 
     /** @return array<string,string> cookies of the module, without its prefix */
@@ -502,11 +502,11 @@ final class Router
         $q = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
         $items = '';
         foreach (Search::query($q) as $hit) {
-            $items .= '<li><a href="' . ag_e('/' . ($hit['slug'] === 'index' ? '' : $hit['slug'])) . '">' . ag_e($hit['title']) . '</a>'
-                . ($hit['snippet'] !== '' ? '<p>' . ag_e($hit['snippet']) . '</p>' : '') . '</li>';
+            $items .= '<li><a href="' . ba_e('/' . ($hit['slug'] === 'index' ? '' : $hit['slug'])) . '">' . ba_e($hit['title']) . '</a>'
+                . ($hit['snippet'] !== '' ? '<p>' . ba_e($hit['snippet']) . '</p>' : '') . '</li>';
         }
         $body = '<section class="section"><div class="container narrow"><h1>Поиск</h1>'
-            . '<form class="search-form" action="/search" method="get"><input type="search" name="q" value="' . ag_e($q) . '" maxlength="100" placeholder="Что ищете?"><button class="btn" type="submit">Найти</button></form>'
+            . '<form class="search-form" action="/search" method="get"><input type="search" name="q" value="' . ba_e($q) . '" maxlength="100" placeholder="Что ищете?"><button class="btn" type="submit">Найти</button></form>'
             . ($q === '' ? '' : ($items === '' ? '<p>Ничего не найдено.</p>' : '<ul class="results">' . $items . '</ul>'))
             . '</div></section>';
         self::send(200, 'text/html; charset=utf-8', Renderer::shell('Поиск', $body), ['Cache-Control' => 'no-store']);
@@ -552,11 +552,11 @@ final class Router
         $page = Pages::slugValid($page) ? $page : '';
 
         // The agreement is kept with the lead as proof (152-FZ): the time and the address it came from.
-        $consentAt = $consent ? ag_now() : '';
+        $consentAt = $consent ? ba_now() : '';
         $consentIp = $consent ? substr($ip, 0, 45) : '';
         Database::write(static function (PDO $pdo) use ($page, $name, $phone, $message, $ip, $consentAt, $consentIp): void {
             $pdo->prepare('INSERT INTO leads (created_at, page_slug, name, phone, message, ip_hash, consent_at, consent_ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                ->execute([ag_now(), $page, $name, $phone, $message, AntiSpam::ipHash($ip), $consentAt, $consentIp]);
+                ->execute([ba_now(), $page, $name, $phone, $message, AntiSpam::ipHash($ip), $consentAt, $consentIp]);
             $day = gmdate('Y-m-d');
             $pdo->prepare('INSERT OR IGNORE INTO analytics_daily (date) VALUES (?)')->execute([$day]);
             $pdo->prepare('UPDATE analytics_daily SET leads_count = leads_count + 1 WHERE date = ?')->execute([$day]);

@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Extract;
+namespace Bot_aicms\Modules\Importer\Extract;
 
-use AgeCMS\Modules\Importer\Html\Dom;
-use AgeCMS\Modules\Importer\Html\ElementParser;
-use AgeCMS\Modules\Importer\Neutral;
-use AgeCMS\Modules\Importer\Url;
+use Bot_aicms\Modules\Importer\Html\Dom;
+use Bot_aicms\Modules\Importer\Html\ElementParser;
+use Bot_aicms\Modules\Importer\Neutral;
+use Bot_aicms\Modules\Importer\Url;
 
 /**
  * WordPress post content: Gutenberg blocks (<!-- wp:name {attrs} --> ... <!-- /wp:name -->) or the classic editor
@@ -401,7 +401,7 @@ final class Gutenberg
         $html = preg_replace('~\[(video|audio)\s+(https?://[^\s\]]+)\](\[/\1\])?~i', '<iframe src="$2"></iframe>', $html) ?? $html;
         $html = preg_replace_callback('~\[(contact-form-7|contact-form|wpforms|gravityform|ninja_form|formidable|caldera_form|fluentform|cf7)[^\]]*\]~i', static function (array $m) use (&$notes): string {
             $notes[] = ['what' => 'Форма [' . $m[1] . ']', 'why' => 'поля формы плагина не переносятся, вместо неё ставится форма заявки сайта', 'source' => 'shortcode ' . $m[1]];
-            return '<form data-ag-shortcode="' . htmlspecialchars($m[1], ENT_QUOTES) . '"><input type="text" name="name" placeholder="Имя"><input type="tel" name="phone" placeholder="Телефон"><textarea name="message"></textarea><button type="submit">Отправить</button></form>';
+            return '<form data-ba-shortcode="' . htmlspecialchars($m[1], ENT_QUOTES) . '"><input type="text" name="name" placeholder="Имя"><input type="tel" name="phone" placeholder="Телефон"><textarea name="message"></textarea><button type="submit">Отправить</button></form>';
         }, $html) ?? $html;
         $builder = false;
         $html = preg_replace_callback('~\[/?(vc_|et_pb_|fusion_|av_|cs_|fl_|mk_|ux_|tatsu_|themify_|row|column|col|section|one_half|one_third|two_third|one_fourth|three_fourth)[a-z0-9_]*[^\]]*\]~i', static function () use (&$builder): string {

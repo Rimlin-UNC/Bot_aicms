@@ -15,7 +15,7 @@
         b.addEventListener('click', function () {
             var t = b.getAttribute('data-theme-set');
             if (t === 'auto') { document.documentElement.removeAttribute('data-theme'); } else { document.documentElement.setAttribute('data-theme', t); }
-            try { if (t === 'auto') { localStorage.removeItem('ag-theme'); } else { localStorage.setItem('ag-theme', t); } } catch (e) { /* ignore */ }
+            try { if (t === 'auto') { localStorage.removeItem('ba-theme'); } else { localStorage.setItem('ba-theme', t); } } catch (e) { /* ignore */ }
             paintTheme();
         });
     });
@@ -23,7 +23,7 @@
 
     // ---- toasts -----------------------------------------------------------------------------
     var toasts = document.getElementById('toasts');
-    window.agToast = function (text, kind) {
+    window.baToast = function (text, kind) {
         if (!toasts) { return; }
         var t = document.createElement('div');
         t.className = 'toast' + (kind === 'error' ? ' error' : '');
@@ -56,7 +56,7 @@
             no.focus();
         });
     }
-    window.agConfirm = confirmDialog;
+    window.baConfirm = confirmDialog;
     document.addEventListener('submit', function (e) {
         var form = e.target;
         var msg = form.getAttribute && form.getAttribute('data-confirm');
@@ -278,7 +278,7 @@
         });
         if (!heads.length) { return; }
         // The choice lives as long as the browser tab: a page reloaded after saving a form keeps it.
-        var key = 'ag-sort:' + location.pathname + location.search + ':' + index + ':' + heads.map(function (h) { return h.label; }).join('|');
+        var key = 'ba-sort:' + location.pathname + location.search + ':' + index + ':' + heads.map(function (h) { return h.label; }).join('|');
         var saved = null;
         try { saved = parseState(sessionStorage.getItem(key)); } catch (e) { /* ignore */ }
         if (saved && !heads.some(function (h) { return h.column === saved.column; })) { saved = null; }
@@ -293,7 +293,7 @@
         var all = Array.prototype.slice.call(document.querySelectorAll('table'));
         found.forEach(function (t) { makeSortable(t, all.indexOf(t)); });
     }
-    window.agSortTables = sortTables;
+    window.baSortTables = sortTables;
     window.addEventListener('resize', function () {
         document.querySelectorAll('table').forEach(function (t) { if (t.__agSort) { sortBar(t); } });
     });
@@ -304,7 +304,7 @@
         if (!b) { return; }
         var src = document.querySelector(b.getAttribute('data-copy'));
         if (!src || !navigator.clipboard) { return; }
-        navigator.clipboard.writeText(src.textContent.trim()).then(function () { window.agToast('Скопировано'); });
+        navigator.clipboard.writeText(src.textContent.trim()).then(function () { window.baToast('Скопировано'); });
     });
 
     // ---- password field switch in the installer --------------------------------------------
@@ -355,7 +355,7 @@
         var busy = false;
         var sendAll = function (files) {
             files = Array.prototype.filter.call(files, function (f) { return /^image\//.test(f.type); });
-            if (!files.length || busy) { if (!files.length) { window.agToast('Нужны картинки: JPEG, PNG, GIF или WebP', 'error'); } return; }
+            if (!files.length || busy) { if (!files.length) { window.baToast('Нужны картинки: JPEG, PNG, GIF или WebP', 'error'); } return; }
             busy = true;
             var ok = 0, failed = 0, i = 0;
             var bar = document.createElement('progress');
@@ -373,9 +373,9 @@
                 fetch('/admin/upload.php', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': wrap.getAttribute('data-csrf') }, body: fd })
                     .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Сервер вернул не JSON, код ' + r.status }; }); })
                     .then(function (d) {
-                        if (d.ok) { ok++; } else { failed++; window.agToast(files[i].name + ': ' + (d.error || 'не загружено'), 'error'); }
+                        if (d.ok) { ok++; } else { failed++; window.baToast(files[i].name + ': ' + (d.error || 'не загружено'), 'error'); }
                     })
-                    .catch(function () { failed++; window.agToast('Нет связи с сервером', 'error'); })
+                    .catch(function () { failed++; window.baToast('Нет связи с сервером', 'error'); })
                     .then(function () { i++; bar.value = i; next(); });
             };
             next();
@@ -387,17 +387,17 @@
         drop.addEventListener('submit', function (e) { e.preventDefault(); });
     }
 
-    // ---- live parts of module pages: [data-ag-poll] (GET) and [data-ag-step] (POST with the CSRF token) ---------------
+    // ---- live parts of module pages: [data-ba-poll] (GET) and [data-ba-step] (POST with the CSRF token) ---------------
     // Pages of modules cannot bring their own scripts (CSP), so the core does it for them. The element asks an address of a
     // module page (same site, /admin/m/...) again and again and shows the answer:
-    //  - an HTML fragment (the core sends just the body of the module page when the request carries X-AgeCMS-Poll) replaces
-    //    the content of the element; a [data-ag-done] element inside it stops the loop, its value "reload" reloads the page,
+    //  - an HTML fragment (the core sends just the body of the module page when the request carries X-Bot-Aicms-Poll) replaces
+    //    the content of the element; a [data-ba-done] element inside it stops the loop, its value "reload" reloads the page,
     //    an /admin/... address opens that address;
-    //  - JSON {done, html, fields, location, reload}: html replaces the content, fields fill [data-ag-field="name"] elements
-    //    (text, or value of progress/meter/input; data-ag-max="name" takes max from another field), done stops the loop.
+    //  - JSON {done, html, fields, location, reload}: html replaces the content, fields fill [data-ba-field="name"] elements
+    //    (text, or value of progress/meter/input; data-ba-max="name" takes max from another field), done stops the loop.
     // The fragment is inserted as HTML: it is what the module page would print anyway, and inline scripts or handlers in it do
     // not run (CSP has no 'unsafe-inline'), so nothing gets more rights than the page itself. Forms in it keep working
-    // (confirm dialogs are delegated). data-ag-step does the same with POST and the CSRF token of the admin, so a module can
+    // (confirm dialogs are delegated). data-ba-step does the same with POST and the CSRF token of the admin, so a module can
     // do its work in portions while the page is open, without cron.
     function liveUrl(raw) {
         if (!raw || !window.URL) { return null; }
@@ -413,7 +413,7 @@
         } catch (e) { return null; }
     }
     function csrfFor(el) {
-        var own = el.getAttribute('data-ag-csrf');
+        var own = el.getAttribute('data-ba-csrf');
         if (own) { return own; }
         var field = (el.closest && el.closest('form') ? el.closest('form').querySelector('input[name="csrf"]') : null) || document.querySelector('input[name="csrf"]');
         if (field) { return field.value; }
@@ -421,22 +421,22 @@
         return wrapEl ? wrapEl.getAttribute('data-csrf') : '';
     }
     function fillFields(el, fields) {
-        el.querySelectorAll('[data-ag-field]').forEach(function (node) {
-            var name = node.getAttribute('data-ag-field');
+        el.querySelectorAll('[data-ba-field]').forEach(function (node) {
+            var name = node.getAttribute('data-ba-field');
             if (!Object.prototype.hasOwnProperty.call(fields, name)) { return; }
             var v = fields[name];
-            var maxName = node.getAttribute('data-ag-max');
+            var maxName = node.getAttribute('data-ba-max');
             if (maxName && Object.prototype.hasOwnProperty.call(fields, maxName)) { node.max = Math.max(1, Number(fields[maxName]) || 1); }
             if (/^(PROGRESS|METER|INPUT|SELECT|TEXTAREA)$/.test(node.tagName)) { node.value = v; } else { node.textContent = v === null || v === undefined ? '' : String(v); }
         });
     }
     function startLive(el) {
         if (el.__agLive || !window.fetch) { return; }
-        var post = el.hasAttribute('data-ag-step');
-        var url = liveUrl(el.getAttribute(post ? 'data-ag-step' : 'data-ag-poll'));
+        var post = el.hasAttribute('data-ba-step');
+        var url = liveUrl(el.getAttribute(post ? 'data-ba-step' : 'data-ba-poll'));
         if (!url) { return; }
         el.__agLive = true;
-        var every = parseInt(el.getAttribute(post ? 'data-ag-step-interval' : 'data-ag-poll-interval') || el.getAttribute('data-ag-poll-interval') || '', 10);
+        var every = parseInt(el.getAttribute(post ? 'data-ba-step-interval' : 'data-ba-poll-interval') || el.getAttribute('data-ba-poll-interval') || '', 10);
         every = Math.min(600000, Math.max(post ? 200 : 1000, isNaN(every) ? 2000 : every));
         if (!el.hasAttribute('aria-live')) { el.setAttribute('aria-live', 'polite'); }
         var fails = 0;
@@ -449,7 +449,7 @@
         var tick = function () {
             if (!document.body.contains(el)) { return; }
             if (!post && document.hidden) { later(every); return; }
-            var opt = { method: post ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'X-AgeCMS-Poll': '1', 'Accept': 'application/json, text/html' } };
+            var opt = { method: post ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'X-Bot-Aicms-Poll': '1', 'Accept': 'application/json, text/html' } };
             if (post) {
                 var fd = new FormData();
                 fd.append('csrf', csrfFor(el));
@@ -475,20 +475,20 @@
                     later(every);
                     return;
                 }
-                if (r.headers.get('X-AgeCMS-Fragment') !== '1') {
+                if (r.headers.get('X-Bot-Aicms-Fragment') !== '1') {
                     // Not a fragment of the module: the session ended or the address went away. The page itself says what.
                     location.reload();
                     return;
                 }
                 el.innerHTML = res.text;
                 initLive(el);
-                var done = el.querySelector('[data-ag-done]');
-                if (done || !r.ok) { finish(done ? done.getAttribute('data-ag-done') : ''); return; }
+                var done = el.querySelector('[data-ba-done]');
+                if (done || !r.ok) { finish(done ? done.getAttribute('data-ba-done') : ''); return; }
                 later(every);
             }).catch(function () {
                 el.removeAttribute('aria-busy');
                 fails++;
-                if (fails >= 6) { window.agToast('Нет связи с сервером: обновите страницу', 'error'); return; }
+                if (fails >= 6) { window.baToast('Нет связи с сервером: обновите страницу', 'error'); return; }
                 later(every * Math.min(8, Math.pow(2, fails)));
             });
         };
@@ -496,9 +496,9 @@
     }
     function initLive(root) {
         sortTables(root);
-        root.querySelectorAll('[data-ag-poll], [data-ag-step]').forEach(startLive);
+        root.querySelectorAll('[data-ba-poll], [data-ba-step]').forEach(startLive);
     }
-    window.agLive = initLive;
+    window.baLive = initLive;
     initLive(document);
 
     // Tabs of a long page: on a phone the row scrolls sideways, the current tab is brought into view.

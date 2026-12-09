@@ -6,9 +6,9 @@
  * @var bool $canWrite
  * @var bool $embedded
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Database, Pages};
+use Bot_aicms\{Database, Pages};
 
 if (!$canWrite): ?>
     <div class="notice error"><?= icon('lock-key') ?><div>Для правки меню нужна роль editor или admin.</div></div>
@@ -28,7 +28,7 @@ $json = json_encode(['mode' => 'menus', 'csrf' => $csrf, 'menus' => $menus, 'kno
 ?>
 <?php if (empty($embedded)): ?><div class="pagehead"><div class="grow"><h1>Меню</h1></div></div><?php endif; ?>
 <p class="muted">Верхнее и нижнее меню сайта. Ссылка: адрес на сайте (<code>/about</code>), полный адрес <code>https://…</code> или якорь <code>#form</code>. До 30 пунктов.</p>
-<div id="ag-editor"><div class="skel"></div><div class="skel"></div></div>
+<div id="ba-editor"><div class="skel"></div><div class="skel"></div></div>
 <noscript><div class="notice error"><?= icon('warning-circle') ?><div>Редактору нужен JavaScript.</div></div></noscript>
-<script type="application/json" id="ag-editor-data"><?= $json ?></script>
+<script type="application/json" id="ba-editor-data"><?= $json ?></script>
 <script src="<?= h(admin_asset('editor.js')) ?>" defer></script>

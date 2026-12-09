@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\Modules\Importer\Importer;
-use AgeCMS\Modules\Importer\Detect\Detector;
-use AgeCMS\Modules\Importer\Extract\Generic;
-use AgeCMS\Modules\Importer\Html\{Dom, MenuFinder};
-use AgeCMS\Modules\Importer\Net\{ArrayFetcher, Response};
+use Bot_aicms\Modules\Importer\Importer;
+use Bot_aicms\Modules\Importer\Detect\Detector;
+use Bot_aicms\Modules\Importer\Extract\Generic;
+use Bot_aicms\Modules\Importer\Html\{Dom, MenuFinder};
+use Bot_aicms\Modules\Importer\Net\{ArrayFetcher, Response};
 
 require_once dirname(__DIR__) . '/src/autoload.php';
 

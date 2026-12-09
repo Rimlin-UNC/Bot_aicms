@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * One-time installation. There is no installation on the first web request: either the CLI runs it
@@ -12,7 +12,7 @@ final class Installer
 {
     public static function lockFile(): string
     {
-        return AGECMS_DATA . '/install.lock';
+        return BOT_AICMS_DATA . '/install.lock';
     }
 
     public static function installed(): bool
@@ -23,7 +23,7 @@ final class Installer
     /** Key for the web installer, or null when the owner did not create data/install.key (min. 32 characters). */
     public static function webKey(): ?string
     {
-        $file = AGECMS_DATA . '/install.key';
+        $file = BOT_AICMS_DATA . '/install.key';
         if (!is_file($file)) {
             return null;
         }
@@ -34,12 +34,12 @@ final class Installer
     /**
      * @param array{site_url:string,site_name?:string,site_description?:string,admin_user?:string,admin_password?:?string,demo?:bool} $options
      * @return array{site_url:string,admin_user:string,admin_password:string,generated:bool}
-     * @throws AgeCMSException
+     * @throws Bot_aicmsException
      */
     public static function install(array $options): array
     {
         if (self::installed()) {
-            throw new AgeCMSException('Already installed (' . self::lockFile() . ' exists)');
+            throw new Bot_aicmsException('Already installed (' . self::lockFile() . ' exists)');
         }
         self::requirements();
 
@@ -61,13 +61,13 @@ final class Installer
             throw new ValidationException(['Password must be at least 10 characters']);
         }
 
-        foreach ([AGECMS_DATA, AGECMS_DATA . '/logs', AGECMS_DATA . '/queue', AGECMS_DATA . '/backups', AGECMS_DATA . '/sessions', AGECMS_CACHE, Media::dir()] as $dir) {
-            if (!is_dir($dir) && !@mkdir($dir, str_starts_with($dir, AGECMS_DATA) ? 0700 : 0755, true) && !is_dir($dir)) {
-                throw new AgeCMSException("Cannot create {$dir}");
+        foreach ([BOT_AICMS_DATA, BOT_AICMS_DATA . '/logs', BOT_AICMS_DATA . '/queue', BOT_AICMS_DATA . '/backups', BOT_AICMS_DATA . '/sessions', BOT_AICMS_CACHE, Media::dir()] as $dir) {
+            if (!is_dir($dir) && !@mkdir($dir, str_starts_with($dir, BOT_AICMS_DATA) ? 0700 : 0755, true) && !is_dir($dir)) {
+                throw new Bot_aicmsException("Cannot create {$dir}");
             }
         }
-        file_put_contents(AGECMS_DATA . '/.htaccess', "Require all denied\n");
-        file_put_contents(AGECMS_DATA . '/index.html', '');
+        file_put_contents(BOT_AICMS_DATA . '/.htaccess', "Require all denied\n");
+        file_put_contents(BOT_AICMS_DATA . '/index.html', '');
 
         Config::save([
             'site_url' => $siteUrl,
@@ -85,7 +85,7 @@ final class Installer
         Database::create();
         Database::write(static function (\PDO $pdo) use ($options): void {
             $set = $pdo->prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
-            $set->execute(['site_name', (string)($options['site_name'] ?? 'AgeCMS')]);
+            $set->execute(['site_name', (string)($options['site_name'] ?? 'Bot_aicms')]);
             $set->execute(['site_description', (string)($options['site_description'] ?? '')]);
             $set->execute(['active_theme', 'default']);
         });
@@ -95,9 +95,9 @@ final class Installer
             self::seed();
         }
 
-        file_put_contents(self::lockFile(), json_encode(['installed_at' => ag_now(), 'install_id' => bin2hex(random_bytes(16))]));
+        file_put_contents(self::lockFile(), json_encode(['installed_at' => ba_now(), 'install_id' => bin2hex(random_bytes(16))]));
         @chmod(self::lockFile(), 0600);
-        @unlink(AGECMS_DATA . '/install.key');
+        @unlink(BOT_AICMS_DATA . '/install.key');
 
         return ['site_url' => $siteUrl, 'admin_user' => $user, 'admin_password' => $password, 'generated' => $generated];
     }
@@ -159,7 +159,7 @@ final class Installer
             }
         }
         if ($missing !== []) {
-            throw new AgeCMSException('Missing requirements: ' . implode(', ', $missing));
+            throw new Bot_aicmsException('Missing requirements: ' . implode(', ', $missing));
         }
     }
 
@@ -182,11 +182,11 @@ final class Installer
         Content::createPage($actor, 'index', [
             'title' => 'Главная',
             'meta_title' => $name,
-            'meta_description' => 'Быстрый сайт на AgeCMS',
+            'meta_description' => 'Быстрый сайт на Bot_aicms',
             'sort_order' => 0,
             'blocks' => [
                 ['id' => 'hero_1', 'type' => 'hero', 'data' => ['h1' => 'Добро пожаловать', 'subtitle' => 'Эта страница собрана из блоков. Нажмите на текст после входа в админку, чтобы изменить его на месте.', 'cta_text' => 'Оставить заявку', 'cta_url' => '#lead']],
-                ['id' => 'features_1', 'type' => 'features', 'data' => ['heading' => 'Почему AgeCMS', 'items' => [
+                ['id' => 'features_1', 'type' => 'features', 'data' => ['heading' => 'Почему Bot_aicms', 'items' => [
                     ['title' => '1 мс на страницу', 'text' => 'Публичные страницы отдаются готовыми файлами без PHP и базы данных.', 'size' => 'wide'],
                     ['title' => 'Правка кликом', 'text' => 'Меняйте текст прямо на сайте, каждая правка попадает в историю.'],
                     ['title' => 'Для ИИ-агентов', 'text' => 'MCP-шлюз с ролями, откатом и защитой от массовых правок.'],

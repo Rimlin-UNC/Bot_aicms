@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS\Modules\Importer\Html;
+namespace Bot_aicms\Modules\Importer\Html;
 
 use DOMDocument;
 use DOMElement;
@@ -111,7 +111,7 @@ final class Dom
     /** Text with <br> and block ends kept as line breaks. */
     public static function multilineText(DOMNode $node): string
     {
-        return \AgeCMS\Modules\Importer\Neutral::text(self::innerHtml($node));
+        return \Bot_aicms\Modules\Importer\Neutral::text(self::innerHtml($node));
     }
 
     public static function innerHtml(DOMNode $node): string

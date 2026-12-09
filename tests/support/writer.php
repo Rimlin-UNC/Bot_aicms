@@ -2,10 +2,10 @@
 declare(strict_types=1);
 
 // Helper for QueueTest: one process that submits N updates through the write queue.
-define('AGECMS_MODULES', getenv('AGECMS_MODULES_DIR'));
+define('BOT_AICMS_MODULES', getenv('BOT_AICMS_MODULES_DIR'));
 require __DIR__ . '/../../core/bootstrap.php';
 
-use AgeCMS\{Actor, Queue};
+use Bot_aicms\{Actor, Queue};
 
 [$_, $worker, $count] = $argv;
 $actor = Actor::agent('worker' . $worker, 'editor', 'worker-' . $worker);

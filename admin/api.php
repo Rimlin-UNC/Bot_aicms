@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Auth: Bearer token, or the admin session plus the X-CSRF-Token header.
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Api, Background, AgeCMSException, AntiSpam, Auth, Config, Http, Logger, NotInstalledException, Seo};
+use Bot_aicms\{Api, Background, Bot_aicmsException, AntiSpam, Auth, Config, Http, Logger, NotInstalledException, Seo};
 
 
 // After the answer is sent: finish queued work, ping search engines, re-cache the pages that changed. No cron needed.
@@ -48,7 +48,7 @@ try {
         Http::json(['ok' => false, 'error' => Auth::authError(), 'instructions' => Seo::siteUrl() . '/AGENT.md'], $bearer !== null ? Auth::authStatus() : 401);
     }
     if (($tokenInfo = Auth::currentToken()) !== null && $tokenInfo['warning'] !== null) {
-        header('X-AgeCMS-Token-Warning: ' . $tokenInfo['warning']);
+        header('X-Bot-Aicms-Token-Warning: ' . $tokenInfo['warning']);
     }
     if (!AntiSpam::rateLimit('api:' . $actor->name, (int)Config::get('rate_limit.mcp_per_minute', 120), 60)) {
         Http::json(['ok' => false, 'error' => 'Rate limit exceeded'], 429);
@@ -64,8 +64,8 @@ try {
 } catch (NotInstalledException $e) {
     Http::json(['ok' => false, 'error' => 'Not installed'], 503);
 } catch (Throwable $e) {
-    if (!$e instanceof AgeCMSException) {
+    if (!$e instanceof Bot_aicmsException) {
         Logger::log('error', 'api.failed', ['error' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
     }
-    Http::json(['ok' => false, 'error' => $e instanceof AgeCMSException ? $e->getMessage() : 'Internal error'], Api::statusFor($e));
+    Http::json(['ok' => false, 'error' => $e instanceof Bot_aicmsException ? $e->getMessage() : 'Internal error'], Api::statusFor($e));
 }

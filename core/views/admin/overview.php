@@ -3,9 +3,9 @@
  * @var string $csrf
  * @var bool $canWrite
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{Database, Pages, Revisions, Seo};
+use Bot_aicms\{Database, Pages, Revisions, Seo};
 
 $days = [];
 for ($i = 6; $i >= 0; $i--) {
@@ -59,7 +59,7 @@ $viewsWord = static function (int $n): string {
                 <?php foreach ($recent as $r): ?>
                     <li>
                         <span class="dot<?= $r['actor_type'] === 'agent' ? ' agent' : '' ?>" title="<?= h($r['actor_type']) ?>"><?= h(mb_strtoupper(mb_substr((string)$r['actor_name'], 0, 1))) ?></span>
-                        <span class="t"><b><?= h($r['action_desc']) ?></b><small><?= h($r['actor_name']) ?> &middot; <?= $r['page_slug'][0] === '@' ? h(\AgeCMS\Audit::label($r['page_slug']) ?? $r['page_slug']) : '/' . h($r['page_slug']) ?></small></span>
+                        <span class="t"><b><?= h($r['action_desc']) ?></b><small><?= h($r['actor_name']) ?> &middot; <?= $r['page_slug'][0] === '@' ? h(\Bot_aicms\Audit::label($r['page_slug']) ?? $r['page_slug']) : '/' . h($r['page_slug']) ?></small></span>
                         <small class="num"><?= admin_date($r['created_at']) ?></small>
                     </li>
                 <?php endforeach; ?>

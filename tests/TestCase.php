@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use AgeCMS\{Actor, Cache, Config, Database, EventBus, Installer, Queue, Scheduler, SkillRegistry};
+use Bot_aicms\{Actor, Cache, Config, Database, EventBus, Installer, Queue, Scheduler, SkillRegistry};
 
 /** Minimal test base: assertions plus a fresh installed site per call of freshSite(). */
 abstract class TestCase

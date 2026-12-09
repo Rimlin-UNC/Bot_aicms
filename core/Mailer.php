@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * E-mail for system messages (password recovery, leads) and module mailings: plain text, or text with an HTML version. Transports: PHP mail(), an SMTP server
@@ -44,21 +44,21 @@ final class Mailer
      *   headers: extra headers such as List-Unsubscribe, List-Unsubscribe-Post, Reply-To, Precedence. A name that is
      *   not a plain token, a value with a line break or control character, a core header (From, To, Subject, Date,
      *   Message-ID, MIME-Version, Content-*, Cc, Bcc) or a malformed List-Unsubscribe or Reply-To is rejected.
-     * @throws AgeCMSException when the message could not be handed over
+     * @throws Bot_aicmsException when the message could not be handed over
      */
     public static function send(string $to, string $subject, string $body, array $options = []): void
     {
         $to = self::clean($to);
         if (filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
-            throw new AgeCMSException('Recipient address is not valid');
+            throw new Bot_aicmsException('Recipient address is not valid');
         }
         if (!self::configured()) {
-            throw new AgeCMSException('Mail is not configured: set the sender address in Settings');
+            throw new Bot_aicmsException('Mail is not configured: set the sender address in Settings');
         }
         $extra = self::extraHeaders((array)($options['headers'] ?? []));
         $html = isset($options['html']) ? (string)$options['html'] : '';
         $from = self::from();
-        $name = self::clean((string)Config::get('mail.from_name', '')) ?: (string)Config::get('site_name', 'AgeCMS');
+        $name = self::clean((string)Config::get('mail.from_name', '')) ?: (string)Config::get('site_name', 'Bot_aicms');
         $host = (string)(parse_url((string)Config::get('site_url', ''), PHP_URL_HOST) ?: 'localhost');
         $headers = [
             'Date: ' . date('r'),
@@ -73,7 +73,7 @@ final class Mailer
             array_push($headers, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64');
             $encoded = self::base64($body);
         } else {
-            $boundary = '=_agecms_' . bin2hex(random_bytes(12));
+            $boundary = '=_bot_aicms_' . bin2hex(random_bytes(12));
             $headers[] = 'Content-Type: multipart/alternative; boundary="' . $boundary . '"';
             $encoded = '--' . $boundary . "\r\n"
                 . "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . self::base64($body) . "\r\n"
@@ -110,23 +110,23 @@ final class Mailer
             $name = (string)$name;
             $value = (string)$value;
             if (preg_match('/^[A-Za-z][A-Za-z0-9-]{0,63}$/', $name) !== 1) {
-                throw new AgeCMSException('Mail header name is not valid');
+                throw new Bot_aicmsException('Mail header name is not valid');
             }
             $lower = strtolower($name);
             if (in_array($lower, self::RESERVED_HEADERS, true) || str_starts_with($lower, 'content-')) {
-                throw new AgeCMSException("Mail header {$name} is set by the system");
+                throw new Bot_aicmsException("Mail header {$name} is set by the system");
             }
             if (preg_match('/[\x00-\x1f\x7f]/', $value) === 1 || $value === '' || strlen($value) > 900) {
-                throw new AgeCMSException("Mail header {$name} has a line break, a control character or a bad length");
+                throw new Bot_aicmsException("Mail header {$name} has a line break, a control character or a bad length");
             }
             if ($lower === 'list-unsubscribe' && preg_match('/^<(https?:\/\/[^<>\s]+|mailto:[^<>\s]+)>(\s*,\s*<(https?:\/\/[^<>\s]+|mailto:[^<>\s]+)>)*$/', $value) !== 1) {
-                throw new AgeCMSException('List-Unsubscribe must be <https://...> or <mailto:...>');
+                throw new Bot_aicmsException('List-Unsubscribe must be <https://...> or <mailto:...>');
             }
             if ($lower === 'list-unsubscribe-post' && $value !== 'List-Unsubscribe=One-Click') {
-                throw new AgeCMSException('List-Unsubscribe-Post must be List-Unsubscribe=One-Click');
+                throw new Bot_aicmsException('List-Unsubscribe-Post must be List-Unsubscribe=One-Click');
             }
             if ($lower === 'reply-to' && filter_var(trim((string)preg_replace('/^.*<([^<>]+)>\s*$/', '$1', $value)), FILTER_VALIDATE_EMAIL) === false) {
-                throw new AgeCMSException('Reply-To is not a valid address');
+                throw new Bot_aicmsException('Reply-To is not a valid address');
             }
             $lines[] = $name . ': ' . ($lower === 'reply-to' || str_starts_with($lower, 'list-') ? $value : self::encodeValue($value));
         }
@@ -198,15 +198,15 @@ final class Mailer
         // mail() adds To and Subject itself, so they must not be repeated in the extra headers.
         $extra = array_values(array_filter($headers, static fn(string $h): bool => !str_starts_with($h, 'To:') && !str_starts_with($h, 'Subject:')));
         if (!function_exists('mail') || !@mail($to, self::encodeHeader($subject), $encoded, implode("\r\n", $extra), '-f' . self::from())) {
-            throw new AgeCMSException('PHP mail() could not send the message. Set up SMTP in Settings.');
+            throw new Bot_aicmsException('PHP mail() could not send the message. Set up SMTP in Settings.');
         }
     }
 
     private static function log(string $to, string $message): void
     {
-        $dir = AGECMS_DATA . '/outbox';
+        $dir = BOT_AICMS_DATA . '/outbox';
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new AgeCMSException("Cannot create {$dir}");
+            throw new Bot_aicmsException("Cannot create {$dir}");
         }
         file_put_contents($dir . '/' . gmdate('Ymd-His') . '-' . substr(sprintf('%.6f', microtime(true)), -6) . '-' . bin2hex(random_bytes(2)) . '.eml', $message);
     }
@@ -220,7 +220,7 @@ final class Mailer
         $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host]]);
         $fp = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port, $errno, $error, 10, STREAM_CLIENT_CONNECT, $context);
         if ($fp === false) {
-            throw new AgeCMSException("SMTP: cannot connect to {$host}:{$port} ({$error})");
+            throw new Bot_aicmsException("SMTP: cannot connect to {$host}:{$port} ({$error})");
         }
         stream_set_timeout($fp, 15);
         try {
@@ -230,7 +230,7 @@ final class Mailer
             if ($secure === 'tls') {
                 self::command($fp, 'STARTTLS', [220]);
                 if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                    throw new AgeCMSException('SMTP: TLS handshake failed');
+                    throw new Bot_aicmsException('SMTP: TLS handshake failed');
                 }
                 self::command($fp, 'EHLO ' . $me, [250]);
             }
@@ -272,7 +272,7 @@ final class Mailer
             }
         }
         if (!in_array($code, $ok, true)) {
-            throw new AgeCMSException('SMTP: unexpected reply "' . $text . '"');
+            throw new Bot_aicmsException('SMTP: unexpected reply "' . $text . '"');
         }
     }
 }

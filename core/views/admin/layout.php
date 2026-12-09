@@ -13,11 +13,11 @@
  * @var array<string,mixed>|null $envResult
  * @var list<string>|null $recoveryCodes
  * @var array<string,mixed>|null $adminModule
- * @var \AgeCMS\ModuleResponse|null $moduleReply
+ * @var \Bot_aicms\ModuleResponse|null $moduleReply
  */
-defined('AGECMS_BOOTED') || exit;
+defined('BOT_AICMS_BOOTED') || exit;
 
-use AgeCMS\{CircuitBreaker, Database, Media, Pages, SkillRegistry, Tokens, Updates};
+use Bot_aicms\{CircuitBreaker, Database, Media, Pages, SkillRegistry, Tokens, Updates};
 
 $frozen = CircuitBreaker::frozenInfo();
 $agentsFrozen = $isAdmin && $section !== 'agents' ? Tokens::allFrozen() : null;
@@ -40,14 +40,14 @@ if ($isAdmin) {
 // Menus are a tab of the settings; an editor sees only that tab there.
 $nav[] = ['settings', 'Настройки', 'gear-six', null];
 $nav[] = ['system', 'Система', 'terminal-window', null];
-$moduleNav = \AgeCMS\ModuleAdmin::menu((string)$user['role']);
+$moduleNav = \Bot_aicms\ModuleAdmin::menu((string)$user['role']);
 $active = $section === 'edit' ? 'pages' : ($section === 'module_settings' ? 'system' : $section);
 $roleNames = ['admin' => 'Администратор', 'editor' => 'Редактор', 'viewer' => 'Наблюдатель'];
 ?>
 <a class="skip" href="#main">К содержимому</a>
 <div class="shell">
     <aside class="side">
-        <a class="brand" href="<?= h(admin_url('overview')) ?>"><span class="mark">A</span><span>AgeCMS</span><small>админка</small></a>
+        <a class="brand" href="<?= h(admin_url('overview')) ?>"><span class="mark">A</span><span>Bot_aicms</span><small>админка</small></a>
         <nav class="nav" aria-label="Разделы">
             <?php foreach ($nav as [$key, $label, $ico, $count]): ?>
                 <a href="<?= h(admin_url($key)) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= icon($ico) ?><span><?= h($label) ?></span><?php if ($count): ?><span class="count"><?= (int)$count ?></span><?php endif; ?></a>
@@ -124,7 +124,7 @@ $roleNames = ['admin' => 'Администратор', 'editor' => 'Редакт
             <?php endif; ?>
             <?php if ($newCore !== null && $section !== 'system'): ?>
                 <div class="notice warn" role="status"><?= icon('info') ?><div>
-                    <p><b>Вышла новая версия ядра AgeCMS <?= h($newCore['version']) ?></b>, у вас <?= h(Updates::version()) ?>. Что изменилось и кнопка «Обновить» в разделе «<a href="<?= h(admin_url('system')) ?>">Система</a>».</p>
+                    <p><b>Вышла новая версия ядра Bot_aicms <?= h($newCore['version']) ?></b>, у вас <?= h(Updates::version()) ?>. Что изменилось и кнопка «Обновить» в разделе «<a href="<?= h(admin_url('system')) ?>">Система</a>».</p>
                 </div></div>
             <?php endif; ?>
             <?php if ($frozen !== null): ?>

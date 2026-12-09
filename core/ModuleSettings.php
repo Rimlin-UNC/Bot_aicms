@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 /**
  * Settings of a module that its owner edits in the admin (System, "Настройки" next to the module). Declared in the
@@ -26,45 +26,45 @@ final class ModuleSettings
     {
         $declared = $manifest['settings'] ?? [];
         if (!is_array($declared) || !array_is_list($declared) || count($declared) > self::MAX_FIELDS) {
-            throw new AgeCMSException('settings must be a list of at most ' . self::MAX_FIELDS . ' fields');
+            throw new Bot_aicmsException('settings must be a list of at most ' . self::MAX_FIELDS . ' fields');
         }
         $fields = [];
         $seen = [];
         foreach ($declared as $i => $f) {
             if (!is_array($f) || array_diff(array_keys($f), ['key', 'label', 'type', 'default', 'help', 'options', 'min', 'max', 'length']) !== [] || !isset($f['key'], $f['label'], $f['type'])) {
-                throw new AgeCMSException("settings[{$i}]: key, label and type are required, unknown fields are not allowed");
+                throw new Bot_aicmsException("settings[{$i}]: key, label and type are required, unknown fields are not allowed");
             }
             if (!is_string($f['key']) || preg_match('/^[a-z][a-z0-9_]{0,39}$/', $f['key']) !== 1 || isset($seen[$f['key']])) {
-                throw new AgeCMSException("settings[{$i}]: key is lowercase letters, digits and _ and is used once");
+                throw new Bot_aicmsException("settings[{$i}]: key is lowercase letters, digits and _ and is used once");
             }
             $seen[$f['key']] = true;
             if (!is_string($f['label']) || trim($f['label']) === '' || mb_strlen($f['label']) > 80 || preg_match('/[\x00-\x1f\x7f]/', $f['label']) === 1) {
-                throw new AgeCMSException("settings[{$i}]: label is 1..80 characters");
+                throw new Bot_aicmsException("settings[{$i}]: label is 1..80 characters");
             }
             $type = $f['type'];
             if (!is_string($type) || !in_array($type, self::TYPES, true)) {
-                throw new AgeCMSException("settings[{$i}]: type is one of " . implode(', ', self::TYPES));
+                throw new Bot_aicmsException("settings[{$i}]: type is one of " . implode(', ', self::TYPES));
             }
             $help = $f['help'] ?? '';
             if (!is_string($help) || mb_strlen($help) > 300) {
-                throw new AgeCMSException("settings[{$i}]: help is a string up to 300 characters");
+                throw new Bot_aicmsException("settings[{$i}]: help is a string up to 300 characters");
             }
             $options = $f['options'] ?? [];
             if ($type === 'select') {
                 if (!is_array($options) || !array_is_list($options) || $options === [] || count($options) > 30 || array_filter($options, static fn($o): bool => !is_string($o) || $o === '' || mb_strlen($o) > 80) !== []) {
-                    throw new AgeCMSException("settings[{$i}]: select needs options, a list of 1..30 non-empty strings");
+                    throw new Bot_aicmsException("settings[{$i}]: select needs options, a list of 1..30 non-empty strings");
                 }
             } elseif (isset($f['options'])) {
-                throw new AgeCMSException("settings[{$i}]: options only go with type select");
+                throw new Bot_aicmsException("settings[{$i}]: options only go with type select");
             }
             $min = $f['min'] ?? 0;
             $max = $f['max'] ?? 1000000;
             if ($type === 'number' ? (!is_int($min) || !is_int($max) || $min > $max) : (isset($f['min']) || isset($f['max']))) {
-                throw new AgeCMSException("settings[{$i}]: min and max are integers and only go with type number");
+                throw new Bot_aicmsException("settings[{$i}]: min and max are integers and only go with type number");
             }
             $length = $f['length'] ?? ($type === 'textarea' ? 5000 : 255);
             if (!is_int($length) || $length < 1 || $length > 20000 || (isset($f['length']) && !in_array($type, ['text', 'textarea', 'secret'], true))) {
-                throw new AgeCMSException("settings[{$i}]: length is 1..20000 and goes with text, textarea or secret");
+                throw new Bot_aicmsException("settings[{$i}]: length is 1..20000 and goes with text, textarea or secret");
             }
             $default = $f['default'] ?? match ($type) {
                 'number' => $min, 'bool' => false, 'select' => $options[0], default => '',
@@ -77,7 +77,7 @@ final class ModuleSettings
                 default => is_string($default) && mb_strlen($default) <= $length,
             };
             if (!$ok) {
-                throw new AgeCMSException("settings[{$i}]: default does not fit the type" . ($type === 'secret' ? ' (a secret has no default)' : ''));
+                throw new Bot_aicmsException("settings[{$i}]: default does not fit the type" . ($type === 'secret' ? ' (a secret has no default)' : ''));
             }
             $fields[] = ['key' => $f['key'], 'label' => trim($f['label']), 'type' => $type, 'default' => $default, 'help' => $help, 'options' => array_values($options), 'min' => (int)$min, 'max' => (int)$max, 'length' => $length];
         }
@@ -93,7 +93,7 @@ final class ModuleSettings
             }
             try {
                 self::parse($info['manifest']);
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 $modules[$name] = ['status' => 'blocked', 'reason' => $e->getMessage(), 'manifest' => null, 'signed' => null];
                 Logger::moduleBlocked($name, $e->getMessage());
             }
@@ -109,7 +109,7 @@ final class ModuleSettings
         }
         try {
             return self::parse($info['manifest']);
-        } catch (AgeCMSException) {
+        } catch (Bot_aicmsException) {
             return [];
         }
     }

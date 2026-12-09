@@ -7,6 +7,6 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../core/bootstrap.php';
 
-$removed = AgeCMS\Cache::clearAll();
-AgeCMS\Audit::record(AgeCMS\Audit::SYSTEM, "Очищен кэш страниц (файлов: {$removed})");
+$removed = Bot_aicms\Cache::clearAll();
+Bot_aicms\Audit::record(Bot_aicms\Audit::SYSTEM, "Очищен кэш страниц (файлов: {$removed})");
 echo "Removed {$removed} cached files.\n";

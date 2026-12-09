@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AgeCMS;
+namespace Bot_aicms;
 
 use Throwable;
 
@@ -28,7 +28,7 @@ final class SkillRegistry
 
     public static function modulesDir(): string
     {
-        return defined('AGECMS_MODULES') ? AGECMS_MODULES : AGECMS_ROOT . '/modules';
+        return defined('BOT_AICMS_MODULES') ? BOT_AICMS_MODULES : BOT_AICMS_ROOT . '/modules';
     }
 
     public static function reset(): void
@@ -57,11 +57,11 @@ final class SkillRegistry
                 if ($signedFile) {
                     self::$modules[$name] = ['status' => 'ok', 'reason' => null, 'manifest' => self::verify($dir, $name), 'signed' => self::signer($dir)];
                 } elseif (Config::get('modules.allow_unsigned', true) !== true) {
-                    throw new AgeCMSException('Not signed, and this site runs only signed modules (modules.allow_unsigned)');
+                    throw new Bot_aicmsException('Not signed, and this site runs only signed modules (modules.allow_unsigned)');
                 } else {
                     self::$modules[$name] = ['status' => 'ok', 'reason' => null, 'manifest' => self::unsignedManifest($dir, $name), 'signed' => null];
                 }
-            } catch (AgeCMSException $e) {
+            } catch (Bot_aicmsException $e) {
                 self::$modules[$name] = ['status' => 'blocked', 'reason' => $e->getMessage(), 'manifest' => null, 'signed' => null];
                 Logger::moduleBlocked($name, $e->getMessage());
             }
@@ -87,10 +87,10 @@ final class SkillRegistry
                 ModuleMigrator::run($name, $info['manifest'], self::modulesDir() . '/' . $name);
                 $instance = self::instance($name);
                 if (($info['manifest']['routes'] ?? []) !== [] && !$instance instanceof RoutedModuleInterface) {
-                    throw new AgeCMSException("Module {$name} declares routes but does not implement RoutedModuleInterface");
+                    throw new Bot_aicmsException("Module {$name} declares routes but does not implement RoutedModuleInterface");
                 }
                 if (($info['manifest']['admin'] ?? []) !== [] && !$instance instanceof AdminModuleInterface) {
-                    throw new AgeCMSException("Module {$name} declares admin pages but does not implement AdminModuleInterface");
+                    throw new Bot_aicmsException("Module {$name} declares admin pages but does not implement AdminModuleInterface");
                 }
                 $instance->register();
             } catch (Throwable $e) {
@@ -154,7 +154,7 @@ final class SkillRegistry
         }
         $instance = self::instance($name);
         if (!$instance instanceof RoutedModuleInterface) {
-            throw new AgeCMSException("Module {$name} does not implement RoutedModuleInterface");
+            throw new Bot_aicmsException("Module {$name} does not implement RoutedModuleInterface");
         }
         return $instance;
     }
@@ -168,7 +168,7 @@ final class SkillRegistry
         }
         $instance = self::instance($name);
         if (!$instance instanceof AdminModuleInterface) {
-            throw new AgeCMSException("Module {$name} does not implement AdminModuleInterface");
+            throw new Bot_aicmsException("Module {$name} does not implement AdminModuleInterface");
         }
         return $instance;
     }
@@ -185,7 +185,7 @@ final class SkillRegistry
         require_once self::modulesDir() . "/{$name}/" . ($manifest['entry'] ?? 'Module.php');
         $class = (string)($manifest['class'] ?? '');
         if (!class_exists($class) || !is_subclass_of($class, ModuleInterface::class)) {
-            throw new AgeCMSException("Module {$name}: class {$class} does not implement ModuleInterface");
+            throw new Bot_aicmsException("Module {$name}: class {$class} does not implement ModuleInterface");
         }
         return self::$instances[$name] = new $class();
     }
@@ -196,46 +196,46 @@ final class SkillRegistry
         $manifestFile = $dir . '/manifest.json';
         $sigFile = $dir . '/manifest.json.sig';
         if (!is_file($manifestFile) || !is_file($sigFile)) {
-            throw new AgeCMSException('manifest.json or manifest.json.sig is missing');
+            throw new Bot_aicmsException('manifest.json or manifest.json.sig is missing');
         }
         $bytes = (string)file_get_contents($manifestFile);
         $sig = json_decode((string)file_get_contents($sigFile), true);
         if (!is_array($sig) || !isset($sig['alg'], $sig['sig'])) {
-            throw new AgeCMSException('Signature file is malformed');
+            throw new Bot_aicmsException('Signature file is malformed');
         }
         if (!self::signatureValid($bytes, $sig)) {
-            throw new AgeCMSException('Signature does not match the manifest');
+            throw new Bot_aicmsException('Signature does not match the manifest');
         }
 
         $manifest = json_decode($bytes, true);
         if (!is_array($manifest) || ($manifest['name'] ?? null) !== $name || preg_match('/^[a-z0-9_]{1,40}$/', $name) !== 1) {
-            throw new AgeCMSException('Manifest name does not match the folder name');
+            throw new Bot_aicmsException('Manifest name does not match the folder name');
         }
         $files = (array)($manifest['files'] ?? []);
         foreach ($files as $path => $hash) {
             if (!is_string($path) || preg_match('~^[A-Za-z0-9_./-]+$~', $path) !== 1 || str_contains($path, '..') || $path[0] === '/') {
-                throw new AgeCMSException("Unsafe file path in manifest: {$path}");
+                throw new Bot_aicmsException("Unsafe file path in manifest: {$path}");
             }
             $full = $dir . '/' . $path;
             if (!is_file($full)) {
-                throw new AgeCMSException("Listed file is missing: {$path}");
+                throw new Bot_aicmsException("Listed file is missing: {$path}");
             }
             if (!hash_equals((string)$hash, hash_file('sha256', $full))) {
-                throw new AgeCMSException("File changed after signing: {$path}");
+                throw new Bot_aicmsException("File changed after signing: {$path}");
             }
         }
         foreach ((array)($manifest['skills'] ?? []) as $skillFile) {
             if (!isset($files[$skillFile])) {
-                throw new AgeCMSException("Skill file is not covered by the manifest: {$skillFile}");
+                throw new Bot_aicmsException("Skill file is not covered by the manifest: {$skillFile}");
             }
         }
         $migrations = $manifest['migrations'] ?? [];
         if (!is_array($migrations) || !array_is_list($migrations)) {
-            throw new AgeCMSException('migrations must be a list of files');
+            throw new Bot_aicmsException('migrations must be a list of files');
         }
         foreach ($migrations as $migration) {
             if (!is_string($migration) || preg_match('~^migrations/[A-Za-z0-9_.-]+\.sql$~', $migration) !== 1 || !isset($files[$migration])) {
-                throw new AgeCMSException('Migration file is not covered by the manifest: ' . (is_string($migration) ? $migration : 'invalid entry'));
+                throw new Bot_aicmsException('Migration file is not covered by the manifest: ' . (is_string($migration) ? $migration : 'invalid entry'));
             }
         }
 
@@ -248,7 +248,7 @@ final class SkillRegistry
             $ext = strtolower($file->getExtension());
             if ($relative !== 'manifest.json' && $relative !== 'manifest.json.sig' && !isset($files[$relative])
                 && (in_array($ext, self::EXECUTABLE, true) || $file->getFilename() === '.htaccess')) {
-                throw new AgeCMSException("Unlisted executable file: {$relative}");
+                throw new Bot_aicmsException("Unlisted executable file: {$relative}");
             }
         }
         return $manifest;
@@ -270,14 +270,14 @@ final class SkillRegistry
     {
         $manifest = json_decode((string)@file_get_contents($dir . '/manifest.json'), true);
         if (!is_array($manifest)) {
-            throw new AgeCMSException('manifest.json is missing or is not JSON');
+            throw new Bot_aicmsException('manifest.json is missing or is not JSON');
         }
         if (($manifest['name'] ?? null) !== $name || preg_match('/^[a-z0-9_]{1,40}$/', $name) !== 1) {
-            throw new AgeCMSException('Manifest name does not match the folder name');
+            throw new Bot_aicmsException('Manifest name does not match the folder name');
         }
         $entry = (string)($manifest['entry'] ?? 'Module.php');
         if (preg_match('~^[A-Za-z0-9_./-]+\.php$~', $entry) !== 1 || str_contains($entry, '..') || !is_file($dir . '/' . $entry)) {
-            throw new AgeCMSException("Entry file is missing: {$entry}");
+            throw new Bot_aicmsException("Entry file is missing: {$entry}");
         }
         ['files' => $files, 'skills' => $skills, 'migrations' => $migrations] = ModuleSigner::scan($dir);
         return ['files' => $files, 'skills' => $skills, 'migrations' => $migrations] + $manifest;

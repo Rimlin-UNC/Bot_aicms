@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 // php tests/run.php [FilterSubstring]
 // Runs every tests/*Test.php. Each public method named test* gets a fresh sandbox under the system temp dir.
-define('TEST_TMP', sys_get_temp_dir() . '/agecms-tests-' . getmypid());
-define('AGECMS_DATA', TEST_TMP . '/data');
-define('AGECMS_CACHE', TEST_TMP . '/cache');
-define('AGECMS_MODULES', TEST_TMP . '/modules');
-define('AGECMS_UPLOADS', TEST_TMP . '/uploads');
-define('AGECMS_UPDATE_ROOT', TEST_TMP . '/site');
+define('TEST_TMP', sys_get_temp_dir() . '/bot_aicms-tests-' . getmypid());
+define('BOT_AICMS_DATA', TEST_TMP . '/data');
+define('BOT_AICMS_CACHE', TEST_TMP . '/cache');
+define('BOT_AICMS_MODULES', TEST_TMP . '/modules');
+define('BOT_AICMS_UPLOADS', TEST_TMP . '/uploads');
+define('BOT_AICMS_UPDATE_ROOT', TEST_TMP . '/site');
 
 require __DIR__ . '/../core/bootstrap.php';
 require __DIR__ . '/TestCase.php';
@@ -47,7 +47,7 @@ foreach (glob(__DIR__ . '/*Test.php') as $file) {
             echo 'F';
         }
         $assertions += $case->assertions;
-        if (getenv('AGECMS_TEST_VERBOSE')) {
+        if (getenv('BOT_AICMS_TEST_VERBOSE')) {
             fwrite(STDERR, sprintf("\n  %s::%s %.2fs", $class, $method, microtime(true) - $t));
         }
     }

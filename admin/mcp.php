@@ -6,7 +6,7 @@ declare(strict_types=1);
 // (for example {"jsonrpc":"2.0","method":"get_site_structure","id":1}).
 require __DIR__ . '/../core/bootstrap.php';
 
-use AgeCMS\{Actor, Api, Background, AgeCMSException, AntiSpam, Auth, Config, Http, Logger, NotInstalledException, Seo, Updates, ValidationException};
+use Bot_aicms\{Actor, Api, Background, Bot_aicmsException, AntiSpam, Auth, Config, Http, Logger, NotInstalledException, Seo, Updates, ValidationException};
 
 // After the answer is sent: finish queued work, ping search engines, re-cache the pages that changed. No cron needed.
 Background::afterResponse(true);
@@ -33,7 +33,7 @@ function handle(array $request, Actor $actor): ?array
             $method === 'initialize' => [
                 'protocolVersion' => '2025-03-26',
                 'capabilities' => ['tools' => ['listChanged' => false]],
-                'serverInfo' => ['name' => 'agecms', 'version' => Updates::version()],
+                'serverInfo' => ['name' => 'bot_aicms', 'version' => Updates::version()],
                 'instructions' => 'Call get_site_structure first. Read ' . Seo::siteUrl() . '/AGENT.md for the rules. Changes are validated, versioned and rate-limited; mass edits trip a circuit breaker.',
             ],
             $method === 'ping' => new stdClass(),
@@ -47,7 +47,7 @@ function handle(array $request, Actor $actor): ?array
             return ['jsonrpc' => '2.0', 'id' => $id, 'result' => toolResult(['error' => 'validation', 'message' => $e->getMessage(), 'errors' => $e->errors], true)];
         }
         return $isNotification ? null : rpcError($id, -32602, 'Invalid params: ' . $e->getMessage(), ['errors' => $e->errors]);
-    } catch (AgeCMSException $e) {
+    } catch (Bot_aicmsException $e) {
         // Tool failures are returned as tool results with isError, as MCP clients expect.
         if ($method === 'tools/call') {
             return ['jsonrpc' => '2.0', 'id' => $id, 'result' => toolResult(['error' => $e->kind(), 'message' => $e->getMessage()], true)];
@@ -73,8 +73,8 @@ function callDirect(string $method, array $params, Actor $actor): array
     $aliases = ['rollback' => 'rollback_revision'];
     try {
         return Api::call($actor, $aliases[$method] ?? $method, $params);
-    } catch (AgeCMSException $e) {
-        if ($e instanceof \AgeCMS\NotFoundException && str_starts_with($e->getMessage(), "Unknown tool")) {
+    } catch (Bot_aicmsException $e) {
+        if ($e instanceof \Bot_aicms\NotFoundException && str_starts_with($e->getMessage(), "Unknown tool")) {
             throw new JsonRpcMethodNotFound($method);
         }
         throw $e;
@@ -110,12 +110,12 @@ try {
         }
         $status = $bearer === null ? 401 : Auth::authStatus();
         if ($status === 401) {
-            header('WWW-Authenticate: Bearer realm="agecms"');
+            header('WWW-Authenticate: Bearer realm="bot_aicms"');
         }
         Http::json(rpcError(null, -32001, Auth::authError()), $status);
     }
     if (($tokenInfo = Auth::currentToken()) !== null && $tokenInfo['warning'] !== null) {
-        header('X-AgeCMS-Token-Warning: ' . $tokenInfo['warning']);
+        header('X-Bot-Aicms-Token-Warning: ' . $tokenInfo['warning']);
     }
     if (!AntiSpam::rateLimit('api:' . $actor->name, (int)Config::get('rate_limit.mcp_per_minute', 120), 60)) {
         Http::json(rpcError(null, -32002, 'Rate limit exceeded'), 429);
