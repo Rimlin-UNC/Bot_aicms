@@ -16,3 +16,18 @@ modules/*/manifest.json.sig
 
 # Приватные ключи подписи релизов (не коммитить)
 /.keys/
+# База данных SQLite и WAL-файлы (ОБЯЗАТЕЛЬНО игнорировать на сервере!)
+data.sqlite
+data.sqlite-wal
+data.sqlite-shm
+*.db
+
+# Кэш AgeCMS (Shadow Cache)
+cache/
+*.cache
+
+# Логи и временные файлы
+logs/
+*.log
+.env
+deploy_secret.php
