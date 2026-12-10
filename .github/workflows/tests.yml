@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
   checks: write
 
 jobs:
@@ -35,7 +35,13 @@ jobs:
             '{name: "php tests/run.php", head_sha: $sha, status: "completed",
               conclusion: (if $code == "0" then "success" else "failure" end),
               output: {title: ("exit code " + $code), summary: .}}' < /tmp/tests.out > /tmp/check.json
-          gh api "repos/${{ github.repository }}/check-runs" --input /tmp/check.json > /dev/null
+          gh api -X POST "repos/${{ github.repository }}/check-runs" --input /tmp/check.json > /dev/null || true
+          # Fallback channel: the same output into the ci-log branch through the Contents API.
+          gh api -X POST "repos/${{ github.repository }}/git/refs" -f ref=refs/heads/ci-log -f sha="${{ github.sha }}" > /dev/null 2>&1 || true
+          B64=$(base64 -w0 /tmp/tests.out)
+          jq -n --arg b64 "$B64" --arg msg "tests ${{ github.sha }}" \
+            '{message: $msg, content: $b64, branch: "ci-log"}' > /tmp/put.json
+          gh api -X PUT "repos/${{ github.repository }}/contents/tests-output.txt" --input /tmp/put.json > /dev/null || true
       - name: Fail when tests failed
         if: steps.tests.outputs.code != '0'
         run: exit 1
