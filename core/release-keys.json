@@ -1,5 +1,6 @@
 {
     "bot_aicms-2026": "2WJBr325OiWirYHSjoQxrvxWP9C7hoeHbH8vI3Raqe8=",
     "bot_aicms-2026-p256": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEChsEuxF3Lh+P8E5+mEyjkp1zdp3o\nYZgAPWNtSrOaAgwLxYHP3LS48Ynyr50C9aCRlZ0wmHsoPswZT8UjlkAiYA==\n-----END PUBLIC KEY-----\n",
-    "channel-2026-p256": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjzdg2OnpTf+1p466kjPCzWFDfAd7\nf8E6smvvgVctOQptWsw+FxGPqCEdsbeRLrjzHVIRUx9T7gMhPgvq8IbG5Q==\n-----END PUBLIC KEY-----\n"
+    "channel-2026-p256": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjzdg2OnpTf+1p466kjPCzWFDfAd7\nf8E6smvvgVctOQptWsw+FxGPqCEdsbeRLrjzHVIRUx9T7gMhPgvq8IbG5Q==\n-----END PUBLIC KEY-----\n",
+    "bot_aicms-2026-2-p256": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwRO0kPlBv3hsttCAQ9Bm7B0FxShp\nQRpvQwHAY5tj3hdbGzK76Oa5S9GqZKH/G8hG8fzRIq0pnpUBhFjc2csOZw==\n-----END PUBLIC KEY-----\n"
 }
