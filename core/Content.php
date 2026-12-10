@@ -313,11 +313,29 @@ final class Content
             foreach ($pdo->query('SELECT name, items_json FROM menus')->fetchAll(PDO::FETCH_ASSOC) as $menu) {
                 $items = json_decode((string)$menu['items_json'], true, 512, JSON_THROW_ON_ERROR);
                 $changed = false;
+                $fixUrl = static function (string $url) use ($from, $newSlug): string {
+                    return $url === $from || str_starts_with($url, $from . '#') || str_starts_with($url, $from . '?')
+                        ? '/' . $newSlug . substr($url, strlen($from))
+                        : $url;
+                };
                 foreach ($items as &$item) {
                     $url = (string)($item['url'] ?? '');
-                    if ($url === $from || str_starts_with($url, $from . '#') || str_starts_with($url, $from . '?')) {
-                        $item['url'] = '/' . $newSlug . substr($url, strlen($from));
+                    $fixed = $fixUrl($url);
+                    if ($fixed !== $url) {
+                        $item['url'] = $fixed;
                         $changed = true;
+                    }
+                    // $item['children'] must be iterated directly: (… ?? []) would copy the array and drop the fix.
+                    if (isset($item['children']) && is_array($item['children'])) {
+                        foreach ($item['children'] as &$kid) {
+                            $kidUrl = (string)($kid['url'] ?? '');
+                            $kidFixed = $fixUrl($kidUrl);
+                            if ($kidFixed !== $kidUrl) {
+                                $kid['url'] = $kidFixed;
+                                $changed = true;
+                            }
+                        }
+                        unset($kid);
                     }
                 }
                 unset($item);
@@ -628,11 +646,37 @@ final class Content
                     $url = is_array($item) ? ($item['url'] ?? null) : null;
                     if (!is_string($title) || $title === '' || mb_strlen($title) > 60) {
                         $errors[] = "items[{$i}].title must be 1-60 characters";
-                    } elseif (!is_string($url) || preg_match('~^(https?://[^\s<>"\'\\\\]+|/(?![/\\\\])[^\s<>"\'\\\\]*|#[^\s<>"\'\\\\]*)$~u', $url) !== 1) {
-                        $errors[] = "items[{$i}].url must be http(s), a relative path or #anchor";
-                    } else {
-                        $clean[] = ['title' => $title, 'url' => $url];
+                        continue;
                     }
+                    if (!is_string($url) || preg_match('~^(https?://[^\s<>"\'\\\\]+|/(?![/\\\\])[^\s<>"\'\\\\]*|#[^\s<>"\'\\\\]*)$~u', $url) !== 1) {
+                        $errors[] = "items[{$i}].url must be http(s), a relative path or #anchor";
+                        continue;
+                    }
+                    $entry = ['title' => $title, 'url' => $url];
+                    // One level of subitems: the dropdown of the header menu (layout.php renders them in .submenu).
+                    $children = is_array($item) && array_key_exists('children', $item) ? $item['children'] : null;
+                    if ($children !== null) {
+                        if (!is_array($children) || ($children !== [] && !array_is_list($children)) || count($children) > 8) {
+                            $errors[] = "items[{$i}].children must be a list of at most 8 entries";
+                        } else {
+                            $kids = [];
+                            foreach ($children as $j => $kid) {
+                                $kidTitle = is_array($kid) ? ($kid['title'] ?? null) : null;
+                                $kidUrl = is_array($kid) ? ($kid['url'] ?? null) : null;
+                                if (!is_string($kidTitle) || $kidTitle === '' || mb_strlen($kidTitle) > 60) {
+                                    $errors[] = "items[{$i}].children[{$j}].title must be 1-60 characters";
+                                } elseif (!is_string($kidUrl) || preg_match('~^(https?://[^\s<>"\'\\\\]+|/(?![/\\\\])[^\s<>"\'\\\\]*|#[^\s<>"\'\\\\]*)$~u', $kidUrl) !== 1) {
+                                    $errors[] = "items[{$i}].children[{$j}].url must be http(s), a relative path or #anchor";
+                                } else {
+                                    $kids[] = ['title' => $kidTitle, 'url' => $kidUrl];
+                                }
+                            }
+                            if ($kids !== []) {
+                                $entry['children'] = $kids;
+                            }
+                        }
+                    }
+                    $clean[] = $entry;
                 }
             }
             if ($errors !== []) {

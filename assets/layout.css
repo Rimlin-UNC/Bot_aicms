@@ -73,3 +73,27 @@
     .ba-lay.ba-hide-desktop { display: none; }
     .is-editing .ba-box.ba-hide-desktop { display: flex; }
 }
+
+/* Картинка фона и затемнение: слои внутри бокса (Renderer рисует их разметкой, CSP не пускает style=""). */
+.ba-lay.ba-box.ba-hasimg { position: relative; overflow: hidden; }
+.ba-bgimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.ba-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.ba-scrim-dark { background: rgba(12, 13, 16, .55); }
+.ba-scrim-light { background: rgba(255, 255, 255, .58); }
+.ba-lay.ba-box.ba-hasimg > :not(.ba-bgimg):not(.ba-scrim) { position: relative; z-index: 2; }
+
+/* Отступы блока: секции внутри обёртки. «Обычные» — значение по умолчанию, класса нет. */
+.ba-p-none .section { padding-top: 0; padding-bottom: 0; }
+.ba-p-small .section { padding-top: clamp(14px, 2.5vw, 28px); padding-bottom: clamp(14px, 2.5vw, 28px); }
+.ba-p-large .section { padding-top: clamp(56px, 9vw, 120px); padding-bottom: clamp(56px, 9vw, 120px); }
+
+/* Появление при прокрутке: app.js добавляет .ba-armed (прятать) и .ba-anim-on... — .ba-in, когда блок виден.
+   Без скрипта (и в режиме правки) класс .ba-armed не появляется и контент виден сразу. */
+.ba-lay.ba-anim-fade, .ba-lay.ba-anim-rise, .ba-lay.ba-anim-zoom { transition: opacity .6s ease, transform .6s ease; }
+.ba-lay.ba-armed.ba-anim-fade { opacity: 0; }
+.ba-lay.ba-armed.ba-anim-rise { opacity: 0; transform: translateY(28px); }
+.ba-lay.ba-armed.ba-anim-zoom { opacity: 0; transform: scale(.92); }
+.ba-lay.ba-armed.ba-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+    .ba-lay.ba-armed { opacity: 1 !important; transform: none !important; transition: none; }
+}

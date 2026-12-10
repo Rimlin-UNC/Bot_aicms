@@ -393,7 +393,7 @@
         bar.appendChild(button('down', '', 'Ниже', function () { shift(id, 1); }, at >= all.length - 1 ? { disabled: true } : {}));
         bar.appendChild(h('span', { class: 'sep' }));
         bar.appendChild(button('edit', 'Изменить', 'Изменить содержимое блока', function () { openForm(id); }, { class: 'primary' }));
-        bar.appendChild(button('layout', 'Вёрстка', 'Ширина, высота, фон и видимость блока', function () { toggleLay(id); }, { class: 'lay' + (layPanel === id ? ' on' : '') }));
+        bar.appendChild(button('layout', 'Вёрстка', 'Ширина, высота, фон, картинка, отступы и видимость блока', function () { toggleLay(id); }, { class: 'lay' + (layPanel === id ? ' on' : '') }));
         bar.appendChild(button('copy', '', 'Сделать копию блока', function () { copyBlock(id); }));
         bar.appendChild(button('trash', '', 'Удалить блок', function () { confirmDelete = true; renderBar(); layout(); }, { class: 'danger' }));
     }
@@ -658,12 +658,20 @@
         const bg = layout.bg || '';
         const align = layout.align || 'left';
         const hide = layout.hide || '';
+        const scrim = layout.scrim || 'none';
+        const pad = layout.pad || 'normal';
+        const anim = layout.animate || 'none';
+        const image = (layout.bg_image || '').trim();
         const out = ['ba-lay'];
-        if (width !== '100' || height !== 'auto' || bg !== '') { out.push('ba-box'); }
+        if (width !== '100' || height !== 'auto' || bg !== '' || image !== '' || scrim !== 'none' || pad !== 'normal' || anim !== 'none') { out.push('ba-box'); }
         if (width !== '100') { out.push('ba-w-' + width); }
         if (align !== 'left' && width !== '100') { out.push('ba-al-' + align); }
         if (height !== 'auto') { out.push(height === 'screen' ? 'ba-h-screen' : 'ba-h-' + height); }
         if (bg) { out.push('ba-bg-' + bg); }
+        if (image) { out.push('ba-hasimg'); }
+        if (scrim !== 'none') { out.push('ba-scrim-' + scrim); }
+        if (pad !== 'normal') { out.push('ba-p-' + pad); }
+        if (anim !== 'none') { out.push('ba-anim-' + anim); }
         if (hide) { out.push('ba-hide-' + hide); }
         return out.join(' ');
     }
@@ -676,13 +684,44 @@
         if (!wrap) { return; }
         wrap.className = layoutClasses(layout);
         syncWrap(wrap);
+        syncLayLayers(wrap, layout);
         scheduleLayout();
+    }
+
+    /** The picture behind the block and its scrim — the same layers Renderer draws (no inline styles, CSP). */
+    function syncLayLayers(wrap, layout) {
+        const image = layout && layout.bg_image ? String(layout.bg_image).trim() : '';
+        let layer = wrap.querySelector('.ba-bgimg');
+        if (image) {
+            if (!layer) {
+                layer = document.createElement('img');
+                layer.className = 'ba-bgimg';
+                layer.alt = '';
+                layer.setAttribute('aria-hidden', 'true');
+                wrap.insertBefore(layer, wrap.firstChild);
+            }
+            if (layer.getAttribute('src') !== image) { layer.setAttribute('src', image); }
+        } else if (layer) {
+            layer.remove();
+        }
+        const scrimCls = image && (layout.scrim === 'dark' || layout.scrim === 'light') ? 'ba-scrim ba-scrim-' + layout.scrim : '';
+        let scrim = wrap.querySelector('.ba-scrim');
+        if (scrimCls) {
+            if (!scrim) {
+                scrim = document.createElement('span');
+                scrim.setAttribute('aria-hidden', 'true');
+                wrap.insertBefore(scrim, layer ? layer.nextSibling : wrap.firstChild);
+            }
+            if (scrim.className !== scrimCls) { scrim.className = scrimCls; }
+        } else if (scrim) {
+            scrim.remove();
+        }
     }
 
     /** One key of the layout; the default value is dropped, like on the server. */
     function setLayValue(id, key, value) {
         const cur = layOf(id);
-        if (value === '100' || value === 'left' || value === 'auto' || value === 'none' || value === 'never') {
+        if (value === '' || value === '100' || value === 'left' || value === 'auto' || value === 'none' || value === 'never' || value === 'normal') {
             delete cur[key];
         } else {
             cur[key] = value;
@@ -787,9 +826,32 @@
         layBox.appendChild(group('Фон', '', seg('bg', laySpec.bg, cur.bg || 'none', {
             none: 'Нет', surface: 'Карточка', dark: 'Тёмный', accent: 'Акцент'
         })));
+        layBox.appendChild(group('Отступы', '', seg('pad', laySpec.pad, cur.pad || 'normal', {
+            none: 'Нет', small: 'Малые', normal: 'Обычные', large: 'Крупные'
+        })));
+        layBox.appendChild(group('Появление', '', seg('animate', laySpec.animate, cur.animate || 'none', {
+            none: 'Нет', fade: 'Плавно', rise: 'Снизу', zoom: 'Увеличение'
+        })));
+        layBox.appendChild(group('Затемнение', '', seg('scrim', laySpec.scrim, cur.scrim || 'none', {
+            none: 'Нет', dark: 'Тёмное', light: 'Светлое'
+        })));
         layBox.appendChild(group('Скрыть', '', seg('hide', laySpec.hide, cur.hide || 'never', {
             never: 'Нет', mobile: 'На телефоне', desktop: 'На компьютере'
         })));
+        const imgInput = h('input', {
+            class: 'layimg', type: 'text', value: cur.bg_image || '',
+            placeholder: '/assets/uploads/... или https://...',
+            'aria-label': 'Картинка фона', spellcheck: 'false',
+            oninput: function (e) {
+                setLayValue(id, 'bg_image', e.target.value.trim());
+                scheduleLaySave(id);
+            }
+        });
+        layBox.appendChild(h('div', { class: 'laygroup' }, [
+            h('div', { class: 'glab' }, [h('span', { text: 'Картинка фона' })]),
+            imgInput,
+            h('span', { class: 'lighthint', text: 'Слой за содержимым блока; затемнение гасит её под текстом.' })
+        ]));
         layBox.appendChild(h('div', { class: 'layfoot' }, [
             h('button', { class: 'reset', type: 'button', text: 'Сбросить', onclick: function () {
                 applyLay(id, {});

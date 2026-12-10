@@ -234,8 +234,8 @@ final class BlockEditor
 
     /**
      * CSS classes of a block's layout (assets/layout.css). A block only gets a wrapper with these classes when it has
-     * settings, so a page without layout keeps the theme's markup untouched. Width, height and background need a real
-     * box (ba-box); align and hide work off it.
+     * settings, so a page without layout keeps the theme's markup untouched. Anything beyond align and hide needs a
+     * real box (ba-box): a picture layer, a scrim, padding and the entrance animation cannot live on display: contents.
      *
      * @param array<string,mixed> $layout
      */
@@ -249,8 +249,12 @@ final class BlockEditor
         $bg = (string)($layout['bg'] ?? '');
         $align = (string)($layout['align'] ?? 'left');
         $hide = (string)($layout['hide'] ?? '');
+        $scrim = (string)($layout['scrim'] ?? 'none');
+        $pad = (string)($layout['pad'] ?? 'normal');
+        $anim = (string)($layout['animate'] ?? 'none');
+        $image = trim((string)($layout['bg_image'] ?? ''));
         $classes = ['ba-lay'];
-        if ($width !== '100' || $height !== 'auto' || $bg !== '') {
+        if ($width !== '100' || $height !== 'auto' || $bg !== '' || $image !== '' || $scrim !== 'none' || $pad !== 'normal' || $anim !== 'none') {
             $classes[] = 'ba-box';
         }
         if ($width !== '100') {
@@ -264,6 +268,18 @@ final class BlockEditor
         }
         if ($bg !== '') {
             $classes[] = 'ba-bg-' . $bg;
+        }
+        if ($image !== '') {
+            $classes[] = 'ba-hasimg';
+        }
+        if ($scrim !== 'none') {
+            $classes[] = 'ba-scrim-' . $scrim;
+        }
+        if ($pad !== 'normal') {
+            $classes[] = 'ba-p-' . $pad;
+        }
+        if ($anim !== 'none') {
+            $classes[] = 'ba-anim-' . $anim;
         }
         if ($hide !== '') {
             $classes[] = 'ba-hide-' . $hide;

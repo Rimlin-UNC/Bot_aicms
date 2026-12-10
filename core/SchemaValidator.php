@@ -158,6 +158,7 @@ final class SchemaValidator
     /**
      * Allowed values of every layout key: the editor, the API tool update_block_layout and the validator share this list.
      * min_height is a scale of 40px steps so that a resize handle has a class to snap to (assets/layout.css).
+     * bg_image is not an enum — it holds a picture address (see layout()).
      *
      * @return array<string,list<string>>
      */
@@ -173,13 +174,20 @@ final class SchemaValidator
             'align' => ['left', 'center', 'right'],
             'min_height' => $heights,
             'bg' => ['none', 'surface', 'dark', 'accent'],
+            'scrim' => ['none', 'dark', 'light'],
+            'pad' => ['none', 'small', 'normal', 'large'],
+            'animate' => ['none', 'fade', 'rise', 'zoom'],
             'hide' => ['never', 'mobile', 'desktop'],
         ];
     }
 
+    /** Layout keys whose value is a default: not stored, so "no layout" stays one empty object. */
+    private const LAYOUT_DEFAULTS = ['100', 'left', 'auto', 'none', 'never', 'normal'];
+
     /**
      * Validates the layout of one block and drops the values that are the default, so an empty result means "no layout"
-     * and the key is not stored at all.
+     * and the key is not stored at all. Besides the enums of layoutSpec() the object may carry bg_image: a picture
+     * address (a path of the site or https), rendered by Renderer as a layer behind the block.
      *
      * @param list<string> $errors
      * @return array<string,string>
@@ -192,12 +200,28 @@ final class SchemaValidator
         }
         $spec = self::layoutSpec();
         foreach (array_keys($value) as $key) {
-            if (!isset($spec[$key])) {
+            if ($key !== 'bg_image' && !isset($spec[$key])) {
                 $errors[] = "{$path}: unknown layout key '{$key}'";
             }
         }
         $out = [];
         foreach ($value as $key => $item) {
+            if ($key === 'bg_image') {
+                if (!is_string($item)) {
+                    $errors[] = "{$path}.bg_image must be a string";
+                    continue;
+                }
+                $item = trim($item);
+                if ($item === '') {
+                    continue;
+                }
+                if (mb_strlen($item) > 500 || !self::urlValid($item) || (str_starts_with($item, '/') && self::pathEscapes($item))) {
+                    $errors[] = "{$path}.bg_image must be a picture address: a path of the site or https";
+                    continue;
+                }
+                $out['bg_image'] = $item;
+                continue;
+            }
             if (!isset($spec[$key])) {
                 continue;
             }
@@ -205,7 +229,7 @@ final class SchemaValidator
                 $errors[] = "{$path}.{$key} must be one of " . implode(', ', $spec[$key]);
                 continue;
             }
-            if (in_array($item, ['100', 'left', 'auto', 'none', 'never'], true)) {
+            if (in_array($item, self::LAYOUT_DEFAULTS, true)) {
                 continue;
             }
             $out[$key] = $item;
