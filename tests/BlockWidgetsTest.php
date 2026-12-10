@@ -308,4 +308,48 @@ final class BlockWidgetsTest extends TestCase
         $this->assertContains("body.message = (body.message ? body.message + '\\n' : '') + extra.join('\\n')", $js, 'appended to the message');
         $this->assertContains('dataset.label', $js, 'read from the field label');
     }
+
+    /** Калькулятор: сумма считается на сервере (видна и без JS), app.js пересчитывает её на каждый ввод. */
+    public function testCalculatorBlockAddsUpAndKeepsItsMarkup(): void
+    {
+        $this->freshSite();
+        $this->createPage('calc', ['blocks' => [
+            ['id' => 'calc', 'type' => 'calculator', 'data' => [
+                'heading' => 'Рассчитайте стоимость за 30 секунд',
+                'subtitle' => 'Подберите параметры и получите предварительную стоимость.',
+                'area_default' => 100, 'area_min' => 40, 'area_max' => 180,
+                'rate_default' => 1,
+                'rates' => [
+                    ['label' => 'СИП 100 мм', 'price' => 13000],
+                    ['label' => 'СИП 150 мм', 'price' => 16000],
+                ],
+                'services' => [
+                    ['name' => 'Фундамент', 'price' => 3000, 'on' => true],
+                    ['name' => 'Сборка дома', 'price' => 5000, 'on' => true],
+                    ['name' => 'Кровля', 'price' => 4000, 'on' => true],
+                    ['name' => 'Дизайн интерьера', 'price' => 2000, 'on' => false],
+                ],
+                'note' => '* Окончательная стоимость определяется после замера.',
+                'cta_text' => 'Получить точный расчёт', 'cta_url' => '#contacts',
+            ]],
+        ]]);
+        $view = Renderer::renderSlug('calc', false)['html'];
+        $this->assertContains('data-ba-calc', $view, 'the calculator root');
+        $this->assertContains('data-calc-area', $view, 'the area slider');
+        $this->assertContains('value="100"', $view, 'opened on the default area');
+        $this->assertContains('data-calc-total', $view, 'the sum has its hook');
+        $this->assertContains('2 800 000', $view, 'server-side total: 100 × (16000 + 3000 + 5000 + 4000)');
+        $this->assertContains('Домокомплект (100 м² × СИП 150 мм)', $view, 'rate_default picks the second thickness');
+        $this->assertContains('>СИП 150 мм</span>', $view, 'its label');
+        $this->assertContains('data-name="Кровля"', $view, 'a default-checked service');
+        $this->assertContains('data-name="Дизайн интерьера"', $view, 'an optional service');
+        $this->assertContains('Получить точный расчёт', $view, 'the call to action');
+        $this->assertContains('* Окончательная стоимость определяется после замера.', $view, 'the note');
+        $this->assertNotContains('data-ba-wrap', $view, 'no editor markup for a visitor');
+        $app = (string)file_get_contents(dirname(__DIR__) . '/assets/app.js');
+        $this->assertTrue(str_contains($app, 'data-ba-calc'), 'app.js wires the recompute');
+        $this->assertTrue(str_contains($app, 'input[type="checkbox"]:checked'), 'checked services are summed');
+        $types = Api::call($this->admin(), 'get_site_structure', [])['block_types'];
+        $this->assertTrue(isset($types['calculator']), 'the agent sees the calculator type');
+    }
 }

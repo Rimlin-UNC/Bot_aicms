@@ -1013,6 +1013,36 @@
                     "hint": "Например: как доехать или адрес офиса."
                 }
             }
+        },
+        "calculator": {
+            "title": "Калькулятор стоимости: площадь, толщина и услуги",
+            "preview": "previews/calculator.svg",
+            "fields": {
+                "heading": {"type": "string", "max": 200, "label": "Заголовок"},
+                "subtitle": {"type": "text", "max": 300, "label": "Подзаголовок"},
+                "area_min": {"type": "int", "min": 10, "max": 10000, "label": "Минимальная площадь, м²", "hint": "По умолчанию 40."},
+                "area_max": {"type": "int", "min": 10, "max": 10000, "label": "Максимальная площадь, м²", "hint": "По умолчанию 180."},
+                "area_default": {"type": "int", "min": 10, "max": 10000, "label": "Площадь по умолчанию, м²", "hint": "Ползунок открывается на этом значении."},
+                "rate_default": {"type": "int", "min": 0, "max": 4, "label": "Толщина по умолчанию", "hint": "Номер варианта в списке, начиная с 0. По умолчанию 0 — первый."},
+                "rates": {
+                    "type": "list", "max": 5, "required": true, "label": "Толщины панели",
+                    "of": {
+                        "label": {"type": "string", "max": 60, "required": true, "label": "Название", "hint": "Например: СИП 150 мм."},
+                        "price": {"type": "int", "min": 0, "max": 10000000, "required": true, "label": "Цена домокомплекта, ₽/м²"}
+                    }
+                },
+                "services": {
+                    "type": "list", "max": 8, "required": true, "label": "Услуги",
+                    "of": {
+                        "name": {"type": "string", "max": 80, "required": true, "label": "Название"},
+                        "price": {"type": "int", "min": 0, "max": 10000000, "required": true, "label": "Надбавка, ₽/м²"},
+                        "on": {"type": "bool", "label": "Включено по умолчанию"}
+                    }
+                },
+                "note": {"type": "string", "max": 200, "label": "Сноска под суммой"},
+                "cta_text": {"type": "string", "max": 60, "label": "Текст кнопки", "hint": "Пусто: кнопки нет."},
+                "cta_url": {"type": "url", "label": "Куда ведёт кнопка"}
+            }
         }
     }
 }

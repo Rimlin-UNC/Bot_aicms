@@ -124,6 +124,45 @@
             document.querySelectorAll('.ba-count').forEach(function (el) { counterObserver.observe(el); });
         }
 
+        // Калькулятор: площадь × (толщина + выбранные услуги). Сумма в HTML уже посчитана на сервере,
+        // здесь пересчёт на каждый ввод; строки разбираются через textContent (CSP, чужие данные не в разметку).
+        document.querySelectorAll('[data-ba-calc]').forEach(function (root) {
+            var areaInput = root.querySelector('[data-calc-area]');
+            var areaOut = root.querySelector('[data-calc-area-out]');
+            var totalEl = root.querySelector('[data-calc-total]');
+            var breakdown = root.querySelector('[data-calc-breakdown]');
+            if (!areaInput || !totalEl || !breakdown) { return; }
+            var fmt = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+            var recalc = function () {
+                var area = parseInt(areaInput.value, 10) || 0;
+                if (areaOut) { areaOut.textContent = String(area); }
+                var rate = root.querySelector('input[type="radio"]:checked');
+                var ratePrice = rate ? parseInt(rate.value, 10) || 0 : 0;
+                var rateLabel = rate ? rate.getAttribute('data-label') || '' : '';
+                var rows = [{ name: 'Домокомплект (' + area + ' м² × ' + rateLabel + ')', sum: area * ratePrice }];
+                var total = area * ratePrice;
+                root.querySelectorAll('input[type="checkbox"]:checked').forEach(function (box) {
+                    var sum = area * (parseInt(box.value, 10) || 0);
+                    total += sum;
+                    rows.push({ name: box.getAttribute('data-name') || '', sum: sum });
+                });
+                totalEl.textContent = fmt(total);
+                while (breakdown.firstChild) { breakdown.removeChild(breakdown.firstChild); }
+                rows.forEach(function (row) {
+                    var li = document.createElement('li');
+                    var span = document.createElement('span');
+                    span.textContent = row.name;
+                    var b = document.createElement('b');
+                    b.textContent = fmt(row.sum) + ' \u20bd';
+                    li.appendChild(span);
+                    li.appendChild(b);
+                    breakdown.appendChild(li);
+                });
+            };
+            areaInput.addEventListener('input', recalc);
+            root.addEventListener('change', recalc);
+        });
+
         // Появление блока при прокрутке (классы animate из панели «Вёрстка», assets/layout.css).
         if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             var animated = document.querySelectorAll('.ba-anim-fade, .ba-anim-rise, .ba-anim-zoom');
