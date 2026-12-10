@@ -31,3 +31,4 @@ logs/
 *.log
 .env
 deploy_secret.php
+/release-keys/

@@ -1,0 +1,16 @@
+{
+    "version": "1.15.0",
+    "date": "2026-12-10",
+    "notes": "Встроенное обновление ядра из админки («Система» → «Обновить до N»): подписанный пакет, копия базы и файлов, откат, автообновление, свой канал обновлений на GitHub Pages рядом с сайтом. Документация — docs/ОБНОВЛЕНИЕ.md.",
+    "url": "",
+    "package": "bot_aicms-1.15.0.json.gz",
+    "sha256": "a8cee914195e1ce14683453f864c829e0599b516e09bc31eed77d652b89d7820",
+    "size": 793210,
+    "signatures": [
+        {
+            "alg": "ecdsa-p256-sha256",
+            "key_id": "channel-2026-p256",
+            "sig": "MEQCIEm8OlIQN04rzQM82FUp6wh5n1U0t1VuUhSUXcy42v8XAiApZZHANrPkT739K+ua0RJY++A9OzHkExZL7u6P3d9f0Q=="
+        }
+    ]
+}

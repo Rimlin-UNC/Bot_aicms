@@ -46,3 +46,17 @@ git add site && git commit -m "docs: обновить статическую к�
 4. Через минуту сайт: <https://rimlin-unc.github.io/Bot_aicms/>
 
 Альтернатива: **Source: GitHub Actions** — в репозитории лежит `.github/workflows/pages.yml`, он публикует `site/` при каждом пуше в эту ветку (нужно разрешить Actions: Settings → Actions → General).
+
+## Канал обновлений (кнопка «Обновить» в «Системе»)
+
+Сайт обновляется из адреса, который лежит на Pages рядом с самим сайтом:
+`https://rimlin-unc.github.io/Bot_aicms/release.json`.
+
+| Файл | Зачем |
+| --- | --- |
+| `channel-keys.php` | Ключи подписи (Ed25519 + ECDSA P-256) в `~/.config/bot_aicms`, печатает команду доверия для сайтов |
+| `make-release.php` | Пакет из чистого checkout + подпись + проверка подписи и обратной распаковки |
+| `publish-update.php` | `release.json` и пакет в `site/`, архив прошлых версий в `site/releases/<версия>/` |
+| `verify-channel.php` | Путь сайта целиком: подпись → sha256 → распаковка → версия внутри пакета (`CHANNEL OK`) |
+
+Порядок выпуска и разбор ошибок — [docs/ОБНОВЛЕНИЕ.md](../../docs/ОБНОВЛЕНИЕ.md).
