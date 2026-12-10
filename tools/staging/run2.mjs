@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const phpArgs = args[0] === '-l'
     ? ['php', '-l', args[1]]
     : args[0] === '-r'
-        ? ['php', '-r', args[1]]
+        ? ['php', '-r', args[1], ...args.slice(2)]
         : args[0] === '--'
             ? ['php', ...args.slice(1)]
             : ['php', `${REPO}/tests/run.php`, ...args];

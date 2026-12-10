@@ -32,5 +32,13 @@ LATEST=true
 [ "${GITHUB_RELEASE_LATEST:-1}" = "0" ] && LATEST=false
 ASSETS=("$PACKAGE")
 [ "$DIST" != "dist" ] || ASSETS+=("$DIST/release.json")
-gh release create "$TAG" "${ASSETS[@]}" --repo "$REPO" --target "$SHA" --title "Bot_aicms $VERSION" --notes-file "$NOTES" --latest="$LATEST"
+if ! gh release create "$TAG" "${ASSETS[@]}" --repo "$REPO" --target "$SHA" --title "Bot_aicms $VERSION" --notes-file "$NOTES" --latest="$LATEST" 2>/dev/null; then
+  # Asset uploads can be blocked (firewall, minimal token): the release still goes up, the package
+  # stays reachable through the "releases" branch the notes link to.
+  if ! gh release create "$TAG" --repo "$REPO" --target "$SHA" --title "Bot_aicms $VERSION" --notes-file "$NOTES" --latest="$LATEST"; then
+    echo "GitHub release $TAG was not created" >&2
+    exit 1
+  fi
+  echo "GitHub release $TAG has no attached files (upload blocked): the package is in the releases branch"
+fi
 echo "GitHub release: https://github.com/$REPO/releases/tag/$TAG"
