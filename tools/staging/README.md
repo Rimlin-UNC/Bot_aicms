@@ -35,3 +35,14 @@ git add site && git commit -m "docs: обновить статическую к�
 - Каталог `/admin/` и редактор в статике не работают: страницы — заранее отрендеренные HTML.
 - Картинки — прямые ссылки Unsplash (`images.unsplash.com`), внешний CDN.
 - Даты в кэше «зашиты» в HTML: после правки контента в админке копию надо пересобрать.
+
+## Публикация (GitHub Pages)
+
+Каталог `site/` уже в ветке `arena/f75d5ae0-bot-aicms`. Включение Pages — разовая настройка в браузере, токену агента это недоступно (нет scope `pages`):
+
+1. <https://github.com/Rimlin-UNC/Bot_aicms/settings/pages>
+2. **Build and deployment → Source: Deploy from a branch**
+3. Branch: `arena/f75d5ae0-bot-aicms`, folder: `/site` → **Save**
+4. Через минуту сайт: <https://rimlin-unc.github.io/Bot_aicms/>
+
+Альтернатива: **Source: GitHub Actions** — в репозитории лежит `.github/workflows/pages.yml`, он публикует `site/` при каждом пуше в эту ветку (нужно разрешить Actions: Settings → Actions → General).
