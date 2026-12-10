@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches-ignore: [releases]
+  pull_request:
+
+permissions:
+  contents: write
+  checks: write
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sodium, openssl, zlib, pdo_sqlite, gd, mbstring, curl, xml, zip
+      - name: Run the test suite
+        id: tests
+        run: |
+          set +e
+          php tests/run.php > /tmp/tests.out 2>&1
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat /tmp/tests.out
+          exit 0
+      - name: Publish results as a check run
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          jq -n -Rs --arg sha "${{ github.sha }}" --arg code "${{ steps.tests.outputs.code }}" \
+            '{name: "php tests/run.php", head_sha: $sha, status: "completed",
+              conclusion: (if $code == "0" then "success" else "failure" end),
+              output: {title: ("exit code " + $code), summary: .}}' < /tmp/tests.out > /tmp/check.json
+          gh api -X POST "repos/${{ github.repository }}/check-runs" --input /tmp/check.json > /dev/null || true
+          # Fallback channel: the same output into the ci-log branch through the Contents API.
+          gh api -X POST "repos/${{ github.repository }}/git/refs" -f ref=refs/heads/ci-log -f sha="${{ github.sha }}" > /dev/null 2>&1 || true
+          B64=$(base64 -w0 /tmp/tests.out)
+          jq -n --arg b64 "$B64" --arg msg "tests ${{ github.sha }}" \
+            '{message: $msg, content: $b64, branch: "ci-log"}' > /tmp/put.json
+          gh api -X PUT "repos/${{ github.repository }}/contents/tests-output.txt" --input /tmp/put.json > /dev/null || true
+      - name: Fail when tests failed
+        if: steps.tests.outputs.code != '0'
+        run: exit 1

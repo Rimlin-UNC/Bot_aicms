@@ -8,7 +8,7 @@ PHP 8.1+ и SQLite, без зависимостей, без cron, без сбо�
 
 **Бесплатно и навсегда.** Лицензия Apache 2.0: ставьте на свои и клиентские сайты, меняйте код, используйте в коммерческих проектах. Без подписок, ключей и лимитов на страницы. Сайт проекта: [github.com/Rimlin-UNC/Bot_aicms](https://github.com/Rimlin-UNC/Bot_aicms).
 
-[![Version](https://img.shields.io/badge/version-1.16.0-2563eb)](https://github.com/Rimlin-UNC/Bot_aicms/tree/releases)
+[![Version](https://img.shields.io/badge/version-1.17.0-2563eb)](https://github.com/Rimlin-UNC/Bot_aicms/tree/releases)
 [![PHP](https://img.shields.io/badge/PHP-8.1%20%E2%86%92%208.5-777BB4?logo=php&logoColor=white)](#-требования)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20FTS5-003B57?logo=sqlite&logoColor=white)](#-как-это-устроено)
 [![MCP](https://img.shields.io/badge/MCP-JSON--RPC%202.0-8b5cf6)](#-подключить-ии-агента)

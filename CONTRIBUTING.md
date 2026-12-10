@@ -36,9 +36,10 @@ Bot_aicms это небольшое ядро без зависимостей. Е
 
 Каждая выпущенная версия должна быть на странице «Releases» репозитория: тег `vX.Y.Z`, описание из `core/release.json` и подписанный пакет `bot_aicms-X.Y.Z.json.gz`. Порядок:
 
-1. `php tests/run.php` и `SQLITE=3.26 bin/test-matrix.sh 8.1` проходят целиком.
-2. `php bin/release.php --version=x.y.z ...` собирает подписанный пакет в `dist/`.
+1. `php tests/run.php` и `SQLITE=3.26 bin/test-matrix.sh 8.1` проходят целиком (пуш тоже прогоняет `php tests/run.php` в CI, см. `.github/workflows/tests.yml`).
+2. `php bin/release.php --version=x.y.z ...` собирает подписанный пакет в `dist/`. Ключ подписи — из `.keys/` (см. `.keys/README.md`: храните копию вне репозитория, без ключа следующий релиз не подписать).
 3. Закоммитьте `core/release.json` и отправьте `main`: тег ставится на этот коммит.
 4. `bin/publish-release.sh` кладёт версию в ветку `releases` (оттуда обновляются сайты) и сам создаёт релиз на GitHub через `bin/github-release.sh`. Нужен `gh` с доступом к репозиторию.
+5. Проверьте канал целиком: `php tools/staging/verify-channel.php --site=dist` печатает `CHANNEL OK` (подпись → sha256 → распаковка → версия внутри пакета).
 
 Версию нельзя выпускать только в ветку `releases`. Если релиз на GitHub не создался, повторите `bin/github-release.sh x.y.z`.

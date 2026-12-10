@@ -7,6 +7,15 @@ final class UpdaterTest extends TestCase
 {
     private const SOURCE = 'https://updates.example.com/bot_aicms/release.json';
 
+    /** A fixed P-256 key for the tests: the sandboxed PHP-WASM this suite may run in signs with it but cannot generate keys. */
+    private const TEST_P256 = <<<'PEM'
+-----BEGIN EC PRIVATE KEY-----
+MHcCAQEEIFcC1Ob+RoIHaRu5WfMP3+9jtNm0/LovSwzOx6xjyWmloAoGCCqGSM49
+AwEHoUQDQgAEvz4V0lnxGVXPEOU4R3ScCmcfyjXNGE5tcLjGQfixJipspN2tkhqJ
+C7gkCdf+wGVP6D3TnUIQL2Sumx0kEnCPKw==
+-----END EC PRIVATE KEY-----
+PEM;
+
     private string $secret = '';
 
     /** A site at 1.0.0 with a few core files in the sandbox root, a trusted test key and the update source set. */
@@ -63,7 +72,7 @@ final class UpdaterTest extends TestCase
     /** A release signed only with ECDSA P-256, as a server without sodium sees it. Returns the fetcher and the release. */
     private function publishP256(string $package, string $version = '1.1.0', bool $forge = false): array
     {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        $key = openssl_pkey_get_private(self::TEST_P256);
         Config::set('updates.trusted_keys', ['test-p256' => openssl_pkey_get_details($key)['key']]);
         $release = ['version' => $version, 'date' => '2026-11-01', 'notes' => '', 'url' => '', 'package' => "bot_aicms-{$version}.json.gz", 'sha256' => hash('sha256', $package), 'size' => strlen($package)];
         openssl_sign($forge ? 'something else' : Updater::signedMessage($release), $sig, $key, OPENSSL_ALGO_SHA256);
@@ -71,6 +80,59 @@ final class UpdaterTest extends TestCase
         $fetch = static fn(string $url): array => ['status' => 200, 'body' => $url === self::SOURCE ? (string)json_encode($release) : $package];
         Updates::check($fetch);
         return [$fetch, $release];
+    }
+
+    /** The pair of files a manual upload carries: the package and the signed release.json beside it. Returns the package path. */
+    private function uploadP256(string $package, string $version = '1.1.0', bool $forge = false): string
+    {
+        $key = openssl_pkey_get_private(self::TEST_P256);
+        Config::set('updates.trusted_keys', ['test-p256' => openssl_pkey_get_details($key)['key']]);
+        $release = ['version' => $version, 'date' => '2026-12-10', 'notes' => '', 'url' => '', 'package' => "bot_aicms-{$version}.json.gz", 'sha256' => hash('sha256', $package), 'size' => strlen($package)];
+        openssl_sign($forge ? 'something else' : Updater::signedMessage($release), $sig, $key, OPENSSL_ALGO_SHA256);
+        $release['signatures'] = [['alg' => 'ecdsa-p256-sha256', 'key_id' => 'test-p256', 'sig' => base64_encode($sig)]];
+        $dir = TestEnv::root() . '/upload';
+        @mkdir($dir, 0755, true);
+        file_put_contents($dir . "/bot_aicms-{$version}.json.gz", $package);
+        file_put_contents($dir . '/release.json', (string)json_encode($release));
+        return $dir . "/bot_aicms-{$version}.json.gz";
+    }
+
+    public function testLocalPackageInstallsWithoutChannel(): void
+    {
+        $this->site();
+        Config::set('updates.url', '');
+        $path = $this->uploadP256(Updater::pack($this->files('1.1.0'), '1.1.0'));
+        $done = Updater::installLocal($path, 'test');
+        $this->assertSame('1.0.0', $done['from'], 'the installed version is reported');
+        $this->assertSame('1.1.0', $done['to'], 'the package version is reported');
+        $this->assertSame('new index 1.1.0', $this->read('index.php'), 'a package from disk installs without any download');
+    }
+
+    public function testLocalInstallRepairsCurrentVersionAndRefusesOlder(): void
+    {
+        $this->site();
+        $path = $this->uploadP256(Updater::pack($this->files('1.0.0'), '1.0.0'), '1.0.0');
+        Updater::installLocal($path, 'test');
+        $this->assertSame('new index 1.0.0', $this->read('index.php'), 'the same version reinstalls and repairs files');
+        $old = $this->uploadP256(Updater::pack($this->files('0.9.0'), '0.9.0'), '0.9.0');
+        $this->assertThrows(Bot_aicmsException::class, fn() => Updater::installLocal($old, 'test'), 'старее');
+    }
+
+    public function testLocalInstallNeedsSignedReleaseBesideThePackage(): void
+    {
+        $this->site();
+        $path = $this->uploadP256(Updater::pack($this->files('1.1.0'), '1.1.0'), '1.1.0', true);
+        $this->assertThrows(Bot_aicmsException::class, fn() => Updater::installLocal($path, 'test'), 'не сходится');
+        unlink(dirname($path) . '/release.json');
+        $this->assertThrows(Bot_aicmsException::class, fn() => Updater::installLocal($path, 'test'), 'release.json');
+    }
+
+    public function testLocalInstallRefusesTamperedPackage(): void
+    {
+        $this->site();
+        $path = $this->uploadP256(Updater::pack($this->files('1.1.0'), '1.1.0'));
+        file_put_contents($path, 'not the package at all');
+        $this->assertThrows(Bot_aicmsException::class, fn() => Updater::installLocal($path, 'test'), 'не совпадает');
     }
 
     public function testP256SignatureWorksWithoutSodium(): void

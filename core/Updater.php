@@ -270,6 +270,66 @@ final class Updater
     }
 
     /**
+     * Installs from package files already on the server, without downloading anything: $packageFile is
+     * bot_aicms-X.Y.Z.json.gz and the signed release.json of the same release lies next to it — the pair every
+     * release carries (what bin/publish-release.sh puts into the "releases" branch). The signature is checked
+     * against the same trusted keys as the button in «Система», the database and the replaced files are backed up
+     * the same way and bin/update.php --rollback puts them back. The package of the version already installed is
+     * allowed (it repairs files); an older package is refused.
+     */
+    public static function installLocal(string $packageFile, string $by = 'cli', bool $backup = true): array
+    {
+        $handle = @fopen(BOT_AICMS_DATA . '/update.lock', 'c');
+        if ($handle === false || !flock($handle, LOCK_EX | LOCK_NB)) {
+            throw new Bot_aicmsException('Обновление уже идёт, подождите минуту');
+        }
+        $from = Updates::version();
+        $to = '';
+        try {
+            $release = Updates::parse((string)@file_get_contents(dirname($packageFile) . '/release.json'));
+            if ($release === null) {
+                throw new Bot_aicmsException('Рядом с пакетом нет release.json от этого релиза: положите в одну папку оба файла');
+            }
+            if (!isset($release['package'])) {
+                throw new Bot_aicmsException('В release.json нет подписанных данных о пакете (package, sha256, size, signatures)');
+            }
+            $to = (string)$release['version'];
+            if (version_compare($to, $from, '<')) {
+                throw new Bot_aicmsException("Пакет {$to} старее установленной версии {$from}: для отката есть bin/update.php --rollback");
+            }
+            $body = (string)@file_get_contents($packageFile);
+            if ($body === '' || strlen($body) > self::MAX_PACKAGE) {
+                throw new Bot_aicmsException('Пакет не читается или больше ' . (int)(self::MAX_PACKAGE / 1048576) . ' МБ: ' . $packageFile);
+            }
+            if (($problems = self::preflight()) !== []) {
+                throw new Bot_aicmsException('Обновить отсюда нельзя: ' . implode('; ', $problems));
+            }
+            if (($reason = self::verifyRelease($release)) !== null) {
+                throw new Bot_aicmsException($reason);
+            }
+            if (strlen($body) !== (int)$release['size'] || !hash_equals((string)$release['sha256'], hash('sha256', $body))) {
+                throw new Bot_aicmsException('Пакет не совпадает с подписанным release.json, установка отменена');
+            }
+            $files = self::unpack($body, $to);
+            $result = self::apply($files, $from, $to, $backup);
+            Logger::log('info', 'updates.installed', ['from' => $from, 'to' => $to, 'files' => $result['files'], 'by' => $by, 'local' => true]);
+            self::remember(['ok' => true, 'from' => $from, 'to' => $to, 'by' => $by, 'error' => '']);
+            Audit::record(Audit::CORE, "Обновление ядра из файла: {$from} -> {$to} (файлов: {$result['files']})", self::journalActor($by));
+            self::markAudited();
+            return $result;
+        } catch (Throwable $e) {
+            Logger::log('error', 'updates.install_failed', ['from' => $from, 'to' => $to, 'by' => $by, 'error' => $e->getMessage()]);
+            self::remember(['ok' => false, 'from' => $from, 'to' => $to, 'by' => $by, 'error' => $e->getMessage()]);
+            Audit::record(Audit::CORE, 'Обновление ядра из файла не удалось (' . ($to !== '' ? "{$from} -> {$to}" : $from) . '): ' . $e->getMessage(), self::journalActor($by));
+            self::markAudited();
+            throw $e instanceof Bot_aicmsException ? $e : new Bot_aicmsException('Обновление не удалось: ' . $e->getMessage());
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    /**
      * Installs by itself when updates.auto is on and a newer signed release is known. A failed version is
      * tried again a day later, not on every visit. Called from the background work.
      */
