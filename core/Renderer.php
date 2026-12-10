@@ -54,6 +54,7 @@ final class Renderer
         self::$hints = [];
         Picture::reset();
         $content = '';
+        $hasLayout = false;
         foreach ($doc['blocks'] as $block) {
             $file = "{$themeDir}/blocks/{$block['type']}.php";
             if (!is_file($file)) {
@@ -61,15 +62,31 @@ final class Renderer
             }
             self::$context['block'] = $block['id'];
             $html = self::include($file, ['data' => $block['data'], 'id' => $block['id'], 'slug' => $slug, 'editing' => $editing]);
-            // In edit mode every block sits in a wrapper, so editor.js knows where a block starts and ends. The script makes it
-            // display: contents (the page policy forbids inline style attributes), so the theme looks the same.
-            $content .= $editing
-                ? '<div data-ba-wrap="' . ba_e($block['id']) . '" data-ba-type="' . ba_e($block['type']) . '">' . $html . '</div>'
-                : $html;
+            // A block with layout settings gets a wrapper carrying its classes (assets/layout.css); without settings a visitor
+            // sees no wrapper at all, so the theme's markup stays untouched. In edit mode every block sits in a wrapper, so
+            // editor.js knows where a block starts and ends. The script makes it display: contents (the page policy forbids
+            // inline style attributes), so the theme looks the same.
+            $layout = BlockEditor::layoutClasses((array)($block['layout'] ?? []));
+            if ($layout !== '') {
+                $hasLayout = true;
+            }
+            if ($editing) {
+                $content .= '<div data-ba-wrap="' . ba_e($block['id']) . '" data-ba-type="' . ba_e($block['type']) . '"'
+                    . ($layout !== '' ? ' class="' . $layout . '"' : '') . '>' . $html . '</div>';
+            } elseif ($layout !== '') {
+                $content .= '<div class="' . $layout . '">' . $html . '</div>';
+            } else {
+                $content .= $html;
+            }
         }
         self::$context['block'] = '';
         if ($editing) {
             $content .= '<div data-ba-end></div>' . BlockEditor::payload($slug, $theme, $doc, $csrf);
+        }
+        // The stylesheet of block layout: only on pages that use it, and always in edit mode (the editor applies classes live).
+        if ($editing || $hasLayout) {
+            $layoutCss = dirname(__DIR__) . '/assets/layout.css';
+            self::addHint('<link rel="stylesheet" href="/assets/layout.css?v=' . (is_file($layoutCss) ? filemtime($layoutCss) : 1) . '">');
         }
 
         $tags = ['page:' . $slug, 'settings', 'theme:' . $theme, 'menu:header', 'menu:footer'];

@@ -63,6 +63,34 @@ final class Content
     }
 
     /**
+     * Replaces the layout of one block (width, align, min_height, bg, hide — the values of SchemaValidator::layoutSpec).
+     * An empty array clears the layout. The whole object is sent each time, so the panel and an agent share one shape.
+     *
+     * @param array<string,mixed> $layout
+     * @return array<string,mixed>
+     */
+    public static function updateBlockLayout(Actor $actor, string $slug, string $blockId, array $layout): array
+    {
+        return self::run($actor, static function (PDO $pdo) use ($actor, $slug, $blockId, $layout): array {
+            $errors = [];
+            $clean = SchemaValidator::layout($layout, 'layout', $errors);
+            if ($errors !== []) {
+                throw new ValidationException($errors);
+            }
+            $before = self::requireDoc($slug);
+            $after = $before;
+            $index = self::blockIndex($after, $blockId);
+            if ($clean === []) {
+                unset($after['blocks'][$index]['layout']);
+            } else {
+                $after['blocks'][$index]['layout'] = $clean;
+            }
+            $what = $clean === [] ? 'сброшена' : implode(', ', array_keys($clean));
+            return self::commit($pdo, $actor, $slug, "Вёрстка блока {$blockId}: {$what}", $before, SchemaValidator::document($after), false);
+        });
+    }
+
+    /**
      * @param array<string,mixed> $fields page document fields, "title" is required
      * @return array<string,mixed>
      */

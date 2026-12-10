@@ -1,8 +1,10 @@
 // Page editor of Bot_aicms: a signed-in editor opens a page with ?edit and works with the mouse.
 //  - text: click and type, it saves by itself (elements with data-ba-field);
-//  - blocks: hover a block to get its panel (drag, up, down, change, copy, delete) and "add block" strips between blocks;
+//  - blocks: hover a block to get its panel (drag, up, down, change, layout, copy, delete) and "add block" strips between blocks;
 //  - the "change" form is built from the block schema the page carries (#ba-editor-data), so every field, list item and picture
 //    of every block can be edited even where the theme has no inline fields;
+//  - layout: the "Вёрстка" panel and the yellow handles on the outline change width, height, background and visibility of a
+//    block right on the page; the values are classes of assets/layout.css (the policy forbids inline styles) and save debounced;
 //  - every step is a revision, "Undo" and "Redo" at the bottom walk through them.
 // The interface lives in a shadow root, the theme's styles cannot touch it.
 (function () {
@@ -55,7 +57,8 @@
         undo: '<path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12" transform="translate(0 -3)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
         redo: '<path d="M15 7l5 5-5 5M20 12H10a6 6 0 000 12" transform="translate(0 -3)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
         chevron: '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-        image: '<rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 3 3-2 3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'
+        image: '<rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 3 3-2 3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+        layout: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M9 15l6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
     };
 
     function icon(name) {
@@ -220,12 +223,23 @@
     const addBottom = h('button', { class: 'add', type: 'button', 'aria-label': 'Добавить блок ниже' }, [icon('plus'), 'Добавить блок']);
     const dropLine = h('div', { class: 'drop' });
     const dragGhost = h('div', { class: 'ghost' });
-    [outline, dropLine, bar, addTop, addBottom, dragGhost].forEach(function (el) { root.appendChild(el); });
+    // Yellow handles on the outline: pull the right one for width, the bottom one for height (like in site builders).
+    const rzW = h('i', { class: 'rz rz-w', title: 'Потяните, чтобы изменить ширину' });
+    const rzH = h('i', { class: 'rz rz-h', title: 'Потяните, чтобы изменить высоту' });
+    outline.appendChild(rzW);
+    outline.appendChild(rzH);
+    const sizeTip = h('div', { class: 'sizetip' });
+    const layBox = h('div', { class: 'laybox', role: 'dialog', 'aria-label': 'Вёрстка блока' });
+    [outline, dropLine, bar, addTop, addBottom, dragGhost, sizeTip, layBox].forEach(function (el) { root.appendChild(el); });
 
     let current = null;      // wrapper of the hovered block
     let busy = false;        // dragging or a dialog is open: the panel stays still
     let confirmDelete = false;
     let drag = null;
+    let resize = null;       // a width/height drag in progress (layout handles)
+    let layPanel = null;     // id of the block the layout panel works on (chosen, not hovered)
+    let layPending = null;   // block whose layout is waiting for the debounce to save
+    let layTimer = 0;
 
     const blockData = {};
     const types = {};
@@ -234,10 +248,23 @@
         editorData.types.forEach(function (t) { types[t.type] = t; });
     }
 
+    // Allowed values come from the server (SchemaValidator::layoutSpec), so the panel and the validator cannot drift apart.
+    const laySpec = (editorData && editorData.layout) || {
+        width: ['100', '75', '66', '50', '33', '25'],
+        align: ['left', 'center', 'right'],
+        min_height: ['auto', '320', '480', '640', '800', 'screen'],
+        bg: ['none', 'surface', 'dark', 'accent'],
+        hide: ['never', 'mobile', 'desktop']
+    };
+
     function wraps() { return Array.prototype.slice.call(document.querySelectorAll('[data-ba-wrap]')); }
 
-    // The wrapper has no box of its own, so the theme looks the same as for a visitor.
-    wraps().forEach(function (w) { w.style.display = 'contents'; });
+    // A wrapper with a boxed layout (width/height/bg) is driven by layout.css; any other wrapper has no box of its own,
+    // so the theme looks the same as for a visitor.
+    function syncWrap(w) {
+        w.style.display = w.classList.contains('ba-box') ? '' : 'contents';
+    }
+    wraps().forEach(syncWrap);
 
     function typeTitle(wrap) {
         const t = types[wrap.dataset.baType];
@@ -246,6 +273,13 @@
 
     function rectOf(wrap) {
         let r = null;
+        // A boxed layout has a box of its own: it may be taller than its content (min-height), so the box counts.
+        if (wrap.classList.contains('ba-box')) {
+            const b = wrap.getBoundingClientRect();
+            if (b.width >= 1 && b.height >= 1) {
+                r = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+            }
+        }
         Array.prototype.forEach.call(wrap.children, function (c) {
             if (/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|LINK)$/.test(c.tagName)) { return; }
             const b = c.getBoundingClientRect();
@@ -278,7 +312,14 @@
         el.style.top = Math.round(y) + 'px';
     }
 
+    /** The layout handles live on the outline: shown for the hovered block, kept during a resize, hidden otherwise. */
+    function setRz(show) {
+        rzW.style.display = show ? 'block' : 'none';
+        rzH.style.display = show ? 'block' : 'none';
+    }
+
     function layout() {
+        placeLay();
         if (!current || !document.contains(current)) { current = null; hideHover(); return; }
         const r = rectOf(current);
         if (!r || r.bottom < 0 || r.top > window.innerHeight) { hideHover(); return; }
@@ -292,14 +333,16 @@
         outline.classList.toggle('source', !!drag && drag.wrap === current);
 
         if (busy) {
-            // While dragging, the panel stays in the page (hidden) because it holds the pointer.
-            bar.style.visibility = drag ? 'hidden' : '';
-            if (!drag) { hideHover(); }
+            // While dragging or resizing, the bar stays in the page (hidden) because it holds the pointer.
+            bar.style.visibility = (drag || resize) ? 'hidden' : '';
+            if (!drag && !resize) { hideHover(); }
             addTop.style.display = 'none';
             addBottom.style.display = 'none';
+            setRz(!!resize);
             return;
         }
 
+        setRz(true);
         bar.style.visibility = '';
         bar.style.display = 'flex';
         const barWidth = bar.offsetWidth;
@@ -341,7 +384,8 @@
             bar.appendChild(h('button', { type: 'button', text: 'Нет', onclick: function () { confirmDelete = false; renderBar(); layout(); } }));
             return;
         }
-        bar.appendChild(h('span', { class: 'name', text: typeTitle(current) }));
+        const hasLay = !!(blockData[id] && blockData[id].layout && Object.keys(blockData[id].layout).length);
+        bar.appendChild(h('span', { class: 'name', text: typeTitle(current) + (hasLay ? ' · вёрстка' : '') }));
         const grip = button('grip', '', 'Потяните, чтобы переместить блок', null, { class: 'grip' });
         grip.addEventListener('pointerdown', function (e) { startDrag(e, current); });
         bar.appendChild(grip);
@@ -349,6 +393,7 @@
         bar.appendChild(button('down', '', 'Ниже', function () { shift(id, 1); }, at >= all.length - 1 ? { disabled: true } : {}));
         bar.appendChild(h('span', { class: 'sep' }));
         bar.appendChild(button('edit', 'Изменить', 'Изменить содержимое блока', function () { openForm(id); }, { class: 'primary' }));
+        bar.appendChild(button('layout', 'Вёрстка', 'Ширина, высота, фон и видимость блока', function () { toggleLay(id); }, { class: 'lay' + (layPanel === id ? ' on' : '') }));
         bar.appendChild(button('copy', '', 'Сделать копию блока', function () { copyBlock(id); }));
         bar.appendChild(button('trash', '', 'Удалить блок', function () { confirmDelete = true; renderBar(); layout(); }, { class: 'danger' }));
     }
@@ -491,6 +536,8 @@
     async function removeBlock(id) {
         const result = await run('Блок удалён', api('delete_block', { slug: slug, block_id: id }));
         if (!result) { return; }
+        if (layPanel === id) { layPanel = null; layBox.style.display = 'none'; }
+        if (layPending === id) { layPending = null; window.clearTimeout(layTimer); }
         const wrap = document.querySelector('[data-ba-wrap="' + id + '"]');
         if (wrap) { wrap.remove(); }
         current = null;
@@ -595,6 +642,263 @@
         if (res === null) { reloadWith({}); }
     }
 
+    // ---------------------------------------------------------------- layout of a block: panel and handles
+
+    /** The stored layout of a block as a copy (the panel edits the copy, applyLay writes it back). */
+    function layOf(id) {
+        const b = blockData[id];
+        return b && b.layout ? Object.assign({}, b.layout) : {};
+    }
+
+    /** Classes of a layout — the same rules as BlockEditor::layoutClasses on the server. */
+    function layoutClasses(layout) {
+        if (!layout || !Object.keys(layout).length) { return ''; }
+        const width = layout.width || '100';
+        const height = layout.min_height || 'auto';
+        const bg = layout.bg || '';
+        const align = layout.align || 'left';
+        const hide = layout.hide || '';
+        const out = ['ba-lay'];
+        if (width !== '100' || height !== 'auto' || bg !== '') { out.push('ba-box'); }
+        if (width !== '100') { out.push('ba-w-' + width); }
+        if (align !== 'left' && width !== '100') { out.push('ba-al-' + align); }
+        if (height !== 'auto') { out.push(height === 'screen' ? 'ba-h-screen' : 'ba-h-' + height); }
+        if (bg) { out.push('ba-bg-' + bg); }
+        if (hide) { out.push('ba-hide-' + hide); }
+        return out.join(' ');
+    }
+
+    /** Puts the layout on the block right now: classes on the wrapper, the copy in blockData. */
+    function applyLay(id, layout) {
+        const b = blockData[id];
+        if (b) { b.layout = layout; }
+        const wrap = document.querySelector('[data-ba-wrap="' + id + '"]');
+        if (!wrap) { return; }
+        wrap.className = layoutClasses(layout);
+        syncWrap(wrap);
+        scheduleLayout();
+    }
+
+    /** One key of the layout; the default value is dropped, like on the server. */
+    function setLayValue(id, key, value) {
+        const cur = layOf(id);
+        if (value === '100' || value === 'left' || value === 'auto' || value === 'none' || value === 'never') {
+            delete cur[key];
+        } else {
+            cur[key] = value;
+        }
+        applyLay(id, cur);
+        return cur;
+    }
+
+    /** Clicks save after a short pause, so a burst of changes becomes one revision (like typing in a field). */
+    function scheduleLaySave(id) {
+        layPending = id;
+        window.clearTimeout(layTimer);
+        layTimer = window.setTimeout(function () { flushLaySave(); }, 700);
+    }
+
+    async function flushLaySave() {
+        window.clearTimeout(layTimer);
+        const id = layPending;
+        if (!id) { return; }
+        layPending = null;
+        try {
+            const result = await api('update_block_layout', { slug: slug, block_id: id, layout: layOf(id) });
+            remember(result, '');
+            say(result.changed ? 'Сохранено' : 'Без изменений');
+        } catch (e) {
+            notify(e.message, 'error');
+            reloadWith({});   // the page may show classes the server refused: resync
+        }
+    }
+
+    function toggleLay(id) {
+        if (layPanel === id) { closeLay(); return; }
+        openLay(id);
+    }
+
+    function openLay(id) {
+        flushLaySave();
+        layPanel = id;
+        renderLay();
+        layout();
+    }
+
+    function closeLay() {
+        flushLaySave();
+        layPanel = null;
+        layBox.style.display = 'none';
+        if (current) { renderBar(); }
+    }
+
+    /** A group of values as a segmented control: current value highlighted, clicking sets it. */
+    function seg(key, values, current, labels, disabled) {
+        const box = h('div', { class: 'seg' });
+        values.forEach(function (v) {
+            box.appendChild(h('button', {
+                type: 'button',
+                class: (current === v ? 'on' : ''),
+                text: labels[v] || v,
+                disabled: !!disabled,
+                title: disabled ? 'Сначала задайте ширину меньше 100%' : '',
+                onclick: function () {
+                    setLayValue(layPanel, key, v);
+                    renderLay();
+                    scheduleLaySave(layPanel);
+                }
+            }));
+        });
+        return box;
+    }
+
+    function group(label, value, control) {
+        return h('div', { class: 'laygroup' }, [
+            h('div', { class: 'glab' }, [h('span', { text: label }), value ? h('span', { class: 'val', text: value }) : null]),
+            control
+        ]);
+    }
+
+    /** The panel itself: the block it works on is chosen with the «Вёрстка» button, not the hover. */
+    function renderLay() {
+        layBox.textContent = '';
+        if (!layPanel) { layBox.style.display = 'none'; return; }
+        const id = layPanel;
+        const wrap = document.querySelector('[data-ba-wrap="' + id + '"]');
+        if (!wrap || !blockData[id]) { closeLay(); return; }
+        const cur = layOf(id);
+        const width = cur.width || '100';
+        const height = cur.min_height || 'auto';
+        layBox.appendChild(h('div', { class: 'laytitle' }, [
+            h('b', { text: 'Вёрстка' }),
+            h('span', { text: typeTitle(wrap) }),
+            h('button', { class: 'x', type: 'button', 'aria-label': 'Закрыть', onclick: closeLay }, [icon('close')])
+        ]));
+        layBox.appendChild(group('Ширина', width === '100' ? '100%' : width + '%', seg('width', laySpec.width, width, {
+            '100': '100%', '75': '75%', '66': '2/3', '50': '50%', '33': '1/3', '25': '25%'
+        })));
+        layBox.appendChild(group('Положение', '', seg('align', laySpec.align, cur.align || 'left', {
+            left: 'Слева', center: 'Центр', right: 'Справа'
+        }, width === '100')));
+        layBox.appendChild(group('Высота', height === 'screen' ? 'Экран' : (height === 'auto' ? '' : height + ' px'),
+            seg('min_height', ['auto', '320', '480', '640', '800', 'screen'].filter(function (v) { return laySpec.min_height.indexOf(v) >= 0; }), height, {
+                auto: 'Авто', screen: 'Экран'
+            })));
+        layBox.appendChild(group('Фон', '', seg('bg', laySpec.bg, cur.bg || 'none', {
+            none: 'Нет', surface: 'Карточка', dark: 'Тёмный', accent: 'Акцент'
+        })));
+        layBox.appendChild(group('Скрыть', '', seg('hide', laySpec.hide, cur.hide || 'never', {
+            never: 'Нет', mobile: 'На телефоне', desktop: 'На компьютере'
+        })));
+        layBox.appendChild(h('div', { class: 'layfoot' }, [
+            h('button', { class: 'reset', type: 'button', text: 'Сбросить', onclick: function () {
+                applyLay(id, {});
+                renderLay();
+                scheduleLaySave(id);
+            } }),
+            h('span', { class: 'tip', text: 'Тяните жёлтые маркеры за края блока' })
+        ]));
+        layBox.style.display = 'block';
+        placeLay();
+    }
+
+    /** The panel is docked to the right of the screen; on a phone it is a sheet at the bottom (CSS). */
+    function placeLay() {
+        if (!layPanel) { layBox.style.display = 'none'; return; }
+        if (!document.querySelector('[data-ba-wrap="' + layPanel + '"]')) { closeLay(); return; }
+        layBox.style.display = 'block';
+        if (window.innerWidth <= 640) {
+            layBox.style.left = '';
+            layBox.style.top = '';
+            return;
+        }
+        const w = layBox.offsetWidth;
+        const hgt = layBox.offsetHeight;
+        let y = Math.max(safeTop() + 8, (window.innerHeight - hgt) / 2);
+        if (y + hgt > window.innerHeight - 8) { y = window.innerHeight - hgt - 8; }
+        place(layBox, Math.max(8, window.innerWidth - w - 16), y);
+    }
+
+    /** Pulling the right edge of the outline changes the width, the bottom edge the height: snapped to the class scale. */
+    function startResize(e, axis) {
+        if (e.button !== undefined && e.button !== 0) { return; }
+        if (busy || !current || !blockData[current.dataset.baWrap]) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        const target = e.currentTarget;
+        const wrap = current;
+        const id = wrap.dataset.baWrap;
+        const start = rectOf(wrap);
+        if (!start) { return; }
+        const parentW = (wrap.parentElement || document.body).getBoundingClientRect().width || window.innerWidth;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        busy = true;
+        resize = { id: id, axis: axis, moved: false };
+        try { target.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ }
+        sizeTip.style.display = 'block';
+        sizeTip.textContent = axis === 'w' ? (widthNow(id) + '%') : heightNow(id);
+        layout();
+
+        const move = function (ev) {
+            if (!resize) { return; }
+            resize.moved = true;
+            if (axis === 'w') {
+                const pct = Math.round(((start.width + (ev.clientX - startX)) / parentW) * 100);
+                setLayValue(id, 'width', nearestWidth(pct));
+                sizeTip.textContent = widthNow(id) + '%';
+            } else {
+                let px = Math.round((start.height + (ev.clientY - startY)) / 40) * 40;
+                px = Math.max(120, Math.min(1200, px));
+                setLayValue(id, 'min_height', String(px));
+                sizeTip.textContent = px + ' px';
+            }
+            place(sizeTip, Math.min(ev.clientX + 16, window.innerWidth - 90), Math.max(8, ev.clientY - 34));
+            scheduleLayout();
+        };
+        const up = function () {
+            target.removeEventListener('pointermove', move);
+            target.removeEventListener('pointerup', up);
+            target.removeEventListener('pointercancel', up);
+            try { target.releasePointerCapture(e.pointerId); } catch (err) { /* no capture */ }
+            sizeTip.style.display = 'none';
+            const moved = !!(resize && resize.moved);
+            resize = null;
+            busy = false;
+            if (moved) { scheduleLaySave(id); }
+            renderBar();
+            if (layPanel === id) { renderLay(); }
+            layout();
+        };
+        target.addEventListener('pointermove', move);
+        target.addEventListener('pointerup', up);
+        target.addEventListener('pointercancel', up);
+    }
+
+    /** The class scale of the width: the value of the spec nearest to the dragged percent. */
+    function nearestWidth(pct) {
+        let best = '100';
+        let bestD = Infinity;
+        laySpec.width.forEach(function (v) {
+            const d = Math.abs(parseInt(v, 10) - pct);
+            if (d < bestD) { bestD = d; best = v; }
+        });
+        return best;
+    }
+
+    function widthNow(id) {
+        const w = (layOf(id).width || '100');
+        return w;
+    }
+
+    function heightNow(id) {
+        const hh = layOf(id).min_height || 'auto';
+        return hh === 'auto' ? 'Авто' : (hh === 'screen' ? 'Экран' : hh + ' px');
+    }
+
+    rzW.addEventListener('pointerdown', function (e) { startResize(e, 'w'); });
+    rzH.addEventListener('pointerdown', function (e) { startResize(e, 'h'); });
+
     // ---------------------------------------------------------------- dialog
 
     let dialog = null;
@@ -641,7 +945,10 @@
     }
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && dialog) { e.preventDefault(); dialog.attemptClose(); }
+        if (e.key !== 'Escape') { return; }
+        if (dialog) { e.preventDefault(); dialog.attemptClose(); return; }
+        // The layout panel goes away first, so a second Esc leaves the page.
+        if (layPanel && !resize) { e.preventDefault(); closeLay(); }
     });
 
     // ---------------------------------------------------------------- add block

@@ -223,12 +223,51 @@ final class BlockEditor
     {
         $blocks = [];
         foreach ($doc['blocks'] as $block) {
-            $blocks[] = ['id' => $block['id'], 'type' => $block['type'], 'data' => $block['data']];
+            $blocks[] = ['id' => $block['id'], 'type' => $block['type'], 'data' => $block['data'], 'layout' => $block['layout'] ?? []];
         }
         $json = json_encode(
-            ['slug' => $slug, 'csrf' => $csrf, 'blocks' => $blocks, 'types' => self::types($theme)],
+            ['slug' => $slug, 'csrf' => $csrf, 'blocks' => $blocks, 'types' => self::types($theme), 'layout' => SchemaValidator::layoutSpec()],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR,
         );
         return '<script type="application/json" id="ba-editor-data">' . $json . '</script>';
+    }
+
+    /**
+     * CSS classes of a block's layout (assets/layout.css). A block only gets a wrapper with these classes when it has
+     * settings, so a page without layout keeps the theme's markup untouched. Width, height and background need a real
+     * box (ba-box); align and hide work off it.
+     *
+     * @param array<string,mixed> $layout
+     */
+    public static function layoutClasses(array $layout): string
+    {
+        if ($layout === []) {
+            return '';
+        }
+        $width = (string)($layout['width'] ?? '100');
+        $height = (string)($layout['min_height'] ?? 'auto');
+        $bg = (string)($layout['bg'] ?? '');
+        $align = (string)($layout['align'] ?? 'left');
+        $hide = (string)($layout['hide'] ?? '');
+        $classes = ['ba-lay'];
+        if ($width !== '100' || $height !== 'auto' || $bg !== '') {
+            $classes[] = 'ba-box';
+        }
+        if ($width !== '100') {
+            $classes[] = 'ba-w-' . $width;
+        }
+        if ($align !== 'left' && $width !== '100') {
+            $classes[] = 'ba-al-' . $align;
+        }
+        if ($height !== 'auto') {
+            $classes[] = $height === 'screen' ? 'ba-h-screen' : 'ba-h-' . $height;
+        }
+        if ($bg !== '') {
+            $classes[] = 'ba-bg-' . $bg;
+        }
+        if ($hide !== '') {
+            $classes[] = 'ba-hide-' . $hide;
+        }
+        return implode(' ', $classes);
     }
 }

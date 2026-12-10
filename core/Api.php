@@ -20,6 +20,7 @@ final class Api
             'search_pages' => ['search', 'Full-text search over published pages.', $obj(['q' => ['type' => 'string']], ['q'])],
             'update_block_field' => ['content.write', 'Set one text field of one block. field_path is dotted, e.g. "h1" or "items.2.title".', $obj(['slug' => $slug, 'block_id' => ['type' => 'string'], 'field_path' => ['type' => 'string'], 'value' => ['type' => 'string']], ['slug', 'block_id', 'field_path', 'value'])],
             'update_block_data' => ['content.write', 'Merge new values into a block (top-level fields of its data).', $obj(['slug' => $slug, 'block_id' => ['type' => 'string'], 'payload' => ['type' => 'object']], ['slug', 'block_id', 'payload'])],
+            'update_block_layout' => ['content.write', 'Set the layout of one block; the whole layout object replaces the previous one, {} clears it. Keys and values are listed under layout in get_site_structure: width (100|75|66|50|33|25), align (left|center|right), min_height (auto|screen|120..1200 step 40), bg (none|surface|dark|accent), hide (never|mobile|desktop). Default values are dropped.', $obj(['slug' => $slug, 'block_id' => ['type' => 'string'], 'layout' => ['type' => 'object']], ['slug', 'block_id', 'layout'])],
             'add_block' => ['content.write', 'Add a block of a type from the theme (see block_types in get_site_structure). after: id of the block it follows, "" puts it first, omitted puts it last. Without data the block gets placeholder text in its required fields; a type with a required image needs data. Returns block_id.', $obj(['slug' => $slug, 'type' => ['type' => 'string'], 'after' => ['type' => 'string'], 'data' => ['type' => 'object']], ['slug', 'type'])],
             'move_block' => ['content.write', 'Move a block to stand right after another one (after: its id), or first (after: "").', $obj(['slug' => $slug, 'block_id' => ['type' => 'string'], 'after' => ['type' => 'string']], ['slug', 'block_id', 'after'])],
             'duplicate_block' => ['content.write', 'Copy a block right behind itself. Returns block_id of the copy.', $obj(['slug' => $slug, 'block_id' => ['type' => 'string']], ['slug', 'block_id'])],
@@ -101,6 +102,9 @@ final class Api
             'update_block_data' => Queue::submit($actor, 'update_block_data', [
                 'slug' => self::string($args, 'slug'), 'block_id' => self::string($args, 'block_id'), 'payload' => self::object($args, 'payload'),
             ]),
+            'update_block_layout' => Queue::submit($actor, 'update_block_layout', [
+                'slug' => self::string($args, 'slug'), 'block_id' => self::string($args, 'block_id'), 'layout' => self::object($args, 'layout'),
+            ]),
             'add_block' => Queue::submit($actor, 'add_block', array_filter([
                 'slug' => self::string($args, 'slug'), 'type' => self::string($args, 'type'),
                 'after' => array_key_exists('after', $args) ? (string)$args['after'] : null,
@@ -155,6 +159,8 @@ final class Api
             'settings' => Seo::settings(),
             'menus' => $menus,
             'block_types' => Theme::blocks($theme),
+            // Allowed values of the block layout changed with update_block_layout (width, align, min_height, bg, hide).
+            'layout' => SchemaValidator::layoutSpec(),
             // Header and footer fields of the theme, changed with set_settings under theme.<section>.<field>.
             'theme_settings' => Theme::settings($theme),
             'modules' => self::moduleList(),

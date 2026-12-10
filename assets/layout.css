@@ -1,0 +1,75 @@
+/* Вёрстка блоков, заданная на самой странице (кнопка «Вёрстка» в редакторе, инструмент update_block_layout).
+   Блок получает обёртку с этими классами только когда у него есть настройки вёрстки; без них разметка темы не меняется.
+   Запрет inline-стилей (CSP style-src 'self') не пускает style="", поэтому каждое значение — заранее заданный класс.
+   Порядок важен: .ba-lay.ba-box и .ba-lay.ba-hide-* имеют одинаковую специфичность, поэтому правила «скрыть» идут ниже. */
+
+.ba-lay { display: contents; }
+/* Нужен настоящий бокс: ширина, высота или фон. Содержимое по вертикали центрируется в высоте (классы .ba-h-*). */
+.ba-lay.ba-box { display: flex; flex-direction: column; justify-content: center; }
+
+/* Ширина, % от колонки контента */
+.ba-w-25 { width: 25%; max-width: 100%; }
+.ba-w-33 { width: 33%; max-width: 100%; }
+.ba-w-50 { width: 50%; max-width: 100%; }
+.ba-w-66 { width: 66%; max-width: 100%; }
+.ba-w-75 { width: 75%; max-width: 100%; }
+
+/* Выравнивание при ширине меньше 100% */
+.ba-al-center { margin-left: auto; margin-right: auto; }
+.ba-al-right { margin-left: auto; }
+
+/* Высота (min-height): шаг 40px от 120 до 1200 плюс «на весь экран» */
+.ba-h-120 { min-height: 120px; }
+.ba-h-160 { min-height: 160px; }
+.ba-h-200 { min-height: 200px; }
+.ba-h-240 { min-height: 240px; }
+.ba-h-280 { min-height: 280px; }
+.ba-h-320 { min-height: 320px; }
+.ba-h-360 { min-height: 360px; }
+.ba-h-400 { min-height: 400px; }
+.ba-h-440 { min-height: 440px; }
+.ba-h-480 { min-height: 480px; }
+.ba-h-520 { min-height: 520px; }
+.ba-h-560 { min-height: 560px; }
+.ba-h-600 { min-height: 600px; }
+.ba-h-640 { min-height: 640px; }
+.ba-h-680 { min-height: 680px; }
+.ba-h-720 { min-height: 720px; }
+.ba-h-760 { min-height: 760px; }
+.ba-h-800 { min-height: 800px; }
+.ba-h-840 { min-height: 840px; }
+.ba-h-880 { min-height: 880px; }
+.ba-h-920 { min-height: 920px; }
+.ba-h-960 { min-height: 960px; }
+.ba-h-1000 { min-height: 1000px; }
+.ba-h-1040 { min-height: 1040px; }
+.ba-h-1080 { min-height: 1080px; }
+.ba-h-1120 { min-height: 1120px; }
+.ba-h-1160 { min-height: 1160px; }
+.ba-h-1200 { min-height: 1200px; }
+.ba-h-screen { min-height: 100vh; }
+
+/* Фон. Внутри блока переопределяются переменные темы, чтобы текст и рамки остались читаемыми. */
+.ba-bg-surface { background: var(--surface, #fff); border-radius: var(--radius, 16px); }
+.ba-bg-dark {
+    background: #17181c; color: #f1f1f3;
+    --bg: #17181c; --text: #f1f1f3; --muted: #a7aab2; --surface: #1f2127; --line: #33363d;
+    border-radius: var(--radius, 16px);
+}
+.ba-bg-accent {
+    background: var(--accent, #e8590c); color: var(--accent-text, #fff);
+    --text: var(--accent-text, #fff); --muted: rgba(255, 255, 255, .88);
+    --surface: rgba(255, 255, 255, .14); --line: rgba(255, 255, 255, .32);
+    border-radius: var(--radius, 16px);
+}
+
+/* Скрыть на телефоне / на компьютере. В режиме правки рисует inline display: contents, и блок остаётся видимым. */
+@media (max-width: 640px) {
+    .ba-lay.ba-hide-mobile { display: none; }
+    /* Правка на узком экране: блок с боксом (ширина/высота/фон) остаётся видимым, чтобы его можно было вернуть. */
+    .is-editing .ba-box.ba-hide-mobile { display: flex; }
+}
+@media (min-width: 641px) {
+    .ba-lay.ba-hide-desktop { display: none; }
+    .is-editing .ba-box.ba-hide-desktop { display: flex; }
+}
