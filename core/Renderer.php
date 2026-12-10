@@ -54,22 +54,71 @@ final class Renderer
         self::$hints = [];
         Picture::reset();
         $content = '';
+        $hasLayout = false;
+        $types = [];
         foreach ($doc['blocks'] as $block) {
             $file = "{$themeDir}/blocks/{$block['type']}.php";
             if (!is_file($file)) {
                 continue;
             }
+            $types[$block['type']] = true;
             self::$context['block'] = $block['id'];
             $html = self::include($file, ['data' => $block['data'], 'id' => $block['id'], 'slug' => $slug, 'editing' => $editing]);
-            // In edit mode every block sits in a wrapper, so editor.js knows where a block starts and ends. The script makes it
-            // display: contents (the page policy forbids inline style attributes), so the theme looks the same.
-            $content .= $editing
-                ? '<div data-ba-wrap="' . ba_e($block['id']) . '" data-ba-type="' . ba_e($block['type']) . '">' . $html . '</div>'
-                : $html;
+            // A block with layout settings gets a wrapper carrying its classes (assets/layout.css); without settings a visitor
+            // sees no wrapper at all, so the theme's markup stays untouched. In edit mode every block sits in a wrapper, so
+            // editor.js knows where a block starts and ends. The script makes it display: contents (the page policy forbids
+            // inline style attributes), so the theme looks the same.
+            $blockLayout = (array)($block['layout'] ?? []);
+            $layout = BlockEditor::layoutClasses($blockLayout);
+            if ($layout !== '') {
+                $hasLayout = true;
+            }
+            // A picture behind the block and an optional scrim over it: layers of the wrapper, no inline styles (CSP).
+            $inner = $html;
+            $bgImage = trim((string)($blockLayout['bg_image'] ?? ''));
+            if ($bgImage !== '') {
+                $inner = '<img class="ba-bgimg" src="' . ba_e($bgImage) . '" alt="" aria-hidden="true">' . $inner;
+                $scrim = (string)($blockLayout['scrim'] ?? 'none');
+                if (in_array($scrim, ['dark', 'light'], true)) {
+                    $inner = '<img class="ba-bgimg" src="' . ba_e($bgImage) . '" alt="" aria-hidden="true">'
+                        . '<span class="ba-scrim ba-scrim-' . $scrim . '" aria-hidden="true"></span>' . $html;
+                }
+            }
+            if ($editing) {
+                $content .= '<div data-ba-wrap="' . ba_e($block['id']) . '" data-ba-type="' . ba_e($block['type']) . '"'
+                    . ($layout !== '' ? ' class="' . $layout . '"' : '') . '>' . $inner . '</div>';
+            } elseif ($layout !== '') {
+                $content .= '<div class="' . $layout . '">' . $inner . '</div>';
+            } else {
+                $content .= $inner;
+            }
         }
         self::$context['block'] = '';
         if ($editing) {
             $content .= '<div data-ba-end></div>' . BlockEditor::payload($slug, $theme, $doc, $csrf);
+        }
+        // Libraries for the widgets of this page (assets/vendor): a visitor gets them, edit mode stays plain markup so the
+        // editor works on static slides. Then the stylesheet of block layout: only on pages that use it, and always in edit
+        // mode (the editor applies classes live). app.js of the theme loads after the head and starts whatever is present.
+        $v = static function (string $path): string {
+            $full = dirname(__DIR__) . $path;
+            return $path . '?v=' . (is_file($full) ? filemtime($full) : 1);
+        };
+        if (!$editing) {
+            if (isset($types['slider'])) {
+                self::addHint('<link rel="stylesheet" href="' . $v('/assets/vendor/swiper/swiper-bundle.min.css') . '">');
+                self::addHint('<script src="' . $v('/assets/vendor/swiper/swiper-bundle.min.js') . '" defer></script>');
+            }
+            if (isset($types['gallery'])) {
+                self::addHint('<link rel="stylesheet" href="' . $v('/assets/vendor/glightbox/glightbox.min.css') . '">');
+                self::addHint('<script src="' . $v('/assets/vendor/glightbox/glightbox.min.js') . '" defer></script>');
+            }
+            if (isset($types['stats'])) {
+                self::addHint('<script src="' . $v('/assets/vendor/countup/countUp.umd.js') . '" defer></script>');
+            }
+        }
+        if ($editing || $hasLayout) {
+            self::addHint('<link rel="stylesheet" href="' . $v('/assets/layout.css') . '">');
         }
 
         $tags = ['page:' . $slug, 'settings', 'theme:' . $theme, 'menu:header', 'menu:footer'];

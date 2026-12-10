@@ -525,7 +525,9 @@
         var names = { header: 'Верхнее меню', footer: 'Нижнее меню' };
         root.textContent = '';
         Object.keys(names).forEach(function (name) {
-            var items = (data.menus[name] || []).map(function (i) { return { title: i.title, url: i.url }; });
+            var items = (data.menus[name] || []).map(function (i) {
+                return { title: i.title, url: i.url, children: (i.children || []).map(function (c) { return { title: c.title, url: c.url }; }) };
+            });
             var body = el('div', { class: 'panel-b' });
             var status = statusLine();
             markers.push(function () { status.say('Есть несохранённые изменения', 'dirty'); });
@@ -553,16 +555,47 @@
                             iconBtn('trash', 'Удалить пункт', function () { items.splice(i, 1); setDirty(); draw(); }, { danger: true })
                         ])
                     ]));
+                    // Подпункты: выпадающее меню под этим пунктом (один уровень, до 8).
+                    item.children = item.children || [];
+                    item.children.forEach(function (kid, j) {
+                        var kidTitle = el('input', { class: 'in', type: 'text', maxlength: 60, placeholder: 'Подпункт', 'aria-label': 'Название подпункта', oninput: function (e) { kid.title = e.target.value; setDirty(); } });
+                        var kidUrl = el('input', { class: 'in u', type: 'text', maxlength: 300, placeholder: '/адрес', 'aria-label': 'Ссылка подпункта', list: listId, oninput: function (e) { kid.url = e.target.value; setDirty(); } });
+                        kidTitle.value = kid.title;
+                        kidUrl.value = kid.url;
+                        body.appendChild(el('div', { class: 'mrow sub' }, [
+                            kidTitle, kidUrl,
+                            el('div', { class: 'actions' }, [
+                                iconBtn('caret-up', 'Выше', function () { move(item.children, j, -1, draw); }, { disabled: j === 0 }),
+                                iconBtn('caret-down', 'Ниже', function () { move(item.children, j, 1, draw); }, { disabled: j === item.children.length - 1 }),
+                                iconBtn('trash', 'Удалить подпункт', function () { item.children.splice(j, 1); setDirty(); draw(); }, { danger: true })
+                            ])
+                        ]));
+                    });
+                    if (item.children.length < 8) {
+                        body.appendChild(el('div', { class: 'subadd' }, [
+                            textBtn(item.children.length ? 'Ещё подпункт' : 'Подпункт', function () {
+                                item.children.push({ title: '', url: '/' });
+                                setDirty();
+                                draw();
+                            }, 'sm', 'plus')
+                        ]));
+                    }
                 });
                 addBtn.disabled = items.length >= 30;
             }
 
-            sortable(body, '.mrow', function (from, to) { reorder(items, from, to); draw(); }, draw);
+            sortable(body, '.mrow:not(.sub)', function (from, to) { reorder(items, from, to); draw(); }, draw);
             var addBtn = textBtn('Добавить пункт', function () { items.push({ title: '', url: '/' }); setDirty(); draw(); }, 'sm', 'plus');
             var saveBtn = textBtn('Сохранить', function () {
                 saveBtn.disabled = true;
                 status.say('Сохранение...', '');
-                post({ action: 'set_menu', name: name, items: items }).then(function (d) {
+                var payload = items.map(function (it) {
+                    var entry = { title: it.title, url: it.url };
+                    var kids = (it.children || []).filter(function (c) { return String(c.title).trim() !== ''; });
+                    if (kids.length) { entry.children = kids; }
+                    return entry;
+                });
+                post({ action: 'set_menu', name: name, items: payload }).then(function (d) {
                     saveBtn.disabled = false;
                     if (d.ok) {
                         dirty = false;

@@ -63,6 +63,34 @@ final class Content
     }
 
     /**
+     * Replaces the layout of one block (width, align, min_height, bg, hide — the values of SchemaValidator::layoutSpec).
+     * An empty array clears the layout. The whole object is sent each time, so the panel and an agent share one shape.
+     *
+     * @param array<string,mixed> $layout
+     * @return array<string,mixed>
+     */
+    public static function updateBlockLayout(Actor $actor, string $slug, string $blockId, array $layout): array
+    {
+        return self::run($actor, static function (PDO $pdo) use ($actor, $slug, $blockId, $layout): array {
+            $errors = [];
+            $clean = SchemaValidator::layout($layout, 'layout', $errors);
+            if ($errors !== []) {
+                throw new ValidationException($errors);
+            }
+            $before = self::requireDoc($slug);
+            $after = $before;
+            $index = self::blockIndex($after, $blockId);
+            if ($clean === []) {
+                unset($after['blocks'][$index]['layout']);
+            } else {
+                $after['blocks'][$index]['layout'] = $clean;
+            }
+            $what = $clean === [] ? 'сброшена' : implode(', ', array_keys($clean));
+            return self::commit($pdo, $actor, $slug, "Вёрстка блока {$blockId}: {$what}", $before, SchemaValidator::document($after), false);
+        });
+    }
+
+    /**
      * @param array<string,mixed> $fields page document fields, "title" is required
      * @return array<string,mixed>
      */
@@ -285,11 +313,29 @@ final class Content
             foreach ($pdo->query('SELECT name, items_json FROM menus')->fetchAll(PDO::FETCH_ASSOC) as $menu) {
                 $items = json_decode((string)$menu['items_json'], true, 512, JSON_THROW_ON_ERROR);
                 $changed = false;
+                $fixUrl = static function (string $url) use ($from, $newSlug): string {
+                    return $url === $from || str_starts_with($url, $from . '#') || str_starts_with($url, $from . '?')
+                        ? '/' . $newSlug . substr($url, strlen($from))
+                        : $url;
+                };
                 foreach ($items as &$item) {
                     $url = (string)($item['url'] ?? '');
-                    if ($url === $from || str_starts_with($url, $from . '#') || str_starts_with($url, $from . '?')) {
-                        $item['url'] = '/' . $newSlug . substr($url, strlen($from));
+                    $fixed = $fixUrl($url);
+                    if ($fixed !== $url) {
+                        $item['url'] = $fixed;
                         $changed = true;
+                    }
+                    // $item['children'] must be iterated directly: (… ?? []) would copy the array and drop the fix.
+                    if (isset($item['children']) && is_array($item['children'])) {
+                        foreach ($item['children'] as &$kid) {
+                            $kidUrl = (string)($kid['url'] ?? '');
+                            $kidFixed = $fixUrl($kidUrl);
+                            if ($kidFixed !== $kidUrl) {
+                                $kid['url'] = $kidFixed;
+                                $changed = true;
+                            }
+                        }
+                        unset($kid);
                     }
                 }
                 unset($item);
@@ -600,11 +646,37 @@ final class Content
                     $url = is_array($item) ? ($item['url'] ?? null) : null;
                     if (!is_string($title) || $title === '' || mb_strlen($title) > 60) {
                         $errors[] = "items[{$i}].title must be 1-60 characters";
-                    } elseif (!is_string($url) || preg_match('~^(https?://[^\s<>"\'\\\\]+|/(?![/\\\\])[^\s<>"\'\\\\]*|#[^\s<>"\'\\\\]*)$~u', $url) !== 1) {
-                        $errors[] = "items[{$i}].url must be http(s), a relative path or #anchor";
-                    } else {
-                        $clean[] = ['title' => $title, 'url' => $url];
+                        continue;
                     }
+                    if (!is_string($url) || preg_match('~^(https?://[^\s<>"\'\\\\]+|/(?![/\\\\])[^\s<>"\'\\\\]*|#[^\s<>"\'\\\\]*)$~u', $url) !== 1) {
+                        $errors[] = "items[{$i}].url must be http(s), a relative path or #anchor";
+                        continue;
+                    }
+                    $entry = ['title' => $title, 'url' => $url];
+                    // One level of subitems: the dropdown of the header menu (layout.php renders them in .submenu).
+                    $children = is_array($item) && array_key_exists('children', $item) ? $item['children'] : null;
+                    if ($children !== null) {
+                        if (!is_array($children) || ($children !== [] && !array_is_list($children)) || count($children) > 8) {
+                            $errors[] = "items[{$i}].children must be a list of at most 8 entries";
+                        } else {
+                            $kids = [];
+                            foreach ($children as $j => $kid) {
+                                $kidTitle = is_array($kid) ? ($kid['title'] ?? null) : null;
+                                $kidUrl = is_array($kid) ? ($kid['url'] ?? null) : null;
+                                if (!is_string($kidTitle) || $kidTitle === '' || mb_strlen($kidTitle) > 60) {
+                                    $errors[] = "items[{$i}].children[{$j}].title must be 1-60 characters";
+                                } elseif (!is_string($kidUrl) || preg_match('~^(https?://[^\s<>"\'\\\\]+|/(?![/\\\\])[^\s<>"\'\\\\]*|#[^\s<>"\'\\\\]*)$~u', $kidUrl) !== 1) {
+                                    $errors[] = "items[{$i}].children[{$j}].url must be http(s), a relative path or #anchor";
+                                } else {
+                                    $kids[] = ['title' => $kidTitle, 'url' => $kidUrl];
+                                }
+                            }
+                            if ($kids !== []) {
+                                $entry['children'] = $kids;
+                            }
+                        }
+                    }
+                    $clean[] = $entry;
                 }
             }
             if ($errors !== []) {

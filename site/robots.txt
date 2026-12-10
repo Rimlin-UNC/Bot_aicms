@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rimlin-unc.github.io/Bot_aicms/sitemap.xml

@@ -16,6 +16,7 @@ final class Queue
     private const OPERATIONS = [
         'update_block_field' => ['updateBlockField', 'content.write'],
         'update_block_data' => ['updateBlockData', 'content.write'],
+        'update_block_layout' => ['updateBlockLayout', 'content.write'],
         'add_block' => ['addBlock', 'content.write'],
         'move_block' => ['moveBlock', 'content.write'],
         'duplicate_block' => ['duplicateBlock', 'content.write'],
@@ -171,6 +172,7 @@ final class Queue
         return match ($job['op']) {
             'update_block_field' => Content::updateBlockField($actor, (string)$a['slug'], (string)$a['block_id'], (string)$a['field_path'], $a['value'] ?? ''),
             'update_block_data' => Content::updateBlockData($actor, (string)$a['slug'], (string)$a['block_id'], (array)($a['payload'] ?? [])),
+            'update_block_layout' => Content::updateBlockLayout($actor, (string)$a['slug'], (string)$a['block_id'], (array)($a['layout'] ?? [])),
             'add_block' => Content::addBlock($actor, (string)$a['slug'], (string)$a['type'], isset($a['after']) ? (string)$a['after'] : null, isset($a['data']) ? (array)$a['data'] : null),
             'move_block' => Content::moveBlock($actor, (string)$a['slug'], (string)$a['block_id'], (string)($a['after'] ?? '')),
             'duplicate_block' => Content::duplicateBlock($actor, (string)$a['slug'], (string)$a['block_id']),

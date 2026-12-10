@@ -6,14 +6,33 @@
         "header": {
             "hint": "Шапка: название сайта (вкладка «Главное»), меню (вкладка «Меню») и то, что ниже.",
             "fields": {
-                "tagline": {"type": "string", "max": 80, "label": "Подпись рядом с названием", "hint": "Короткая строка серым рядом с названием сайта. Пусто: подписи нет."},
-                "show_phone": {"type": "bool", "label": "Показывать телефон в шапке", "default": true, "hint": "Телефон берётся из вкладки «Главное»."}
+                "tagline": {
+                    "type": "string",
+                    "max": 80,
+                    "label": "Подпись рядом с названием",
+                    "hint": "Короткая строка серым рядом с названием сайта. Пусто: подписи нет."
+                },
+                "show_phone": {
+                    "type": "bool",
+                    "label": "Показывать телефон в шапке",
+                    "default": true,
+                    "hint": "Телефон берётся из вкладки «Главное»."
+                }
             }
         },
         "footer": {
             "fields": {
-                "note": {"type": "text", "max": 300, "label": "Текст в подвале", "hint": "Например, реквизиты или режим работы. Пусто: только название и год."},
-                "show_contacts": {"type": "bool", "label": "Показывать телефон и почту", "default": true}
+                "note": {
+                    "type": "text",
+                    "max": 300,
+                    "label": "Текст в подвале",
+                    "hint": "Например, реквизиты или режим работы. Пусто: только название и год."
+                },
+                "show_contacts": {
+                    "type": "bool",
+                    "label": "Показывать телефон и почту",
+                    "default": true
+                }
             }
         }
     },
@@ -22,33 +41,85 @@
             "title": "Главный экран: большой заголовок, подзаголовок и кнопка",
             "preview": "previews/hero.svg",
             "fields": {
-                "h1": {"type": "string", "max": 200, "required": true, "label": "Главный заголовок"},
-                "subtitle": {"type": "text", "max": 500, "label": "Подзаголовок"},
-                "cta_text": {"type": "string", "max": 60, "label": "Текст кнопки", "hint": "Пусто: кнопки нет."},
-                "cta_url": {"type": "url", "label": "Куда ведёт кнопка", "hint": "Адрес страницы (/kontakty), ссылка https:// или #якорь."}
+                "h1": {
+                    "type": "string",
+                    "max": 200,
+                    "required": true,
+                    "label": "Главный заголовок"
+                },
+                "subtitle": {
+                    "type": "text",
+                    "max": 500,
+                    "label": "Подзаголовок"
+                },
+                "cta_text": {
+                    "type": "string",
+                    "max": 60,
+                    "label": "Текст кнопки",
+                    "hint": "Пусто: кнопки нет."
+                },
+                "cta_url": {
+                    "type": "url",
+                    "label": "Куда ведёт кнопка",
+                    "hint": "Адрес страницы (/kontakty), ссылка https:// или #якорь."
+                }
             }
         },
         "text": {
             "title": "Текст: заголовок и обычный текст без оформления",
             "preview": "previews/text.svg",
             "fields": {
-                "heading": {"type": "string", "max": 200, "label": "Заголовок"},
-                "body": {"type": "text", "max": 8000, "required": true, "label": "Текст", "hint": "Абзацы разделяйте пустой строкой."}
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "body": {
+                    "type": "text",
+                    "max": 8000,
+                    "required": true,
+                    "label": "Текст",
+                    "hint": "Абзацы разделяйте пустой строкой."
+                }
             }
         },
         "features": {
             "title": "Плитки: сетка карточек с короткими пунктами",
             "preview": "previews/features.svg",
             "fields": {
-                "heading": {"type": "string", "max": 200, "label": "Заголовок"},
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
                 "items": {
                     "type": "list",
                     "max": 12,
                     "label": "Плитки",
                     "of": {
-                        "title": {"type": "string", "max": 100, "required": true, "label": "Заголовок плитки"},
-                        "text": {"type": "text", "max": 400, "label": "Текст"},
-                        "size": {"type": "enum", "values": ["normal", "wide"], "label": "Размер", "labels": {"normal": "Обычная", "wide": "Широкая"}}
+                        "title": {
+                            "type": "string",
+                            "max": 100,
+                            "required": true,
+                            "label": "Заголовок плитки"
+                        },
+                        "text": {
+                            "type": "text",
+                            "max": 400,
+                            "label": "Текст"
+                        },
+                        "size": {
+                            "type": "enum",
+                            "values": [
+                                "normal",
+                                "wide"
+                            ],
+                            "label": "Размер",
+                            "labels": {
+                                "normal": "Обычная",
+                                "wide": "Широкая"
+                            }
+                        }
                     }
                 }
             }
@@ -57,25 +128,61 @@
             "title": "Картинка: фото с подписью",
             "preview": "previews/image.svg",
             "fields": {
-                "src": {"type": "url", "media": true, "required": true, "label": "Картинка"},
-                "alt": {"type": "string", "max": 200, "required": true, "label": "Описание картинки", "hint": "Что на фото, коротко: его читают поисковики и программы для слабовидящих."},
-                "caption": {"type": "string", "max": 300, "label": "Подпись под картинкой"},
-                "wide": {"type": "bool", "label": "На всю ширину"},
-                "priority": {"type": "bool", "label": "Главная картинка первого экрана", "hint": "Включите у одной картинки, которая видна сразу при открытии страницы: она загрузится первой, страница быстрее покажется. У остальных оставьте выключенным: они подгружаются по мере прокрутки."}
+                "src": {
+                    "type": "url",
+                    "media": true,
+                    "required": true,
+                    "label": "Картинка"
+                },
+                "alt": {
+                    "type": "string",
+                    "max": 200,
+                    "required": true,
+                    "label": "Описание картинки",
+                    "hint": "Что на фото, коротко: его читают поисковики и программы для слабовидящих."
+                },
+                "caption": {
+                    "type": "string",
+                    "max": 300,
+                    "label": "Подпись под картинкой"
+                },
+                "wide": {
+                    "type": "bool",
+                    "label": "На всю ширину"
+                },
+                "priority": {
+                    "type": "bool",
+                    "label": "Главная картинка первого экрана",
+                    "hint": "Включите у одной картинки, которая видна сразу при открытии страницы: она загрузится первой, страница быстрее покажется. У остальных оставьте выключенным: они подгружаются по мере прокрутки."
+                }
             }
         },
         "faq": {
             "title": "Вопросы и ответы: список для раздела FAQ",
             "preview": "previews/faq.svg",
             "fields": {
-                "heading": {"type": "string", "max": 200, "label": "Заголовок"},
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
                 "items": {
                     "type": "list",
                     "max": 30,
                     "label": "Вопросы и ответы",
                     "of": {
-                        "q": {"type": "string", "max": 200, "required": true, "label": "Вопрос"},
-                        "a": {"type": "text", "max": 1500, "required": true, "label": "Ответ"}
+                        "q": {
+                            "type": "string",
+                            "max": 200,
+                            "required": true,
+                            "label": "Вопрос"
+                        },
+                        "a": {
+                            "type": "text",
+                            "max": 1500,
+                            "required": true,
+                            "label": "Ответ"
+                        }
                     }
                 }
             }
@@ -84,26 +191,857 @@
             "title": "Статья: запись блога или длинный текст с форматированием",
             "preview": "previews/article.svg",
             "fields": {
-                "heading": {"type": "string", "max": 200, "label": "Заголовок"},
-                "body": {"type": "richtext", "max": 200000, "required": true, "label": "Текст", "hint": "Форматированный текст: заголовки, списки, ссылки, картинки."}
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "body": {
+                    "type": "richtext",
+                    "max": 200000,
+                    "required": true,
+                    "label": "Текст",
+                    "hint": "Форматированный текст: заголовки, списки, ссылки, картинки."
+                }
             }
         },
         "child_pages": {
             "title": "Вложенные страницы: карточки страниц, лежащих внутри",
             "preview": "previews/child_pages.svg",
             "fields": {
-                "heading": {"type": "string", "max": 200, "label": "Заголовок"},
-                "parent": {"type": "string", "max": 120, "label": "Чьи вложенные страницы", "hint": "Адрес страницы, например blog. Пусто: страницы, вложенные в эту."}
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "parent": {
+                    "type": "string",
+                    "max": 120,
+                    "label": "Чьи вложенные страницы",
+                    "hint": "Адрес страницы, например blog. Пусто: страницы, вложенные в эту."
+                }
             }
         },
         "lead_form": {
             "title": "Форма заявки: имя, телефон, сообщение и кнопка",
             "preview": "previews/lead_form.svg",
             "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "subtitle": {
+                    "type": "text",
+                    "max": 300,
+                    "label": "Подзаголовок"
+                },
+                "button_text": {
+                    "type": "string",
+                    "max": 60,
+                    "label": "Текст кнопки"
+                },
+                "success_text": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Текст после отправки"
+                }
+            }
+        },
+        "buttons": {
+            "title": "Кнопки: одна или несколько кнопок-ссылок",
+            "preview": "previews/buttons.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "items": {
+                    "type": "list",
+                    "max": 6,
+                    "label": "Кнопки",
+                    "of": {
+                        "label": {
+                            "type": "string",
+                            "max": 60,
+                            "required": true,
+                            "label": "Текст кнопки"
+                        },
+                        "url": {
+                            "type": "url",
+                            "required": true,
+                            "label": "Куда ведёт"
+                        },
+                        "style": {
+                            "type": "enum",
+                            "values": [
+                                "primary",
+                                "secondary",
+                                "ghost",
+                                "link"
+                            ],
+                            "label": "Вид",
+                            "labels": {
+                                "primary": "Заливка",
+                                "secondary": "С рамкой",
+                                "ghost": "Прозрачная",
+                                "link": "Просто ссылка"
+                            }
+                        },
+                        "icon": {
+                            "type": "enum",
+                            "values": [
+                                "none",
+                                "arrow-right",
+                                "phone",
+                                "mail",
+                                "download",
+                                "check",
+                                "star",
+                                "play",
+                                "heart",
+                                "zap",
+                                "calendar",
+                                "map-pin",
+                                "link",
+                                "external-link"
+                            ],
+                            "label": "Значок",
+                            "labels": {
+                                "none": "Без значка",
+                                "arrow-right": "Стрелка вправо",
+                                "phone": "Телефон",
+                                "mail": "Почта",
+                                "download": "Скачивание",
+                                "check": "Галочка",
+                                "star": "Звезда",
+                                "play": "Воспроизведение",
+                                "heart": "Сердце",
+                                "zap": "Молния",
+                                "calendar": "Календарь",
+                                "map-pin": "Точка на карте",
+                                "link": "Ссылка",
+                                "external-link": "Внешняя ссылка"
+                            }
+                        }
+                    }
+                },
+                "align": {
+                    "type": "enum",
+                    "values": [
+                        "left",
+                        "center",
+                        "right"
+                    ],
+                    "label": "Выравнивание",
+                    "labels": {
+                        "left": "Слева",
+                        "center": "По центру",
+                        "right": "Справа"
+                    }
+                },
+                "size": {
+                    "type": "enum",
+                    "values": [
+                        "m",
+                        "s",
+                        "l"
+                    ],
+                    "label": "Размер",
+                    "labels": {
+                        "m": "Обычный",
+                        "s": "Маленький",
+                        "l": "Большой"
+                    }
+                }
+            }
+        },
+        "slider": {
+            "title": "Слайдер: карусель из картинок с текстом",
+            "preview": "previews/slider.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "items": {
+                    "type": "list",
+                    "max": 12,
+                    "label": "Слайды",
+                    "of": {
+                        "image": {
+                            "type": "url",
+                            "media": true,
+                            "label": "Картинка"
+                        },
+                        "title": {
+                            "type": "string",
+                            "max": 100,
+                            "label": "Заголовок слайда"
+                        },
+                        "text": {
+                            "type": "text",
+                            "max": 400,
+                            "label": "Текст"
+                        },
+                        "url": {
+                            "type": "url",
+                            "label": "Ссылка слайда"
+                        }
+                    }
+                },
+                "height": {
+                    "type": "enum",
+                    "values": [
+                        "auto",
+                        "320",
+                        "420",
+                        "560"
+                    ],
+                    "label": "Высота слайда",
+                    "labels": {
+                        "auto": "По содержимому",
+                        "320": "320 px, низкий",
+                        "420": "420 px, средний",
+                        "560": "560 px, высокий"
+                    }
+                },
+                "autoplay": {
+                    "type": "bool",
+                    "label": "Сам перелистывается"
+                },
+                "interval": {
+                    "type": "int",
+                    "min": 3,
+                    "max": 15,
+                    "label": "Секунд на слайде",
+                    "hint": "Только при автопрокрутке. По умолчанию 5."
+                },
+                "arrows": {
+                    "type": "bool",
+                    "label": "Стрелки влево/вправо"
+                },
+                "dots": {
+                    "type": "bool",
+                    "label": "Точки-индикаторы"
+                }
+            }
+        },
+        "gallery": {
+            "title": "Галерея: сетка картинок с увеличением по клику",
+            "preview": "previews/gallery.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "images": {
+                    "type": "list",
+                    "max": 20,
+                    "required": true,
+                    "label": "Картинки",
+                    "of": {
+                        "src": {
+                            "type": "url",
+                            "media": true,
+                            "required": true,
+                            "label": "Картинка"
+                        },
+                        "alt": {
+                            "type": "string",
+                            "max": 200,
+                            "required": true,
+                            "label": "Описание картинки"
+                        }
+                    }
+                },
+                "columns": {
+                    "type": "enum",
+                    "values": [
+                        "3",
+                        "2",
+                        "4"
+                    ],
+                    "label": "Колонок",
+                    "labels": {
+                        "3": "Три",
+                        "2": "Две",
+                        "4": "Четыре"
+                    }
+                },
+                "lightbox": {
+                    "type": "bool",
+                    "label": "Увеличивать по клику"
+                }
+            }
+        },
+        "video": {
+            "title": "Видео: YouTube, Vimeo или свой плеер",
+            "preview": "previews/video.svg",
+            "fields": {
+                "provider": {
+                    "type": "enum",
+                    "required": true,
+                    "values": [
+                        "youtube",
+                        "vimeo",
+                        "embed"
+                    ],
+                    "label": "Откуда видео",
+                    "labels": {
+                        "youtube": "YouTube-видео",
+                        "vimeo": "Vimeo-видео",
+                        "embed": "Свой плеер"
+                    }
+                },
+                "url": {
+                    "type": "url",
+                    "required": true,
+                    "label": "Ссылка на видео",
+                    "hint": "YouTube: ссылка вида https://youtu.be/…; Vimeo: https://vimeo.com/…; свой плеер: полный адрес встраивания."
+                },
+                "title": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Название (для слабовидящих)",
+                    "hint": "Подпись плеера для программ чтения с экрана."
+                },
+                "ratio": {
+                    "type": "enum",
+                    "values": [
+                        "16:9",
+                        "4:3",
+                        "1:1"
+                    ],
+                    "label": "Формат",
+                    "labels": {
+                        "16:9": "Широкий 16:9",
+                        "4:3": "Классический 4:3",
+                        "1:1": "Квадрат 1:1"
+                    }
+                }
+            }
+        },
+        "tabs": {
+            "title": "Вкладки: несколько текстов переключением",
+            "preview": "previews/tabs.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "items": {
+                    "type": "list",
+                    "max": 8,
+                    "required": true,
+                    "label": "Вкладки",
+                    "of": {
+                        "title": {
+                            "type": "string",
+                            "max": 80,
+                            "required": true,
+                            "label": "Имя вкладки"
+                        },
+                        "content": {
+                            "type": "text",
+                            "max": 3000,
+                            "required": true,
+                            "label": "Текст вкладки"
+                        }
+                    }
+                }
+            }
+        },
+        "form": {
+            "title": "Форма: свои поля, согласие и кнопка",
+            "preview": "previews/form.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "subtitle": {
+                    "type": "text",
+                    "max": 300,
+                    "label": "Подзаголовок"
+                },
+                "fields": {
+                    "type": "list",
+                    "max": 10,
+                    "required": true,
+                    "label": "Поля формы",
+                    "of": {
+                        "label": {
+                            "type": "string",
+                            "max": 60,
+                            "required": true,
+                            "label": "Подпись поля"
+                        },
+                        "type": {
+                            "type": "enum",
+                            "required": true,
+                            "values": [
+                                "text",
+                                "email",
+                                "tel",
+                                "textarea",
+                                "select"
+                            ],
+                            "label": "Тип",
+                            "labels": {
+                                "text": "Строка",
+                                "email": "Почта",
+                                "tel": "Телефон",
+                                "textarea": "Много строк",
+                                "select": "Выбор из списка"
+                            }
+                        },
+                        "required": {
+                            "type": "bool",
+                            "label": "Обязательное"
+                        },
+                        "options": {
+                            "type": "text",
+                            "max": 500,
+                            "label": "Варианты списка",
+                            "hint": "Для «Выбор из списка»: по варианту на строку."
+                        }
+                    }
+                },
+                "button_text": {
+                    "type": "string",
+                    "max": 60,
+                    "label": "Текст кнопки"
+                },
+                "success_text": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Текст после отправки"
+                },
+                "consent": {
+                    "type": "bool",
+                    "label": "Чекбокс согласия"
+                },
+                "consent_text": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Текст согласия"
+                }
+            }
+        },
+        "stats": {
+            "title": "Цифры: счётчики с анимацией",
+            "preview": "previews/stats.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "items": {
+                    "type": "list",
+                    "max": 6,
+                    "required": true,
+                    "label": "Показатели",
+                    "of": {
+                        "value": {
+                            "type": "int",
+                            "min": 0,
+                            "max": 1000000000,
+                            "required": true,
+                            "label": "Число"
+                        },
+                        "suffix": {
+                            "type": "string",
+                            "max": 8,
+                            "label": "После числа",
+                            "hint": "Например +, %, лет."
+                        },
+                        "label": {
+                            "type": "string",
+                            "max": 120,
+                            "required": true,
+                            "label": "Подпись"
+                        }
+                    }
+                }
+            }
+        },
+        "pricing": {
+            "title": "Тарифы: карточки цен с кнопкой",
+            "preview": "previews/pricing.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "items": {
+                    "type": "list",
+                    "max": 6,
+                    "required": true,
+                    "label": "Тарифы",
+                    "of": {
+                        "name": {
+                            "type": "string",
+                            "max": 80,
+                            "required": true,
+                            "label": "Название"
+                        },
+                        "price": {
+                            "type": "string",
+                            "max": 40,
+                            "required": true,
+                            "label": "Цена",
+                            "hint": "Например 1 990 ₽ или По запросу."
+                        },
+                        "period": {
+                            "type": "string",
+                            "max": 40,
+                            "label": "Период",
+                            "hint": "Например в месяц."
+                        },
+                        "features": {
+                            "type": "text",
+                            "max": 1000,
+                            "label": "Что входит",
+                            "hint": "По строке на пункт."
+                        },
+                        "highlight": {
+                            "type": "bool",
+                            "label": "Выделенный тариф"
+                        },
+                        "button_text": {
+                            "type": "string",
+                            "max": 40,
+                            "label": "Текст кнопки"
+                        },
+                        "button_url": {
+                            "type": "url",
+                            "label": "Куда ведёт кнопка"
+                        }
+                    }
+                }
+            }
+        },
+        "testimonials": {
+            "title": "Отзывы: цитаты клиентов",
+            "preview": "previews/testimonials.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "items": {
+                    "type": "list",
+                    "max": 9,
+                    "required": true,
+                    "label": "Отзывы",
+                    "of": {
+                        "quote": {
+                            "type": "text",
+                            "max": 1000,
+                            "required": true,
+                            "label": "Текст отзыва"
+                        },
+                        "name": {
+                            "type": "string",
+                            "max": 80,
+                            "required": true,
+                            "label": "Имя"
+                        },
+                        "role": {
+                            "type": "string",
+                            "max": 120,
+                            "label": "Кто это",
+                            "hint": "Например: владелец квартиры."
+                        },
+                        "photo": {
+                            "type": "url",
+                            "media": true,
+                            "label": "Фото"
+                        }
+                    }
+                }
+            }
+        },
+        "team": {
+            "title": "Команда: люди с фото и ролями",
+            "preview": "previews/team.svg",
+            "fields": {
+                "heading": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Заголовок"
+                },
+                "items": {
+                    "type": "list",
+                    "max": 9,
+                    "required": true,
+                    "label": "Люди",
+                    "of": {
+                        "name": {
+                            "type": "string",
+                            "max": 80,
+                            "required": true,
+                            "label": "Имя"
+                        },
+                        "role": {
+                            "type": "string",
+                            "max": 120,
+                            "label": "Должность"
+                        },
+                        "photo": {
+                            "type": "url",
+                            "media": true,
+                            "label": "Фото"
+                        },
+                        "text": {
+                            "type": "text",
+                            "max": 400,
+                            "label": "О человеке"
+                        }
+                    }
+                }
+            }
+        },
+        "marquee": {
+            "title": "Бегущая строка: движущийся текст",
+            "preview": "previews/marquee.svg",
+            "fields": {
+                "text": {
+                    "type": "string",
+                    "max": 300,
+                    "required": true,
+                    "label": "Текст",
+                    "hint": "Разделяйте пункты символом · или •, например: Ремонт · Дизайн · Строительство."
+                },
+                "speed": {
+                    "type": "enum",
+                    "values": [
+                        "normal",
+                        "slow",
+                        "fast"
+                    ],
+                    "label": "Скорость",
+                    "labels": {
+                        "normal": "Обычная",
+                        "slow": "Медленная",
+                        "fast": "Быстрая"
+                    }
+                },
+                "direction": {
+                    "type": "enum",
+                    "values": [
+                        "left",
+                        "right"
+                    ],
+                    "label": "Направление",
+                    "labels": {
+                        "left": "Влево",
+                        "right": "Вправо"
+                    }
+                }
+            }
+        },
+        "divider": {
+            "title": "Разделитель: линия или точки между блоками",
+            "preview": "previews/divider.svg",
+            "fields": {
+                "style": {
+                    "type": "enum",
+                    "values": [
+                        "line",
+                        "dots"
+                    ],
+                    "label": "Вид",
+                    "labels": {
+                        "line": "Линия",
+                        "dots": "Точки"
+                    }
+                },
+                "size": {
+                    "type": "enum",
+                    "values": [
+                        "normal",
+                        "small",
+                        "large"
+                    ],
+                    "label": "Отступы",
+                    "labels": {
+                        "normal": "Обычные",
+                        "small": "Малые",
+                        "large": "Крупные"
+                    }
+                }
+            }
+        },
+        "icon": {
+            "title": "Значок: крупная иконка с подписью",
+            "preview": "previews/icon.svg",
+            "fields": {
+                "icon": {
+                    "type": "enum",
+                    "required": true,
+                    "values": [
+                        "sparkles",
+                        "zap",
+                        "shield",
+                        "heart",
+                        "star",
+                        "clock",
+                        "calendar",
+                        "map-pin",
+                        "users",
+                        "briefcase",
+                        "home",
+                        "settings",
+                        "wrench",
+                        "lightbulb",
+                        "gift",
+                        "rocket",
+                        "leaf",
+                        "globe",
+                        "lock",
+                        "award",
+                        "tag",
+                        "phone",
+                        "mail",
+                        "message-circle",
+                        "check",
+                        "eye"
+                    ],
+                    "label": "Значок",
+                    "labels": {
+                        "sparkles": "Искры",
+                        "zap": "Молния",
+                        "shield": "Щит",
+                        "heart": "Сердце",
+                        "star": "Звезда",
+                        "clock": "Часы",
+                        "calendar": "Календарь",
+                        "map-pin": "Точка на карте",
+                        "users": "Люди",
+                        "briefcase": "Портфель",
+                        "home": "Дом",
+                        "settings": "Шестерёнка",
+                        "wrench": "Ключ",
+                        "lightbulb": "Лампочка",
+                        "gift": "Подарок",
+                        "rocket": "Ракета",
+                        "leaf": "Лист",
+                        "globe": "Глобус",
+                        "lock": "Замок",
+                        "award": "Награда",
+                        "tag": "Ценник",
+                        "phone": "Телефон",
+                        "mail": "Почта",
+                        "message-circle": "Сообщение",
+                        "check": "Галочка",
+                        "eye": "Глаз"
+                    }
+                },
+                "size": {
+                    "type": "enum",
+                    "values": [
+                        "m",
+                        "s",
+                        "l"
+                    ],
+                    "label": "Размер",
+                    "labels": {
+                        "m": "Обычный",
+                        "s": "Маленький",
+                        "l": "Большой"
+                    }
+                },
+                "color": {
+                    "type": "enum",
+                    "values": [
+                        "accent",
+                        "muted",
+                        "text"
+                    ],
+                    "label": "Цвет",
+                    "labels": {
+                        "accent": "Акцентный",
+                        "muted": "Приглушённый",
+                        "text": "Основной"
+                    }
+                },
+                "link": {
+                    "type": "url",
+                    "label": "Ссылка",
+                    "hint": "Пусто: значок не кликабельный."
+                }
+            }
+        },
+        "map": {
+            "title": "Карта: встроенная карта с адресом",
+            "preview": "previews/map.svg",
+            "fields": {
+                "embed_url": {
+                    "type": "url",
+                    "required": true,
+                    "label": "Адрес карты",
+                    "hint": "OpenStreetMap: раздел «Поделиться» → код вставки; Яндекс.Карты: «Настроить вид» → ссылка встраивания; Google Maps: «Поделиться» → вставить карту. Работают адреса openstreetmap.org, google.com/maps, yandex.ru/map-widget."
+                },
+                "height": {
+                    "type": "enum",
+                    "values": [
+                        "420",
+                        "320",
+                        "520"
+                    ],
+                    "label": "Высота",
+                    "labels": {
+                        "420": "420 px, обычный",
+                        "320": "320 px, низкий",
+                        "520": "520 px, высокий"
+                    }
+                },
+                "caption": {
+                    "type": "string",
+                    "max": 200,
+                    "label": "Подпись",
+                    "hint": "Например: как доехать или адрес офиса."
+                }
+            }
+        },
+        "calculator": {
+            "title": "Калькулятор стоимости: площадь, толщина и услуги",
+            "preview": "previews/calculator.svg",
+            "fields": {
                 "heading": {"type": "string", "max": 200, "label": "Заголовок"},
                 "subtitle": {"type": "text", "max": 300, "label": "Подзаголовок"},
-                "button_text": {"type": "string", "max": 60, "label": "Текст кнопки"},
-                "success_text": {"type": "string", "max": 200, "label": "Текст после отправки"}
+                "area_min": {"type": "int", "min": 10, "max": 10000, "label": "Минимальная площадь, м²", "hint": "По умолчанию 40."},
+                "area_max": {"type": "int", "min": 10, "max": 10000, "label": "Максимальная площадь, м²", "hint": "По умолчанию 180."},
+                "area_default": {"type": "int", "min": 10, "max": 10000, "label": "Площадь по умолчанию, м²", "hint": "Ползунок открывается на этом значении."},
+                "rate_default": {"type": "int", "min": 0, "max": 4, "label": "Толщина по умолчанию", "hint": "Номер варианта в списке, начиная с 0. По умолчанию 0 — первый."},
+                "rates": {
+                    "type": "list", "max": 5, "required": true, "label": "Толщины панели",
+                    "of": {
+                        "label": {"type": "string", "max": 60, "required": true, "label": "Название", "hint": "Например: СИП 150 мм."},
+                        "price": {"type": "int", "min": 0, "max": 10000000, "required": true, "label": "Цена домокомплекта, ₽/м²"}
+                    }
+                },
+                "services": {
+                    "type": "list", "max": 8, "required": true, "label": "Услуги",
+                    "of": {
+                        "name": {"type": "string", "max": 80, "required": true, "label": "Название"},
+                        "price": {"type": "int", "min": 0, "max": 10000000, "required": true, "label": "Надбавка, ₽/м²"},
+                        "on": {"type": "bool", "label": "Включено по умолчанию"}
+                    }
+                },
+                "note": {"type": "string", "max": 200, "label": "Сноска под суммой"},
+                "cta_text": {"type": "string", "max": 60, "label": "Текст кнопки", "hint": "Пусто: кнопки нет."},
+                "cta_url": {"type": "url", "label": "Куда ведёт кнопка"}
             }
         }
     }
