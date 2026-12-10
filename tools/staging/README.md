@@ -2,7 +2,7 @@
 
 Каталог `site/` — статическая копия лендинга «Ямастер» (СИП-панели 2500×1250, дома под ключ), собранная **на блоках Bot_aicms**: каждая секция — обычный блок темы `default`, текст и картинки правятся в админке.
 
-Публикация: GitHub Pages, ветка `arena/f75d5ae0-bot-aicms`, каталог `/site`.
+Публикация: GitHub Pages, ветка `main`, каталог `/site` (workflow `.github/workflows/pages.yml`).
 
 ## Что внутри
 
@@ -38,14 +38,13 @@ git add site && git commit -m "docs: обновить статическую к�
 
 ## Публикация (GitHub Pages)
 
-Каталог `site/` уже в ветке `arena/f75d5ae0-bot-aicms`. Включение Pages — разовая настройка в браузере, токену агента это недоступно (нет scope `pages`):
+Каталог `site/` лежит в ветке `main`. Включение Pages — разовая настройка в браузере: токену агента это недоступно (нет прав на создание сайта Pages):
 
 1. <https://github.com/Rimlin-UNC/Bot_aicms/settings/pages>
-2. **Build and deployment → Source: Deploy from a branch**
-3. Branch: `arena/f75d5ae0-bot-aicms`, folder: `/site` → **Save**
-4. Через минуту сайт: <https://rimlin-unc.github.io/Bot_aicms/>
+2. **Build and deployment → Source: GitHub Actions**
+3. Затем workflow `pages.yml` публикует `site/` при каждом пуше в `main`, который трогает `site/**` (и вручную: Actions → Deploy static site to Pages → Run workflow)
 
-Альтернатива: **Source: GitHub Actions** — в репозитории лежит `.github/workflows/pages.yml`, он публикует `site/` при каждом пуше в эту ветку (нужно разрешить Actions: Settings → Actions → General).
+Альтернатива: **Source: Deploy from a branch** — Branch: `main`, folder: `/site` → **Save**, через минуту сайт: <https://rimlin-unc.github.io/Bot_aicms/>
 
 ## Канал обновлений (кнопка «Обновить» в «Системе»)
 
